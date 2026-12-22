@@ -1,20 +1,20 @@
 import { useEffect, useState, type Dispatch, type FormEvent } from 'react'
 import { Copy, WandSparkles } from 'lucide-react'
-import { FORM_STEPS, ROWS, SAMPLE, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, isComplete, limitsIn, people, premisesText, problemsIn, stillTypical, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
+import { FORM_STEPS, ROWS, SAMPLE, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, isComplete, people, premisesText, problemsIn, stillTypical, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
 import { currentQuote, isAccepted, isStale, keyOf, previousQuote, type Action, type Card, type State } from './machine'
 import { Excluded, StepForm } from './forms'
-import { Actions, Primary, Heading, Icon, Note, Price, focusFirstProblem, follow, showFilled } from './ui'
+import { Actions, Primary, Heading, Icon, Note, Price, calm, focusFirstProblem, follow, showFilled } from './ui'
 import { CardForm, cardProblems } from './pay'
 import { Eight, Lines } from './look'
+import { useTilt } from './look/tilt'
 import { WAIT } from './useJourney'
 
 interface P { state: State; dispatch: Dispatch<Action> }
 
 /** Show a problem once its field was left, or once Continue was pressed. */
-function useProblems(step: FormStep, a: Answers, fields: Field[], priced = false) {
+function useProblems(step: FormStep, a: Answers, fields: Field[]) {
   const [touched, setTouched] = useState<Set<Field>>(new Set())
-  // Once there is a price, a good answer that has none is said right at the field.
-  const all = { ...priced && Object.fromEntries(limitsIn(a).filter(l => l.step === step).map(l => [l.field, l.problem])), ...problemsIn(step, a) }
+  const all = problemsIn(step, a)
   const found = Object.fromEntries(Object.entries(all).filter(([f]) => fields.includes(f as Field))) as Problems
   const shown = Object.fromEntries(Object.entries(found).filter(([f]) => touched.has(f as Field))) as Problems
   return {
@@ -28,7 +28,7 @@ function useProblems(step: FormStep, a: Answers, fields: Field[], priced = false
 
 const STEP_COPY: Record<FormStep, [title: string, note: string]> = {
   details: ['What does your business do?', 'No account needed. We save your answers in this browser as you go.'],
-  cover: ['What should we cover?', 'We chose both for you. Take off what you do not need.'],
+  cover: ['What should we cover?', 'Choose one or both. You can change this later.'],
   questions: ['How do you work?', 'We put in typical answers. Change what is different for you.'],
 }
 
@@ -40,12 +40,12 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
     const first = cards.findIndex(c => c.some(f => problemsIn(step, a)[f]))
     return first < 0 ? every : first + 1
   })
-  const { shown: problems, found, touch, check } = useProblems(step, a, cards.slice(0, shown).flat(), !!quote)
+  const { shown: problems, found, touch, check } = useProblems(step, a, cards.slice(0, shown).flat())
   const i = FORM_STEPS.indexOf(step)
   /** Brings in the card after number `n`. Focus moves only when the visitor asked to go on. */
   const reveal = (n: number, focus = false) => {
     if (n < shown || n >= every) return
-    setShown(n + 1); follow(`[data-card="${n}"]`, focus ? `[data-card="${n}"] :is(input, button)` : '')
+    setShown(n + 1); follow(`[data-card="${n}"]`, focus ? `[data-card="${n}"] :is(input, button)` : '', n === 1 ? 560 : 0)
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -55,7 +55,7 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
     if (!check()) return
     if (shown < every) return reveal(shown, true)
     // Something may be left open in another step of a changed quote.
-    const other = quote && FORM_STEPS.find(s => !isComplete(s, a) || limitsIn(a).some(l => l.step === s))
+    const other = quote && FORM_STEPS.find(s => !isComplete(s, a))
     if (other) dispatch({ type: 'go', screen: other })
     else if (quote) dispatch({ type: 'saveEdit' })
     else dispatch({ type: 'submitStep', step })
@@ -79,7 +79,7 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
         <Heading note={quote ? `Your £${quote.monthly} quote stays as it is until you save.` : STEP_COPY[step][1]}>{STEP_COPY[step][0]}</Heading>
         {!(filled && step === 'cover') && <button type="button" className="autofill" onClick={fill}><WandSparkles aria-hidden="true" />Autofill</button>}
       </div>
-      <StepForm step={step} a={a} set={patch => dispatch({ type: 'answer', patch })} problems={problems} found={quote ? found : problemsIn(step, a)} touch={touch} shown={shown} reveal={reveal} />
+      <StepForm step={step} a={a} set={patch => dispatch({ type: 'answer', patch })} problems={problems} found={problemsIn(step, a)} touch={touch} shown={shown} reveal={reveal} />
       <Actions back={quote ? { label: 'Cancel', go: () => dispatch({ type: 'cancelEdit' }) } : i > 0 ? { go: () => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] }) } : undefined}>
         <Primary found={found}>{quote ? keyOf(a) === quote.key ? 'Back to my price' : 'Save and update price' : step === 'questions' ? 'Get my price' : 'Continue'}</Primary>
       </Actions>
@@ -94,12 +94,7 @@ function Summary({ rows }: { rows: [string, string][] }) {
 // ---- Working out the price ----
 
 export function RatingScreen({ state, dispatch }: P) {
-  const recalc = state.request?.kind === 'recalc'
-  const ms = recalc ? WAIT.recalc : WAIT.quote
-  const n = state.answers.employees
-  const lines = recalc
-    ? [`Employees changed to ${n}`, 'Keeping your cover the same', 'Working out your new price']
-    : ['Reading your answers', 'Adding your cover', `Working out a price for ${people(n)}`]
+  const ms = WAIT.quote, lines = ['Reading your answers', 'Adding your cover', `Working out a price for ${people(state.answers.employees)}`]
   const [at, setAt] = useState(0)
   useEffect(() => {
     if (!state.request) return
@@ -118,8 +113,9 @@ export function RatingScreen({ state, dispatch }: P) {
   )
   return (
     <div className="slab rating">
+      <Lines plain run />
       <div>
-        <Heading note="This takes a few seconds. Your answers are saved.">{recalc ? 'Updating your price' : 'Working out your price'}</Heading>
+        <Heading note="This takes a few seconds. Your answers are saved.">Working out your price</Heading>
         <ol className="progress-lines">
           {lines.map((l, i) => <li key={l} className={i < at ? 'past' : i === at ? 'now' : ''}>
             <span className="mark" aria-hidden="true">{i < at && <Icon name="check" />}</span>{l}<span className="sr">{i < at ? ', done' : i === at ? ', in progress' : ', waiting'}</span></li>)}
@@ -129,30 +125,6 @@ export function RatingScreen({ state, dispatch }: P) {
       <Eight draw={ms * .92} />
     </div>
   )
-}
-
-// ---- Good answers without a price ----
-
-export function NoPriceScreen({ state, dispatch }: P) {
-  const limits = limitsIn(state.answers)
-  const get = () => {
-    limits.forEach(l => dispatch({ type: 'answer', patch: l.problem.fix![0].patch }))
-    dispatch({ type: 'requestQuote' })
-  }
-  return <>
-    <Heading note="Your answers are fine and they are saved. We just do not have a price for this yet, and we will not guess one.">{limits.length ? 'We cannot price this yet' : 'Now we can price this'}</Heading>
-    {limits.length > 0 && <section className="card">
-      <h2>To see a price, change {limits.length === 1 ? 'this' : 'these'}</h2>
-      <ul className="limits">{limits.map(l => (
-        <li key={l.field}><div><span>{l.name}</span><strong>{l.answer}</strong></div>
-          <div className="fixes">{l.problem.fix!.map(f => <button key={f.label} onClick={() => { dispatch({ type: 'answer', patch: f.patch }); requestAnimationFrame(() => document.querySelector<HTMLElement>('main .limits button, main .primary')?.focus()) }}>{f.label}</button>)}</div></li>
-      ))}</ul>
-    </section>}
-    <p className="plain">Our example, the only one this demo can price: a retail bakery in one leased shop, with 2 or 4 employees.{limits.length > 0 && ' Seeing its price replaces your answers above.'}</p>
-    <Actions back={{ go: () => dispatch({ type: 'go', screen: 'questions' }) }}>
-      <button className="primary" onClick={get}>{limits.length ? 'See our example price' : 'Get my price'}<Icon name="right" /></button>
-    </Actions>
-  </>
 }
 
 // ---- The price: a receipt where every line can be changed ----
@@ -182,7 +154,7 @@ function CoverTerms({ a }: { a: Answers }) {
 /** One line, opened. It works on a copy, so the price stays as it is until the change is saved. */
 function LineEditor({ row, state, dispatch }: P & { row: Row }) {
   const draft = state.draft ?? state.answers, { step, fields } = ROWS[row], quote = currentQuote(state)!
-  const { shown, touch, check } = useProblems(step, draft, fields, true)
+  const { shown, touch, check } = useProblems(step, draft, fields)
   const anything = keyOf(draft) !== quote.key
   const save = (e: FormEvent) => { e.preventDefault(); if (check()) dispatch({ type: 'saveEdit' }) }
   const cancel = () => { dispatch({ type: 'cancelEdit' }); requestAnimationFrame(() => document.getElementById(`change-${row}`)?.focus()) }
@@ -199,7 +171,11 @@ export function QuoteScreen({ state, dispatch }: P) {
   const open = state.screen === 'edit' ? state.editing : null
   const [ticked, setTicked] = useState(isAccepted(state)), [problem, setProblem] = useState<Problem>()
 
-  if (isStale(state) && !open) return <>
+  const busy = state.request?.kind === 'recalc', hero = useTilt<HTMLElement>()
+  // A new price is worked out right on the card, so the card comes into view.
+  useEffect(() => { if (busy) { document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); setTicked(false) } }, [busy])
+
+  if (isStale(state) && !open && !busy) return <>
     <Heading note="Something went wrong on our side. Your change is saved, so you do not need to enter it again.">We could not update your price</Heading>
     <div className="compare">
       <div className="price old"><span className="tag">Out of date</span><p className="amount"><s>£{quote.monthly}</s> <small>a month</small></p><p>For {people(quote.employees)}</p></div>
@@ -211,7 +187,10 @@ export function QuoteScreen({ state, dispatch }: P) {
     </Actions>
   </>
 
-  const changed = before && before.employees !== quote.employees ? before : null
+  const changed = !busy && before && before.employees !== quote.employees ? before : null
+  // The price depends on the count alone, but the cover may have been changed in the same go.
+  const coverOf = (key: string) => { const { liability, equipment, equipmentAmount } = JSON.parse(key) as Answers; return `${liability} ${equipment} ${equipment && equipmentAmount}` }
+  const sameCover = !!changed && coverOf(changed.key) === coverOf(quote.key)
   const gap = changed ? quote.monthly - changed.monthly : 0
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -223,26 +202,27 @@ export function QuoteScreen({ state, dispatch }: P) {
     {open === row ? <LineEditor row={row} state={state} dispatch={dispatch} /> : <>
       <div>{row === 'cover' ? <CoverTerms a={answers} /> : <p>{VALUES[row]!(answers)}{row === 'employees' && changed && <span className="tag">was {changed.employees}</span>}</p>}
         {stillTypical(row, answers) && <small>We put this in. Is it right for you?</small>}</div>
-      {!open && <button className="quiet" id={`change-${row}`} onClick={() => dispatch({ type: 'openEdit', row })}>Change<span className="sr"> {NAMES[row].toLowerCase()}</span></button>}
+      {!open && !busy && <button className="quiet" id={`change-${row}`} onClick={() => dispatch({ type: 'openEdit', row })}>Change<span className="sr"> {NAMES[row].toLowerCase()}</span></button>}
     </>}
   </li>
   return <>
-    <Heading note={changed ? undefined : `For ${answers.businessName}, ${addressText(answers)}`}>{changed ? 'Your new price is ready' : 'Your price is ready'}</Heading>
-    <section className="card hero">
+    <Heading note={`For ${answers.businessName}, ${addressText(answers)}`}>{busy ? 'Updating your price' : changed ? 'Your new price is ready' : 'Your price is ready'}</Heading>
+    <section className="card hero" ref={hero} data-busy={busy || undefined} aria-busy={busy}>
       <div className="hero-in">
-        <p className="amount"><Price value={quote.monthly} /> <small>a month</small></p>
-        {changed ? <>
+        <p className="amount"><Price value={quote.monthly} busy={busy} /> <small>a month</small></p>
+        {busy ? <p className="working" role="status"><Eight spin />Working out a price for {people(answers.employees)}</p> : changed ? <>
           <p className="was"><span>Before</span> <strong>£{changed.monthly} a month</strong> <span className="delta">{gap > 0 ? '+' : '−'}£{Math.abs(gap)}</span></p>
-          <p className="reason"><strong>You changed employees from {changed.employees} to {quote.employees}.</strong> That is the only reason the price went {gap > 0 ? 'up' : 'down'} by £{Math.abs(gap)} a month. Your cover is exactly the same.</p>
+          <p className="reason"><strong>You changed employees from {changed.employees} to {quote.employees}.</strong> That is the only reason the price went {gap > 0 ? 'up' : 'down'} by £{Math.abs(gap)} a month.{sameCover && ' Your cover is exactly the same.'}</p>
         </> : <p className="reason">{before ? `Your answers are updated. The price is still £${quote.monthly} a month.` : 'Paid monthly for 12 months, with no extra fees.'}</p>}
       </div>
       <Lines draw />
+      <span className="foil" aria-hidden="true" /><span className="glare" aria-hidden="true" />
     </section>
     <div className="beside">
       <section className="card lines-card" aria-label="What this price is for">
         {LINES.map(({ title, rows }) => <div key={title}><h2>{title}</h2><ul className="answers">{rows.map(line)}</ul>{title === 'Your cover' && <Excluded />}</div>)}
       </section>
-      <form id="accept" className="to-pay" onSubmit={submit} noValidate>
+      <form id="accept" className="to-pay" data-busy={busy || undefined} onSubmit={submit} noValidate>
         <section className="card">
           <h2>What you pay</h2>
           <ol className="schedule">
@@ -252,7 +232,7 @@ export function QuoteScreen({ state, dispatch }: P) {
           </ol>
           <p className="hint">Covered from {coverDates(answers)}.</p>
         </section>
-        {!open && <div className="field card accept">
+        {!open && !busy && <div className="field card accept">
           <label className="agree">
             <input type="checkbox" checked={ticked} aria-invalid={!!problem} aria-describedby="agree-note" onChange={e => { setTicked(e.target.checked); setProblem(undefined) }} />
             <span>My answers are right, and I accept this quote: £{quote.monthly} a month for {people(quote.employees)}, with the cover shown here.</span>
@@ -260,7 +240,7 @@ export function QuoteScreen({ state, dispatch }: P) {
           <p className="hint">If you change an answer later, you will need to accept again.</p>
           <Note id="agree-note" problem={problem} />
         </div>}
-        {!open && <Actions><Primary ready={ticked}>Accept and go to payment</Primary></Actions>}
+        {!open && !busy && <Actions><Primary ready={ticked}>Accept and go to payment</Primary></Actions>}
       </form>
     </div>
   </>
@@ -316,7 +296,7 @@ export function DoneScreen({ state, dispatch }: P) {
           <button className="secondary" onClick={copy}><Copy aria-hidden="true" />{copied ? 'Copied' : 'Copy reference'}</button>
         </div>
       </div>
-      <Lines draw open />
+      <Lines draw open run />
     </div>
     <article className="receipt" aria-label="Demo policy and receipt">
       <section className="card">
@@ -326,8 +306,8 @@ export function DoneScreen({ state, dispatch }: P) {
           ['Business activity', activityText(a)],
           ['Cover dates', coverDates(a)],
           ['Employees', String(p.employees)],
-          ['Public liability', `Up to ${TERMS.liabilityLimit}`],
-          ['Business equipment', `£${a.equipmentAmount}, you pay the first ${TERMS.excess} of each claim`],
+          ...a.liability ? [['Public liability', `Up to ${TERMS.liabilityLimit}`] as [string, string]] : [],
+          ...a.equipment ? [['Business equipment', `£${a.equipmentAmount}, you pay the first ${TERMS.excess} of each claim`] as [string, string]] : [],
           ['Not covered', 'Stock spoilage'],
         ]} />
       </section>

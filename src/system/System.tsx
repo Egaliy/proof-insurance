@@ -119,7 +119,7 @@ export default function System() {
           <div className="card"><YearField id="s-since" label="Trading since" value={since} onChange={setSince} onBlur={() => {}} /><DateField id="s-start" label="Start date" value={start} onChange={setStart} onBlur={() => {}} /></div>
         </Part>
 
-        <Part name="Choices" text="A chosen answer turns yellow. A cover you leave out is only an outline. For two short answers there is a switch.">
+        <Part name="Choices" text="A chosen answer turns yellow or white. What is not chosen is only an outline. For two short answers there is a switch.">
           <div className="tiles covers">
             {([['liability', ShieldCheck, 'Public liability', 'Up to £1 million', 'For when someone is hurt, or their things are damaged, because of your business.'], ['equipment', Wrench, 'Business equipment', '£15,000 of cover', 'For the things you use to do your work, like tools, machines or an oven.']] as const).map(([k, I, t, sum, text]) => (
               <label key={k}><input type="checkbox" checked={a[k]} onChange={e => setA(x => ({ ...x, [k]: e.target.checked }))} /><I className="tile-icon" aria-hidden="true" /><span className="cover-text"><strong>{t}</strong><b>{sum}</b><small>{text}</small></span><span className="ok"><Icon name="check" /></span></label>
@@ -138,11 +138,11 @@ export default function System() {
 
         <Part name="Steps" text="Yellow is the way you have come. They stay in view while the page moves. Every step you may enter can be pressed, also after there is a price."><Steps /><Sample name="While the price is worked out"><div key={run}><div className="mark-wait"><Eight draw={2700} /><p><strong>Working out your price</strong>One line, drawn once.</p></div></div><button className="secondary" onClick={() => setRun(r => r + 1)}>Play again</button></Sample></Part>
 
-        <Part name="Price" text="The largest yellow surface in the quote. The answers behind it are listed right below, and each can be changed there. A change always shows the old price, the difference and the one reason for it.">
+        <Part name="Price" text="The largest yellow surface in the quote, on a foil card that leans towards the pointer. A new price is worked out right on it. The answers behind it are listed right below, and each can be changed there. A change always shows the old price, the difference and the one reason for it.">
           <section className="card hero"><div className="hero-in">
             <p className="amount"><Price value={a.employees === '4' ? 82 : 65} /> <small>a month</small></p>
             {a.employees === '4' ? <><p className="was"><span>Before</span> <strong>£65 a month</strong> <span className="delta">+£17</span></p><p className="reason"><strong>You changed employees from 2 to 4.</strong> That is the only reason the price went up by £17 a month. Your cover is exactly the same.</p></> : <p className="reason">Paid monthly for 12 months, with no extra fees.</p>}
-          </div><Lines /></section>
+          </div><Lines run /><span className="foil" aria-hidden="true" /><span className="glare" aria-hidden="true" /></section>
           <div className="card"><Employees a={a} set={p => setA(x => ({ ...x, ...p }))} {...form} /></div>
         </Part>
 

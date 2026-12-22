@@ -20,6 +20,26 @@ export function Heading({ children, note }: { children: ReactNode; note?: ReactN
   )
 }
 
+/** Opens and closes what is inside instead of making it appear. What is closing stays visible until it is gone. */
+export function Fold({ open, children }: { open: boolean; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null), [keep, setKeep] = useState(open), last = useRef(children), was = useRef(open), run = useRef<Animation>(null), high = useRef(0)
+  if (open) last.current = children
+  const there = open || keep
+  // The height it has right now, also halfway through.
+  if (box.current && open !== was.current) high.current = box.current.offsetHeight
+  useLayoutEffect(() => {
+    if (open === was.current) return
+    was.current = open
+    const el = box.current
+    if (calm() || !el) return setKeep(open)
+    run.current?.cancel(); setKeep(true)
+    const to = open ? el.scrollHeight : 0, from = high.current; high.current = 0
+    const a = run.current = el.animate([{ height: `${from}px`, opacity: open ? 0 : 1, overflow: 'clip' }, { height: `${to}px`, opacity: open ? 1 : 0, overflow: 'clip' }], { duration: 520, easing: 'cubic-bezier(.6, 0, .15, 1)', fill: open ? 'none' : 'forwards' })
+    a.onfinish = () => { if (!open) setKeep(false) }
+  }, [open])
+  return there ? <div ref={box} className="fold" inert={!open} aria-hidden={!open || undefined}>{last.current}</div> : null
+}
+
 export type OnFix = (patch: Partial<Answers>) => void
 
 export function Note({ id, problem, onFix }: { id: string; problem?: Problem; onFix?: OnFix }) {
@@ -145,10 +165,11 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
   const settle = useRef(0), hold = useRef(0), held = useRef(false)
   const n = wholeNumber(value)
   // Number wheels turn when the number changes by a press or a drag. After a press the ruler glides there too, and the wheels count along.
-  const box = useRef<HTMLSpanElement>(null), wheels = useRef<Wheels>(null), turning = useRef<{ from: string; glide: boolean } | null>(null)
-  const [glide, setGlide] = useState<number | null>(null), glideFrame = useRef(0), seen = useRef(0)
-  const still = () => { cancelAnimationFrame(glideFrame.current); setGlide(null); wheels.current?.stop() }
-  const jump = (v: string) => { turning.current = { from: latest.current, glide: true }; latest.current = v; pause(); onChange(v) }
+  const box = useRef<HTMLSpanElement>(null), wheels = useRef<Wheels>(null), turning = useRef<{ from: string; way: 'step' | 'count' | 'drag' } | null>(null)
+  const [glide, setGlide] = useState<number | null>(null), glideFrame = useRef(0), seen = useRef(0), motion = useRef({ x: 0, v: 0, to: 0, end: 0, count: false, on: false, last: 0 })
+  const halt = () => { cancelAnimationFrame(glideFrame.current); motion.current.on = false; setGlide(null) }
+  const still = () => { halt(); wheels.current?.stop() }
+  const jump = (v: string, way: 'step' | 'count' = 'step') => { turning.current = { from: latest.current, way }; latest.current = v; pause(); onChange(v) }
   const show = (v: number) => commas ? v.toLocaleString('en-GB') : String(v)
 
   // Passing through 3 on the way to 4 should not flash a message.
@@ -182,19 +203,25 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
     const how = turning.current, from = wholeNumber(how?.from ?? ''), to = wholeNumber(value); turning.current = null
     if (!how || from === null || to === null || calm()) return
     const w = wheels.current ??= new Wheels(box.current!, prefix, commas)
-    cancelAnimationFrame(glideFrame.current)
-    if (!slider || !how.glide) { setGlide(null); return w.turn(from, to) }
-    const fit = (x: number) => Math.min(slider.max, Math.max(slider.min, x)), start = glide ?? fit(from), end = fit(to), steps = Math.abs(end - start) / slider.step
-    // One step is quick, a long way takes a little longer, never more than a second.
-    const time = Math.min(1000, 260 + 190 * Math.sqrt(steps)), begun = performance.now(); let last = glide === null ? from : seen.current
-    const tick = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - begun) / time)), e = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, x = start + (end - start) * e
-      const n = t === 1 ? to : steps <= 1 ? to : Math.round(x / slider.step) * slider.step
-      if (n !== last || !w.turning) { w.turn(last, n); last = seen.current = n }
-      setGlide(t === 1 ? null : x)
-      if (t < 1) glideFrame.current = requestAnimationFrame(tick)
+    const m = motion.current
+    // Plus and minus turn the wheels right away. A far jump counts along with the ruler.
+    if (how.way !== 'count' || !slider) { m.count = false; w.turn(m.on ? seen.current : from, to); seen.current = to }
+    if (!slider || how.way === 'drag') return halt()
+    const fit = (x: number) => Math.min(slider.max, Math.max(slider.min, x))
+    m.to = fit(to); m.end = to
+    if (how.way === 'count') { m.count = true; if (!m.on) seen.current = from }
+    // Already on its way: it keeps its speed and only gets a new place to go, however fast the presses come.
+    if (m.on) return
+    Object.assign(m, { x: fit(from), v: 0, on: true, last: performance.now() })
+    const pull = 9.5, tick = (now: number) => {
+      const dt = Math.min(.034, Math.max(0, (now - m.last) / 1000)); m.last = now
+      for (let i = 0; i < 4; i++) { m.v += (pull * pull * (m.to - m.x) - 2 * pull * m.v) * dt / 4; m.x += m.v * dt / 4 }
+      const there = Math.abs(m.to - m.x) < slider.step * .02 && Math.abs(m.v) < slider.step * .4
+      if (m.count) { const n = there ? m.end : Math.round(m.x / slider.step) * slider.step; if (n !== seen.current) { w.turn(seen.current, n); seen.current = n } }
+      if (there) { m.on = false; return setGlide(null) }
+      setGlide(m.x); glideFrame.current = requestAnimationFrame(tick)
     }
-    glideFrame.current = requestAnimationFrame(tick)
+    setGlide(m.x); glideFrame.current = requestAnimationFrame(tick)
   }, [value])
   useLayoutEffect(() => {
     if (caret.current === null || !input.current) return
@@ -232,10 +259,10 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
       {slider && <div className={`ruler ${n === null ? 'empty' : ''}`}>
         <Ruler count={Math.min(41, (slider.max - slider.min) / slider.step + 1)} at={n === null ? null : (drawn - slider.min) / (slider.max - slider.min)} />
         <input className="slider" type="range" aria-label={`${label}, slider`} aria-valuetext={`${prefix ?? ''}${show(at)}`} min={slider.min} max={slider.max} step={glide === null ? slider.step : 'any'} value={drawn}
-          onChange={e => { cancelAnimationFrame(glideFrame.current); setGlide(null); turning.current = { from: latest.current, glide: false }; const v = show(Math.round(+e.target.value / slider.step) * slider.step); latest.current = v; pause(); onChange(v) }} />
+          onChange={e => { halt(); turning.current = { from: latest.current, way: 'drag' }; const v = show(Math.round(+e.target.value / slider.step) * slider.step); latest.current = v; pause(); onChange(v) }} />
       </div>}
       {ends && <p className="ends" aria-hidden="true"><span>{ends[0]}</span><span>{ends[1]}</span></p>}
-      {quick && <div className="quick">{quick.map(q => <button type="button" key={q} aria-pressed={n === q} onClick={() => { if (n !== q) jump(show(q)); onBlur?.() }}>{prefix}{show(q)}</button>)}</div>}
+      {quick && <div className="quick">{quick.map(q => <button type="button" key={q} aria-pressed={n === q} onClick={() => { if (n !== q) jump(show(q), 'count'); onBlur?.() }}>{prefix}{show(q)}</button>)}</div>}
       {hint && !shown && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <Note id={`${id}-note`} problem={shown} onFix={onFix} />
     </div>
@@ -253,7 +280,7 @@ function Ruler({ at, count }: { at: number | null; count: number }) {
 interface Option<T> { value: T; label: string; detail?: string; icon?: LucideIcon }
 /** One choice out of a few. `tiles` for big targets with icons, `switch` for two short answers. */
 export function Choices<T extends string>({ id, legend, look = 'tiles', options, value, onChange, problem, onFix, children }: {
-  id: string; legend: string; look?: 'tiles' | 'tiles icons' | 'switch'; value: T | ''; onChange: (v: T) => void; problem?: Problem; onFix?: OnFix; options: Option<T>[]; children?: ReactNode
+  id: string; legend: string; look?: 'tiles' | 'tiles icons' | 'tiles icons row' | 'switch'; value: T | ''; onChange: (v: T) => void; problem?: Problem; onFix?: OnFix; options: Option<T>[]; children?: ReactNode
 }) {
   return (
     <fieldset className="field" aria-describedby={`${id}-note`}>
@@ -275,15 +302,17 @@ export function Choices<T extends string>({ id, legend, look = 'tiles', options,
 }
 
 /** A price on number wheels. It turns when the price changes, and once when it first arrives. Screen readers get the final number at once. */
-export function Price({ value }: { value: number }) {
-  const box = useRef<HTMLSpanElement>(null), was = useRef(0)
+export function Price({ value, busy }: { value: number; busy?: boolean }) {
+  const box = useRef<HTMLSpanElement>(null), was = useRef(0), wheels = useRef<Wheels>(null)
   useLayoutEffect(() => {
-    if (was.current === value) return
-    const from = was.current, w = new Wheels(box.current!, '£', false, 4.2)
+    const w = wheels.current ??= new Wheels(box.current!, '£', false, 4.2)
+    if (calm()) return
+    // While it is worked out the wheels keep turning, always between two digits.
+    if (busy) { let n = was.current; const t = setInterval(() => { const to = 11 + (n * 7 + 31) % 88; w.turn(n, to); n = was.current = to }, 260); return () => clearInterval(t) }
+    if (was.current !== value) w.turn(was.current, value)
     was.current = value
-    if (!calm()) w.turn(from, value)
-    return () => w.stop()
-  }, [value])
+  }, [value, busy])
+  useEffect(() => () => wheels.current?.stop(), [])
   return <><span className="sr">£{value}</span><span className="price-box" aria-hidden="true" ref={box}><span>£</span><span>{value}</span></span></>
 }
 
@@ -344,10 +373,11 @@ export function useScreenFocus(screen: string) {
 }
 
 /** Something new appeared below: bring all of it into view, and start there when a keyboard is at hand. */
-export function follow(box: string, focus: string) {
+export function follow(box: string, focus: string, wait = 0) {
   requestAnimationFrame(() => {
     if (focus && matchMedia('(hover: hover)').matches) document.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true })
-    document.querySelector(box)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
+    // Something above may still be folding. Scroll once it has its final height.
+    setTimeout(() => document.querySelector(box)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }), calm() ? 0 : wait)
   })
 }
 

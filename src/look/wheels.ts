@@ -45,8 +45,11 @@ export class Wheels {
   }
   /** Turns to `n`. `from` is only used when the wheels were at rest. */
   turn(from: number, n: number) {
-    if (!this.box) { this.open(from); this.last = performance.now(); this.frame = requestAnimationFrame(this.tick) }
+    const rest = !this.box
+    if (rest) this.open(from)
     this.aim(n)
+    // The first turn is drawn at once. Without it the number would show for one frame at the left edge.
+    if (rest) { this.last = performance.now(); this.tick(this.last) }
   }
   private tick = (t: number) => {
     const k = 1 - Math.exp(-Math.min(.05, (t - this.last) / 1000) * this.pull); this.last = t

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react'
-import { FORM_STEPS, PRICES, allComplete, isComplete, limitsIn, type FormStep } from './answers'
+import { FORM_STEPS, PRICES, allComplete, isComplete, type FormStep } from './answers'
 import { allowed, currentQuote, isAccepted, isStale, nextUnfinished, previousQuote, reducer, type Action, type Screen, type State } from './machine'
-import { CheckoutScreen, DoneScreen, FormScreen, NoPriceScreen, QuoteScreen, RatingScreen } from './screens'
+import { CheckoutScreen, DoneScreen, FormScreen, QuoteScreen, RatingScreen } from './screens'
 import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
 import { SiteFooter, SiteHeader, SitePage } from './Site'
 import { Policy, shareDone } from './Policy'
-import { Eight } from './look'
+import { Eight, Wordmark } from './look'
 import { Slide } from './Slide'
 
 /** The whole way, from the first question to the payment. */
@@ -15,7 +15,7 @@ const STAGES: { name: string; screens: Screen[] }[] = [
   { name: 'Your business', screens: ['details'] },
   { name: 'Your cover', screens: ['cover'] },
   { name: 'How you work', screens: ['questions'] },
-  { name: 'Your price', screens: ['quote', 'rating', 'edit', 'noprice'] },
+  { name: 'Your price', screens: ['quote', 'rating', 'edit'] },
   { name: 'Payment', screens: ['checkout'] },
 ]
 /** These use the full width. All others have the policy at their side. */
@@ -25,10 +25,7 @@ const WIDE: Screen[] = ['rating', 'quote', 'edit', 'done']
 function priceNow(state: State) {
   const quote = currentQuote(state), before = previousQuote(state)
   if (state.request || state.policy || state.screen === 'rating') return null
-  if (!quote) {
-    if (state.screen === 'noprice') return <>No price <b>yet</b></>
-    return null
-  }
+  if (!quote) return null
   if (isStale(state)) return <>Price <b>needs an update</b></>
   const typed = Number(state.draft?.employees)
   if (state.draft && typed in PRICES && typed !== quote.employees) return <><b>£{quote.monthly}</b> until you save</>
@@ -49,7 +46,7 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
   // What would be open if the finished page was sent now.
   const here = !quoted && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers) ? state.screen as FormStep : null
   const ahead = here ? reducer(state, { type: 'submitStep', step: here }) : state
-  const sound = !!state.draft && allComplete(state.draft) && !limitsIn(state.draft).length
+  const sound = !!state.draft && allComplete(state.draft)
   /** What a press on this step does, or nothing when it cannot be entered yet. */
   const way = (i: number): Action[] | null => {
     if (state.request || i === at) return null
@@ -64,6 +61,7 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
   return (
     <nav ref={nav} className="progress" aria-label="Steps">
       <Blur />
+      <button className="stuck-logo" tabIndex={-1} aria-hidden="true" onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}><Wordmark /></button>
       <p>Step {at + 1} of {stages.length}<span className="sr">: {stages[at].name}</span></p>
       <p className="price-top">{priceNow(state)}</p>
       {!WIDE.includes(state.screen) && <Eight className="mini" part={shareDone(state)} />}
@@ -111,7 +109,6 @@ export default function App() {
           <Slide key={view} screen={screen}>
             {isForm && <FormScreen step={screen as FormStep} {...p} />}
             {screen === 'rating' && <RatingScreen {...p} />}
-            {screen === 'noprice' && <NoPriceScreen {...p} />}
             {(screen === 'quote' || screen === 'edit') && <QuoteScreen {...p} />}
             {screen === 'checkout' && <CheckoutScreen {...p} />}
             {screen === 'done' && <DoneScreen {...p} />}

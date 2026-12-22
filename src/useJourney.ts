@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { STORAGE_KEY, allowed, hasProgress, initial, parse, reducer, resume, serialise, type Screen, type State } from './machine'
 
-export const WAIT = { quote: 3000, recalc: 2700, payment: 2200 }
+export const WAIT = { quote: 3000, recalc: 2200, payment: 2200 }
 
 const read = () => { try { return localStorage.getItem(STORAGE_KEY) } catch { return null } }
 const write = (v: string) => { try { localStorage.setItem(STORAGE_KEY, v) } catch { /* private mode: the demo still works, it just cannot resume */ } }

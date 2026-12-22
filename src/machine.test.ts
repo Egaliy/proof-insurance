@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SAMPLE, coverDates, isoOf, limitsIn, problemsIn } from './answers'
+import { SAMPLE, coverDates, isoOf, problemsIn, withTypical } from './answers'
 import { maskDate } from './dates'
 import { TEST_CARD, allowed, currentQuote, initial, isAccepted, isStale, nextUnfinished, parse, reducer, resume, serialise, type Action, type State } from './machine'
 
@@ -16,11 +16,11 @@ const atCheckout = run(corrected, { type: 'accept' }, { type: 'card', patch: TES
 describe('employee count', () => {
   const check = (employees: string) => problemsIn('questions', { ...SAMPLE, employees }).employees
   it.each(['', ' ', '-2', '−2', '2.5', '2,5', '.5', 'two', '1e1', '--2'])('rejects %j', v => expect(check(v)?.kind).toBe('error'))
-  it.each(['0', '1', '3', '5', '1,000'])('takes %j but has no price for it', v => {
-    expect(check(v)).toBeUndefined()
-    expect(limitsIn({ ...SAMPLE, employees: v }).map(l => l.field)).toEqual(['employees'])
+  it.each(['0', '1', '3', '5', '1,000'])('says there is no price for %j and offers 2 or 4', v => {
+    expect(check(v)).toMatchObject({ kind: 'limit' })
+    expect(check(v)?.fix?.map(f => f.patch.employees)).toEqual(['2', '4'])
   })
-  it.each(['2', '4', ' 4 '])('has a price for %j', v => { expect(check(v)).toBeUndefined(); expect(limitsIn({ ...SAMPLE, employees: v })).toEqual([]) })
+  it.each(['2', '4', ' 4 '])('has a price for %j', v => expect(check(v)).toBeUndefined())
 })
 
 describe('quoting', () => {
@@ -47,14 +47,13 @@ describe('quoting', () => {
     expect(s.answers).toEqual(quoted.answers)
     expect(currentQuote(s)).toMatchObject({ monthly: 65 })
   })
-  it('never makes up a price: good answers without one end openly', () => {
-    const s = settle(run(ready, { type: 'answer', patch: { trade: 'florist', employees: '15', equipmentAmount: '40,000', claims: 'some' } }, get))
-    expect(s).toMatchObject({ screen: 'noprice', quotes: [], quoteId: null })
-    expect(limitsIn(s.answers)).toHaveLength(4)
-    expect(resume(parse(serialise(s))!).screen).toBe('questions')
-    const fixed = run(s, ...limitsIn(s.answers).map(l => ({ type: 'answer', patch: l.problem.fix![0].patch }) as Action), { type: 'requestQuote' })
-    expect(currentQuote(settle(fixed))).toMatchObject({ monthly: 65 })
+  it('prices any business, and never a count without a price', () => {
+    const other = run(ready, { type: 'answer', patch: { trade: 'florist', equipment: false, premises: 'home', claims: 'some', employees: '4' } })
+    expect(currentQuote(settle(run(other, get)))).toMatchObject({ monthly: 82 })
+    const fifteen = run(ready, { type: 'answer', patch: { employees: '15' } }, get)
+    expect(fifteen).toMatchObject({ screen: 'questions', request: null, quotes: [], answers: { employees: '15' } })
   })
+  it('leaves the choice of cover to the visitor', () => expect(withTypical({ ...SAMPLE, liability: false, equipment: false })).toMatchObject({ liability: false, equipment: false }))
   it('an edit without a price leaves the quote alone', () => {
     expect(editTo(quoted, '7')).toMatchObject({ screen: 'edit', answers: { employees: '2' }, request: null })
   })
@@ -64,6 +63,7 @@ describe('quoting', () => {
   })
   it('opens a draft from when check and accept were pages of their own', () => {
     expect(resume(parse(JSON.stringify({ ...ready, submitted: ['details', 'cover', 'questions'], screen: 'check' }))!).screen).toBe('questions')
+    expect(resume(parse(JSON.stringify({ ...ready, submitted: ['details', 'cover', 'questions'], screen: 'noprice' }))!).screen).toBe('questions')
     expect(resume(parse(JSON.stringify({ ...quoted, screen: 'accept' }))!).screen).toBe('quote')
     expect(parse(JSON.stringify({ ...quoted, screen: 'edit', draft: SAMPLE, editing: 'questions' }))!.editing).toBe('employees')
   })
@@ -92,6 +92,7 @@ describe('correcting', () => {
     expect(corrected.answers).toEqual({ ...quoted.answers, employees: '4' })
     expect(corrected.previousId).toBe('Q1')
   })
+  it('works the new price out on the price page', () => expect(editTo(quoted, '4')).toMatchObject({ screen: 'quote', request: { kind: 'recalc' }, acceptedId: null }))
   it('cancel changes nothing', () => {
     const s = run(quoted, { type: 'openEdit', row: 'employees' }, { type: 'answer', patch: { employees: '4' } }, { type: 'cancelEdit' })
     expect(s).toEqual(quoted)

@@ -1,7 +1,7 @@
 // The site around the quote: header, menus, footer. Every link opens a short page on top of the form, so no answer is lost.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, ChevronDown, Coffee, Croissant, Flower2, Hammer, Menu, Phone, Scissors, ShieldCheck, ShoppingBag, SprayCan, Tag, Wrench, X, type LucideIcon } from 'lucide-react'
-import { Wordmark } from './look'
+import { Lines, Wordmark } from './look'
 
 interface Page { title: string; lead: string; body: ReactNode }
 const List = ({ items }: { items: string[] }) => <ul>{items.map(t => <li key={t}>{t}</li>)}</ul>
@@ -31,7 +31,7 @@ const PAGES: Record<string, Page> = {
 }
 for (const [id, name, , accident, tools] of TRADES) PAGES[id] = {
   title: `Insurance for ${name.toLowerCase()}`, lead: 'Two covers in one policy. Take both, or only the one you need.',
-  body: <><h3>Public liability</h3><p>{accident}</p><h3>Business equipment</h3><p>{tools}</p><p className="demo-line">{id === 'bakeries' ? 'This demo has a price for a bakery in one leased shop, with 2 or 4 employees.' : 'This demo only has prices for a bakery. You can still answer every question.'}</p></>,
+  body: <><h3>Public liability</h3><p>{accident}</p><h3>Business equipment</h3><p>{tools}</p><p className="demo-line">This demo has prices for 2 or 4 employees.</p></>,
 }
 
 const COVER: [id: string, name: string, icon: LucideIcon, note: string][] = [
@@ -90,7 +90,7 @@ export function SiteFooter({ open, calm, children }: { open: Open; calm?: boolea
     ['Proof', [['about', 'About us'], ['privacy', 'Privacy']]],
   ]
   return (
-    <footer className="site-foot" data-calm={calm || undefined}><div className="wide">
+    <footer className="site-foot" data-calm={calm || undefined}>{!calm && <Lines plain run />}<div className="wide">
       {!calm && <div className="foot-top">
         <div className="foot-brand"><Wordmark /><p>Insurance for small businesses, in plain words.</p></div>
         {columns.map(([title, links]) => <nav key={title} aria-label={`${title} links`}><h2>{title}</h2><ul>{links.map(([id, name]) => <li key={id}><button onClick={() => open(id)}>{name}</button></li>)}</ul></nav>)}

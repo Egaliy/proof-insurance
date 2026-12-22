@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   Anchor, BedDouble, Bell, Bird, BookOpen, Briefcase, Calculator, Camera, Car, Castle, Coffee, Croissant, Crown, Dumbbell, Factory, Fish, Flame, Flower2, Gem, GraduationCap, Hammer, HeartPulse, Hexagon, House,
   Landmark, Laptop, MoonStar, Music, Package, PartyPopper, PawPrint, PenTool, Pencil, Sailboat, Scissors, Search, ShieldCheck, ShieldHalf, ShoppingBag, Sparkles, SprayCan, Sprout, TrainFront, TreeDeciduous, TreePine,
@@ -10,7 +10,7 @@ import { example, findAddresses, findCodes, findTown, findTowns, useLive, type F
 import { leasedLabel, placesFor } from './work'
 import { POPULAR, findTrades, own, plain, tradeOf, type Trade } from './trades'
 import { DateField, YearField } from './dates'
-import { Choices, Icon, Note, NumberField, TextField, calm, follow, refuse, showFilled } from './ui'
+import { Choices, Fold, Icon, Note, NumberField, TextField, calm, follow, refuse, showFilled } from './ui'
 
 export interface FormProps {
   a: Answers
@@ -75,7 +75,33 @@ function Activity({ a, set, problems, reveal }: FormProps) {
   const example = useExample(!chosen && !typed)
   // With a keyboard at hand, the first question is ready to type into.
   useEffect(() => { if (!a.trade && matchMedia('(hover: hover)').matches) input.current?.focus({ preventScroll: true }) }, [])
-  const pick = (id: string) => { set({ trade: id }); setTyped(''); setActive(-1); reveal?.(1); if (!a.businessName) follow('[data-card="1"]', '#businessName') }
+  const flight = useRef<{ icon: DOMRect; text: DOMRect; label: HTMLElement } | null>(null)
+  const pick = (id: string) => {
+    const tile = [...document.querySelectorAll<HTMLElement>('#trade-list .pick')][list.findIndex(t => t.id === id)]
+    if (tile && !calm()) {
+      const label = tile.querySelector<HTMLElement>('span')!
+      flight.current = { icon: tile.querySelector('.tile-icon')!.getBoundingClientRect(), text: label.getBoundingClientRect(), label: label.cloneNode(true) as HTMLElement }
+      // It leaves the list, so its place there is empty at once.
+      tile.animate([{ opacity: 0 }, { opacity: 0 }], 900)
+    }
+    set({ trade: id }); setTyped(''); setActive(-1); reveal?.(1)
+    if (!a.businessName) follow('[data-card="1"]', '#businessName', 560)
+  }
+  // The sign and the name fly from the list up into the field.
+  useLayoutEffect(() => {
+    const f = flight.current, el = input.current!, control = el.closest<HTMLElement>('.control')!, sign = control.querySelector('.chosen')
+    flight.current = null
+    if (!f || !sign) return
+    const box = control.getBoundingClientRect(), to = sign.getBoundingClientRect(), look = getComputedStyle(el), at = el.getBoundingClientRect(), timing = { duration: 620, easing: 'cubic-bezier(.5, 0, .1, 1)' }
+    const mid = (r: DOMRect) => [r.left + r.width / 2, r.top + r.height / 2], [ax, ay] = mid(f.icon), [bx, by] = mid(to), k = f.icon.width / 24
+    sign.animate([{ transform: `translate(${ax - bx}px, ${ay - by}px) scale(${k})`, backgroundColor: '#ffd60a00' }, { backgroundColor: '#ffd60a', offset: .5 }, { transform: 'none' }], timing)
+    const name = f.label; name.querySelector('small')?.remove(); name.className = 'flying'; name.setAttribute('aria-hidden', 'true')
+    const left = at.left + parseFloat(look.paddingLeft) - box.left; name.style.left = `${left}px`
+    control.append(name)
+    const n = name.getBoundingClientRect(), [cx, cy] = mid(f.text), [dx, dy] = mid(n), size = f.text.width / Math.max(1, n.width)
+    name.animate([{ transform: `translate(${cx - dx}px, ${cy - dy}px) scale(${Math.min(1, size)})` }, { transform: 'none' }], timing).finished.finally(() => name.remove())
+    el.animate([{ color: 'transparent' }, { color: 'transparent' }], timing.duration)
+  }, [a.trade])
   const clear = () => { set({ trade: '' }); setTyped(''); setActive(-1); input.current?.focus() }
   const keys = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -98,8 +124,9 @@ function Activity({ a, set, problems, reveal }: FormProps) {
           {(chosen || typed) && <button type="button" className="clear" aria-label="Clear" onClick={clear}><X aria-hidden="true" /></button>}
         </div>
         <Note id="trade-note" problem={problems.trade} onFix={set} />
-        {!chosen && !q && <p className="or">Or start with one of these</p>}
-        {!chosen && <div className={`tiles trades ${q ? 'found' : 'popular'}`} id="trade-list" role="listbox" aria-label="Businesses">
+        <Fold open={!chosen}>
+        {!q && <p className="or">Or start with one of these</p>}
+        <div className={`tiles trades ${q ? 'found' : 'popular'}`} id="trade-list" role="listbox" aria-label="Businesses">
           {list.map((t, i) => {
             const I = ICONS[t.icon] ?? Briefcase
             return (
@@ -108,7 +135,8 @@ function Activity({ a, set, problems, reveal }: FormProps) {
               </div>
             )
           })}
-        </div>}
+        </div>
+        </Fold>
         <p className="sr" role="status">{q && !chosen ? `${list.length} choices` : ''}</p>
       </div>
     </div>
@@ -218,13 +246,13 @@ function Cover({ a, set, problems, touch, only }: FormProps) {
       </div>
       <Note id="coverChoice-note" problem={problems.coverChoice} onFix={set} />
     </fieldset>
-    {a.equipment && (
-      <div className="card reveal">
+    <Fold open={a.equipment}>
+      <div className="card amount-card">
         <NumberField id="equipmentAmount" label="Equipment cover amount" hint="Roughly what it would cost to replace all of it." prefix="£" commas
           step={1000} min={1000} first={15000} slider={{ min: 1000, max: 50000, step: 1000 }} less="£1,000 less" more="£1,000 more"
           digits={7} ends={['£1,000', '£50,000 and up']} value={a.equipmentAmount} onChange={equipmentAmount => set({ equipmentAmount })} problem={problems.equipmentAmount} onBlur={() => touch('equipmentAmount')} quick={[5000, 10000, 15000, 25000]} onFix={set} />
       </div>
-    )}
+    </Fold>
     {!only && <Excluded />}
   </>
 }
@@ -264,7 +292,7 @@ function Questions({ only, ...p }: FormProps) {
   const fits = placesFor(a.trade), work = a.premises && !fits.includes(a.premises) ? [...fits, a.premises] : fits
   return <>
     {has('premises') && <div className="card" data-card="0">
-      <Choices id="premises" legend="Where do you work from?" look="tiles icons" value={a.premises} onChange={premises => set({ premises })} problem={problems.premises} onFix={set}
+      <Choices id="premises" legend="Where do you work from?" look="tiles icons row" value={a.premises} onChange={premises => set({ premises })} problem={problems.premises} onFix={set}
         options={work.map(value => ({ value, ...WORK[value], ...(value === 'leased' ? { label: leasedLabel(a.trade), ...(leasedLabel(a.trade) === 'One leased shop' ? {} : { icon: DoorOpen }) } : {}) }))} />
     </div>}
     {(has('turnover') || has('employees') || has('tradingSince')) && <div className="card" data-card="1">
@@ -278,10 +306,10 @@ function Questions({ only, ...p }: FormProps) {
       {has('claims') && <Choices id="claims" legend="Past insurance claims" look="switch" value={a.claims} onChange={claims => set({ claims })} problem={problems.claims} onFix={set}
         options={[{ value: 'none', label: 'None', icon: ShieldCheck }, { value: 'some', label: 'One or more', icon: FileClock }]} />}
       {has('startDate') && <Choices id="start" legend="When should cover start?" look="switch" value={later ? 'later' : a.startDate === TODAY ? 'today' : ''}
-        onChange={v => { setOther(v === 'later'); set({ startDate: v === 'today' ? TODAY : '' }); if (v === 'later') follow('.date', '#startDate') }} problem={later ? undefined : problems.startDate} onFix={set}
+        onChange={v => { setOther(v === 'later'); set({ startDate: v === 'today' ? TODAY : '' }); if (v === 'later') follow('.date', '#startDate', 560) }} problem={later ? undefined : problems.startDate} onFix={set}
         options={[{ value: 'today', label: 'Today, 7 Dec', icon: CalendarCheck }, { value: 'later', label: 'Another date', icon: CalendarDays }]}>
-        {later && <div className="reveal date"><DateField id="startDate" label="Start date" value={a.startDate}
-          onChange={startDate => set({ startDate })} problem={problems.startDate} onBlur={() => a.startDate && touch('startDate')} /></div>}
+        <Fold open={later}><div className="date"><DateField id="startDate" label="Start date" value={a.startDate}
+          onChange={startDate => set({ startDate })} problem={problems.startDate} onBlur={() => a.startDate && touch('startDate')} /></div></Fold>
       </Choices>}
     </div>}
   </>

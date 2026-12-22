@@ -1,9 +1,9 @@
 // The whole journey as one explicit state machine. The reducer is pure:
 // timers and storage live outside it, so every rule here can be tested.
 import { placesFor } from './work'
-import { EMPTY, FORM_STEPS, PRICES, ROWS, allComplete, isComplete, limitsIn, PREMISES, tidy, withTypical, type Answers, type FormStep, type Row } from './answers'
+import { EMPTY, FORM_STEPS, PRICES, ROWS, allComplete, isComplete, PREMISES, tidy, withTypical, type Answers, type FormStep, type Row } from './answers'
 
-export type Screen = FormStep | 'rating' | 'noprice' | 'quote' | 'edit' | 'checkout' | 'done'
+export type Screen = FormStep | 'rating' | 'quote' | 'edit' | 'checkout' | 'done'
 export type RequestKind = 'quote' | 'recalc' | 'payment'
 
 export interface Quote { id: string; key: string; employees: number; monthly: number }
@@ -86,8 +86,7 @@ export function allowed(s: State, target: Screen): Screen {
     if (target === 'checkout') return isAccepted(s) ? 'checkout' : 'quote'
     return 'quote'
   }
-  const open = nextUnfinished(s), next = open ?? 'questions'
-  if (target === 'noprice') return !open && limitsIn(s.answers).length ? 'noprice' : next
+  const next = nextUnfinished(s) ?? 'questions'
   return isForm(target) && FORM_STEPS.indexOf(target) <= FORM_STEPS.indexOf(next) ? target : next
 }
 
@@ -138,11 +137,12 @@ export function reducer(s: State, a: Action): State {
       // Also used to retry: after a failure there is no draft, only the saved answers.
       const answers = tidy(s.draft ?? s.answers)
       const quote = currentQuote(s)
-      if (!quote || !allComplete(answers) || limitsIn(answers).length) return s
+      if (!quote || !allComplete(answers)) return s
       const base: State = { ...s, answers, draft: null, editing: null, failed: null }
       const key = keyOf(answers)
       if (key === quote.key) return { ...base, screen: 'quote' }
-      return { ...base, screen: 'rating', acceptedId: null, request: { kind: 'recalc', key } }
+      // The price page stays: only the price on it is worked out again.
+      return { ...base, screen: 'quote', acceptedId: null, request: { kind: 'recalc', key } }
     }
 
     case 'accept':
@@ -175,8 +175,6 @@ function settle(s: State, key: string): State {
       card: NO_CARD,
     }
   }
-  // A price that does not exist is never made up. The answers stay, and no quote is created.
-  if (limitsIn(s.answers).length) return { ...s, request: null, failed: null, screen: 'noprice' }
   const employees = Number(s.answers.employees)
   const known = s.quotes.find(q => q.key === key)
   const quote = known ?? { id: `Q${s.quotes.length + 1}`, key, employees, monthly: PRICES[employees] }
@@ -203,21 +201,21 @@ function known(a: Partial<Answers>): Answers {
   return { ...all, premises: all.premises in PREMISES ? all.premises : '' }
 }
 /** Pages that are gone, and where their visitors belong now. */
-const MOVED: Record<string, Screen> = { activity: 'details', check: 'questions', accept: 'quote' }
+const MOVED: Record<string, Screen> = { activity: 'details', check: 'questions', noprice: 'questions', accept: 'quote' }
 
 export function parse(raw: string | null): State | null {
   if (!raw) return null
   try {
     const s = JSON.parse(raw) as State
     if (s.version !== 1 || typeof s.answers !== 'object' || !Array.isArray(s.quotes)) return null
-    return { ...initial, ...s, screen: MOVED[s.screen] ?? s.screen, editing: s.editing && (s.editing in ROWS ? s.editing : 'employees'), submitted: s.submitted.filter(x => FORM_STEPS.includes(x)), answers: known(s.answers), draft: s.draft && known(s.draft) }
+    return { ...initial, ...s, screen: s.request?.kind === 'recalc' ? 'quote' : MOVED[s.screen] ?? s.screen, editing: s.editing && (s.editing in ROWS ? s.editing : 'employees'), submitted: s.submitted.filter(x => FORM_STEPS.includes(x)), answers: known(s.answers), draft: s.draft && known(s.draft) }
   } catch { return null }
 }
 
 /** On return, an unfinished questionnaire opens at the next unfinished step. */
 export function resume(s: State): State {
   if (s.request || s.policy || currentQuote(s)) return s
-  if (s.screen === 'rating' || s.screen === 'noprice') return { ...s, screen: 'questions', failed: null }
+  if (s.screen === 'rating') return { ...s, screen: 'questions', failed: null }
   return { ...s, screen: nextUnfinished(s) ?? 'questions' }
 }
 

@@ -100,3 +100,41 @@
 }
 .whole { flex: 1; display: flex; flex-direction: column; }
 @media (max-width: 360px) { .bank.front > .eight { width: 200px; right: -72px; } }
+
+/* What opens and closes does so in its own height */
+.fold { display: flow-root; } .search { position: relative; } .search .chosen { animation: none; position: relative; z-index: 3; }
+.flying { position: absolute; z-index: 3; top: 50%; margin-top: -.75em; font-size: 21px; font-weight: 650; line-height: 1.5; white-space: nowrap; pointer-events: none; }
+
+/* What is not chosen is an outline, everywhere */
+.tiles.trades.popular .pick, .tiles.icons > label { background: none; border: 1.5px solid #dcd9d0; } .tiles.trades.popular .pick:hover { background: var(--yellow); border-color: var(--yellow); } .tiles.icons > label:hover { background: none; border-color: var(--text); } .tiles.icons > label:has(:checked) { background: var(--yellow); border-color: var(--yellow); }
+.tiles.row { flex-wrap: nowrap; gap: 8px; } .tiles.row > label, .tiles.row:has(> :nth-child(4):last-child) > label { flex: 1 1 0; min-width: 0; justify-content: flex-start; min-height: 112px; padding: 18px 6px 12px; line-height: 1.2; } .tiles.row .ok { display: none; } .tiles.row label > span { display: grid; place-items: center; flex: 1; text-wrap: balance; }
+@media (max-width: 560px) { .tiles.row { display: grid; grid-template-columns: repeat(6, 1fr); } .tiles.row > label, .tiles.row:has(> :nth-child(4):last-child) > label { grid-column: span 2; min-height: 104px !important; padding: 16px 4px 10px !important; font-size: 14.5px; }
+  .tiles.row:has(> :nth-child(4):last-child) > label { grid-column: span 3; } .tiles.row:has(> :nth-child(5):last-child) > label:nth-child(n + 4) { grid-column: span 3; } }
+
+/* The line on the move */
+.runs .run { stroke-dasharray: .82 .18; animation: run 14s linear infinite; } .runs g:nth-child(even) > .run { animation-duration: 19s; animation-direction: reverse; }
+.lines.draws.runs .run { animation: draw 1.6s cubic-bezier(.6, 0, .25, 1) calc(.25s + var(--i) * .16s) backwards; stroke-dasharray: 1.01 2; }
+.poster > .lines, .rating > .lines, .site-foot > .lines { position: absolute; inset: 0; } .poster > .lines, .rating > .lines { --ground: transparent; color: var(--yellow-deep); } .poster > .eight, .poster > .policy-top { position: relative; } .poster > .policy-top { position: absolute; } .poster .lines .ground, .rating .lines .ground { stroke: var(--yellow); }
+.rating > .lines { left: calc(50% - 50vw); width: 100vw; top: -260px; height: calc(100% + 260px); } .rating > :not(.lines) { position: relative; } .site-foot { overflow: hidden; } .site-foot > .lines { color: #232220; } .site-foot > .wide { position: relative; }
+
+/* While we wait the page is yellow up to the top edge */
+.app:has(.rating) :is(.demo-strip, .site-head, .progress) { background: none; } .app:has(.rating) .progress { --yellow: #161616; --rail: #16161626; } .app:has(.rating) :is(.progress li > *, .demo-strip) { color: #403800; }
+.slab.rating { clip-path: inset(-100vmax -100vmax 0); } .progress { z-index: 5; }
+
+/* The price is a foil card */
+.hero { --x: 0; --y: 0; --on: 0; isolation: isolate; transform: perspective(1300px) rotateX(calc(var(--y) * -6deg)) rotateY(calc(var(--x) * 7deg)) scale(calc(1 + var(--on) * .012)); box-shadow: calc(var(--x) * -22px) calc(26px + var(--y) * -14px) 50px -26px rgb(22 22 22 / calc(.28 + var(--on) * .3)); will-change: transform; }
+.hero-in { position: relative; z-index: 3; } .hero .amount { transform: translate(calc(var(--x) * 9px), calc(var(--y) * 6px)); }
+.foil, .glare { position: absolute; inset: 0; pointer-events: none; }
+.hero .lines { --ground: #0d0d0d; color: #fffdf0; }
+/* Only the line is foil: black stays black, and the yellow side stays yellow. */
+.foil { z-index: 1; inset: auto 0 0; height: 150px; mix-blend-mode: multiply; background: linear-gradient(118deg, #ffd60a, #ffd60a 12%, #ffab5e 20%, #ff9fd0 30%, #c3b1ff 40%, #8fd8ff 50%, #8ff2c4 60%, #e9f56b 70%, #ffd60a 82%, #ffd60a) calc(50% + var(--x) * 50%) calc(50% + var(--y) * 50%) / 240% 240%; }
+@media (min-width: 641px) { .foil { inset: 0 0 0 auto; width: 42%; height: auto; } } @media (min-width: 1080px) { .foil { width: 40%; } }
+.glare { z-index: 2; mix-blend-mode: soft-light; opacity: calc(.35 + var(--on) * .65); background: linear-gradient(118deg, #fff0 38%, #ffffffd0 46%, #ffc4e6a0 50%, #c4f0ffa0 54%, #fff0 62%) calc(50% - var(--x) * 50%) 0 / 260% 100%, radial-gradient(circle at calc(50% + var(--x) * 50%) calc(50% + var(--y) * 50%), #fff, #fff0 45%); }
+.hero[data-busy] .lines .run { stroke-dasharray: .8 .2; animation: run 2.4s linear infinite; } .hero[data-busy] .lines > .line .run { animation-duration: 3.4s; }
+.working { display: inline-flex; align-items: center; gap: 12px; margin-top: 44px; padding: 9px 18px 9px 12px; border-radius: 24px; background: var(--text); color: #fff; font-weight: 650; animation: in .35s var(--ease); } .working .eight { width: 40px; color: var(--yellow); } .to-pay[data-busy] b { opacity: .35; } .to-pay b { transition: opacity .3s; }
+
+/* The name stays when the page moves */
+.stuck-logo { position: absolute; left: 0; top: 14px; opacity: 0; transform: translateY(-10px); pointer-events: none; transition: opacity .25s, transform .35s var(--ease); } .stuck-logo .wordmark { height: 32px; } .progress ol { transition: margin .45s var(--ease); }
+.progress[data-stuck] .stuck-logo { opacity: 1; transform: none; pointer-events: auto; } .progress[data-stuck] ol { margin-left: 128px; }
+.app:not(:has(.progress)) .site-head { position: sticky; top: 0; background: var(--page); } .app:not(:has(.progress)) .site-head > .wide { height: 64px; }
+@media (max-width: 560px) { .stuck-logo { top: 10px; } .stuck-logo .wordmark { height: 27px; } .progress[data-stuck] ol { margin-left: 0; } .progress[data-stuck] { padding-top: 10px; } .progress > p:first-of-type { transition: margin .45s var(--ease); } .progress[data-stuck] > p:first-of-type { margin-left: 92px; } }

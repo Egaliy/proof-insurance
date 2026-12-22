@@ -67,10 +67,9 @@ export const STEP_CARDS: Record<FormStep, Field[][]> = {
   questions: [['premises'], ['turnover', 'employees', 'tradingSince'], ['claims', 'startDate']],
 }
 
-/** An ordinary small business needs to change nothing. Only past claims stay open: that one the visitor has to say. */
+/** An ordinary small business needs to change nothing. The cover and past claims stay open: those the visitor has to say. */
 export function withTypical(a: Answers): Answers {
-  const cover = a.liability || a.equipment ? {} : { liability: true, equipment: true, equipmentAmount: a.equipmentAmount || SAMPLE.equipmentAmount }
-  return { ...a, ...cover, premises: a.premises || placesFor(a.trade)[0], turnover: a.turnover || SAMPLE.turnover, employees: a.employees || SAMPLE.employees,
+  return { ...a, premises: a.premises || placesFor(a.trade)[0], turnover: a.turnover || SAMPLE.turnover, employees: a.employees || SAMPLE.employees,
     tradingSince: a.tradingSince || SAMPLE.tradingSince, startDate: a.startDate || TODAY }
 }
 
@@ -87,7 +86,7 @@ export const ROWS: Record<Row, { step: FormStep; fields: Field[] }> = {
   tradingSince: { step: 'questions', fields: ['tradingSince'] }, claims: { step: 'questions', fields: ['claims'] }, startDate: { step: 'questions', fields: ['startDate'] },
 }
 
-/** `error`: the answer is missing or wrong. `limit`: the answer is fine, but there is no price for it. */
+/** `error`: the answer is missing or wrong. `limit`: the answer is fine, but this demo has no price for it. */
 export interface Problem { kind: 'error' | 'limit'; text: string; fix?: Fix[] }
 /** One press that puts in an answer that works. */
 export interface Fix { label: string; patch: Partial<Answers> }
@@ -104,7 +103,7 @@ export function wholeNumber(raw: string): number | null {
   return Number.isSafeInteger(n) ? n : null
 }
 
-/** The only two prices that exist. */
+/** The only two prices that exist. Nothing but the number of employees changes them, so any business gets one, and none is made up. */
 export const PRICES: Record<number, number> = { 2: 65, 4: 82 }
 
 function checkEmployees(raw: string): Problem | undefined {
@@ -114,6 +113,7 @@ function checkEmployees(raw: string): Problem | undefined {
   if (/^\d*[.,]\d+$/.test(s) && wholeNumber(s) === null) return error('Enter a whole number. Count a part-time person as 1.')
   const n = wholeNumber(s)
   if (n === null) return error('Enter a whole number using digits, like 2.')
+  if (!(n in PRICES)) return limit('This demo has prices for 2 or 4 employees. Pick one to go on.', { label: 'Use 2', patch: { employees: '2' } }, { label: 'Use 4', patch: { employees: '4' } })
 }
 
 export function problemsIn(step: FormStep, a: Answers): Problems {
@@ -155,20 +155,6 @@ export function problemsIn(step: FormStep, a: Answers): Problems {
     else if (a.startDate > LAST_START) p.startDate = error('Choose a date within the next 12 months.')
   }
   return p
-}
-
-/** A good answer that has no price. The brief of this demo has two prices only, so the rest is said openly and never made up. */
-export interface Limit { step: FormStep; field: Field; name: string; answer: string; problem: Problem }
-export function limitsIn(a: Answers): Limit[] {
-  const n = wholeNumber(a.employees), amount = wholeNumber(a.equipmentAmount), out: Limit[] = []
-  const add = (step: FormStep, field: Field, name: string, answer: string, text: string, ...fix: Fix[]) => out.push({ step, field, name, answer, problem: limit(text, ...fix) })
-  if (a.trade && a.trade !== BAKERY.id) add('details', 'trade', 'Business', tradeLabel(a.trade), 'We only have prices for a retail bakery so far.', { label: 'Use Retail bakery', patch: { trade: BAKERY.id } })
-  if (a.liability !== a.equipment) add('cover', 'coverChoice', 'Cover', a.liability ? 'Public liability only' : 'Business equipment only', 'We only have a price for both covers together.', { label: 'Use both covers', patch: { liability: true, equipment: true } })
-  if (a.equipment && amount && amount !== 15000) add('cover', 'equipmentAmount', 'Equipment cover', `£${a.equipmentAmount}`, 'We only have a price for £15,000 of equipment cover.', { label: 'Use £15,000', patch: { equipmentAmount: '15,000' } })
-  if (a.premises && a.premises !== 'leased') add('questions', 'premises', 'Where you work', PREMISES[a.premises], 'We only have prices for one leased shop.', { label: 'Use One leased shop', patch: { premises: 'leased' } })
-  if (n !== null && !(n in PRICES)) add('questions', 'employees', 'Employees', n.toLocaleString('en-GB'), `We have no price for ${people(n.toLocaleString('en-GB'))} yet, only for 2 or 4.`, { label: 'Use 2', patch: { employees: '2' } }, { label: 'Use 4', patch: { employees: '4' } })
-  if (a.claims === 'some') add('questions', 'claims', 'Past claims', 'One or more', 'We only have prices for a business with no past claims.', { label: 'Use None', patch: { claims: 'none' } })
-  return out
 }
 
 export const isComplete = (step: FormStep, a: Answers) => Object.keys(problemsIn(step, a)).length === 0

@@ -56,10 +56,10 @@ const PATTERN = [
   [[1270, 210], [1010, 300], [1110, 560], [880, 700], [1010, 980]],
 ].map(p => bend(p, 96))
 
-/** The background: the line on a walk, with the eight in it. It uses the ink and the ground of its place. */
-export function Lines({ draw, open }: { draw?: boolean; open?: boolean }) {
-  return <svg className={`lines ${draw ? 'draws' : ''}`} viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+/** The background: the line on a walk, with the eight in it unless it is `plain`. `run` keeps it moving. It uses the ink and the ground of its place. */
+export function Lines({ draw, open, plain, run }: { draw?: boolean; open?: boolean; plain?: boolean; run?: boolean }) {
+  return <svg className={`lines ${draw ? 'draws' : ''} ${run ? 'runs' : ''}`} viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     {PATTERN.slice(open ? 2 : 0).map((d, i) => <g key={d} className="line" style={{ '--i': i } as object}><path className="ground" d={d} /><path className="run" d={d} pathLength={1} /></g>)}
-    <g transform="translate(600 450) rotate(-32) scale(1.5) translate(-96.5 0)" style={{ '--i': 2 } as object}><g className="line"><path className="ground" d={LINE} /></g><Loops /></g>
+    {!plain && <g transform="translate(600 450) rotate(-32) scale(1.5) translate(-96.5 0)" style={{ '--i': 2 } as object}><g className="line"><path className="ground" d={LINE} /></g><Loops /></g>}
   </svg>
 }

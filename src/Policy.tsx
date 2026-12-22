@@ -1,7 +1,7 @@
 // The policy, next to the form. The eight on it draws itself as the questions are answered, and closes when there is a price.
-import { FORM_STEPS, STEP_FIELDS, problemsIn, activityText, coverDates, people, TERMS, wholeNumber } from './answers'
+import { FORM_STEPS, STEP_FIELDS, problemsIn, activityText, addressText, coverDates, people, TERMS, wholeNumber } from './answers'
 import { currentQuote, isAccepted, isStale, type Screen, type State } from './machine'
-import { Eight } from './look'
+import { Eight, Lines } from './look'
 
 /** How much of the way to a price is done, from 0 to 1. */
 export function shareDone(s: State) {
@@ -22,11 +22,13 @@ export function Policy({ state }: { state: State }) {
   return (
     <aside className="policy" data-priced={!!quote || undefined} aria-label="Your policy so far">
       <div className="policy-in">
-        <div className="poster"><Eight part={shareDone(state)} /><p className="policy-top"><span>{paying ? 'You are buying' : 'Your policy'}</span><span>{isAccepted(state) ? 'Accepted' : quote ? 'Quote ready' : 'Draft'}</span></p>
+        <div className="poster"><Lines plain run /><Eight part={shareDone(state)} /><p className="policy-top"><span>{paying ? 'You are buying' : 'Your policy'}</span><span>{isAccepted(state) ? 'Accepted' : quote ? 'Quote ready' : 'Draft'}</span></p>
         </div><div className="policy-body">
         <p className="policy-name">{a.businessName.trim() || 'Your business'}</p>
         <p className="policy-what">{a.trade ? activityText(a) : 'It fills in as you answer.'}</p>
         <dl>
+          {row('Address', addressText(a))}
+          {row('Contact', a.contactName.trim())}
           {row('Public liability', a.liability && `Up to ${TERMS.liabilityLimit}`)}
           {row('Business equipment', a.equipment && !!wholeNumber(a.equipmentAmount) && `£${a.equipmentAmount}`)}
           {row('Team', n !== null && people(count))}
@@ -35,7 +37,7 @@ export function Policy({ state }: { state: State }) {
         </dl>
         <p className="policy-price">{quote
           ? <><b>£{quote.monthly}</b><span>{stale ? 'out of date' : changed ? 'until you save' : paying ? 'due today' : 'a month'}</span></>
-          : <span>{state.screen === 'noprice' ? 'No price for these answers yet' : 'Your price goes here'}</span>}</p></div>
+          : <span>Your price goes here</span>}</p></div>
       </div>
     </aside>
   )
