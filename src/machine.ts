@@ -1,0 +1,216 @@
+// The whole journey as one explicit state machine. The reducer is pure:
+// timers and storage live outside it, so every rule here can be tested.
+import { EMPTY, FORM_STEPS, PRICES, allComplete, isComplete, tidy, type Answers, type FormStep } from './answers'
+
+export type Screen = FormStep | 'check' | 'rating' | 'quote' | 'edit' | 'accept' | 'checkout' | 'done'
+export type RequestKind = 'quote' | 'recalc' | 'payment'
+export type EditSection = FormStep | 'employees'
+
+export interface Quote { id: string; key: string; employees: number; monthly: number }
+export interface Card { name: string; number: string; expiry: string; cvc: string }
+export interface Policy { quoteId: string; paid: number; cardEnding: string; employees: number; monthly: number }
+
+export interface State {
+  version: 1
+  screen: Screen
+  /** Form steps the visitor has pressed Continue on. */
+  submitted: FormStep[]
+  /** Set while a step is reopened from the check page. */
+  fromCheck: boolean
+  answers: Answers
+  /** A separate copy while editing a saved quote. Cancel simply drops it. */
+  draft: Answers | null
+  editing: EditSection | null
+  quotes: Quote[]
+  quoteId: string | null
+  /** The quote shown before the latest recalculation, for the comparison. */
+  previousId: string | null
+  acceptedId: string | null
+  card: Card
+  request: { kind: RequestKind; key: string } | null
+  failed: RequestKind | null
+  /** One entry per completed charge. The key stops a second one. */
+  charges: { key: string; amount: number }[]
+  policy: Policy | null
+  /** Reviewer switches. Each fails one attempt, then turns itself off. */
+  failNext: Record<RequestKind, boolean>
+}
+
+export const TEST_CARD: Card = { name: 'Alex Morgan', number: '4242 4242 4242 4242', expiry: '12 / 30', cvc: '123' }
+const NO_CARD: Card = { name: '', number: '', expiry: '', cvc: '' }
+
+export const initial: State = {
+  version: 1, screen: 'activity', submitted: [], fromCheck: false, answers: EMPTY,
+  draft: null, editing: null, quotes: [], quoteId: null, previousId: null, acceptedId: null,
+  card: NO_CARD, request: null, failed: null, charges: [], policy: null,
+  failNext: { quote: false, recalc: false, payment: false },
+}
+
+export type Action =
+  | { type: 'answer'; patch: Partial<Answers> }
+  | { type: 'submitStep'; step: FormStep }
+  | { type: 'go'; screen: Screen }
+  | { type: 'requestQuote' }
+  | { type: 'settled'; key: string }
+  | { type: 'openEdit'; section: EditSection }
+  | { type: 'cancelEdit' }
+  | { type: 'saveEdit' }
+  | { type: 'accept' }
+  | { type: 'card'; patch: Partial<Card> }
+  | { type: 'pay' }
+  | { type: 'failNext'; kind: RequestKind; on: boolean }
+  | { type: 'reset' }
+  | { type: 'hydrate'; state: State }
+
+export const keyOf = (a: Answers) => JSON.stringify(tidy(a))
+export const currentQuote = (s: State) => s.quotes.find(q => q.id === s.quoteId) ?? null
+export const previousQuote = (s: State) => s.quotes.find(q => q.id === s.previousId) ?? null
+/** A price is only current while it matches the saved answers exactly. */
+export const isStale = (s: State) => { const q = currentQuote(s); return !!q && q.key !== keyOf(s.answers) }
+export const isAccepted = (s: State) => !!s.quoteId && s.acceptedId === s.quoteId && !isStale(s)
+
+export function nextUnfinished(s: State): Screen {
+  return FORM_STEPS.find(f => !s.submitted.includes(f) || !isComplete(f, s.answers)) ?? 'check'
+}
+
+const isForm = (x: Screen): x is FormStep => (FORM_STEPS as Screen[]).includes(x)
+
+/** Where the visitor may actually land when they ask for a screen, for example with the browser back button. */
+export function allowed(s: State, target: Screen): Screen {
+  if (s.policy) return 'done'
+  if (s.request) return s.screen
+  if (currentQuote(s)) {
+    if (target === 'edit' || target === 'check' || target === 'rating' || isForm(target)) return 'edit'
+    if (target === 'accept') return isStale(s) ? 'quote' : 'accept'
+    if (target === 'checkout') return isAccepted(s) ? 'checkout' : 'quote'
+    return 'quote'
+  }
+  const next = nextUnfinished(s)
+  const order: Screen[] = [...FORM_STEPS, 'check']
+  const at = order.indexOf(target)
+  return at >= 0 && at <= order.indexOf(next) ? target : next
+}
+
+export function reducer(s: State, a: Action): State {
+  if (a.type === 'reset') return initial
+  if (a.type === 'hydrate') return a.state
+  if (a.type === 'failNext') return { ...s, failNext: { ...s.failNext, [a.kind]: a.on } }
+  if (a.type === 'settled') return settle(s, a.key)
+  // While a request is running, or after the purchase, nothing else may change.
+  if (s.request || s.policy) return s
+
+  switch (a.type) {
+    case 'answer':
+      return s.screen === 'edit' && s.draft
+        ? { ...s, draft: { ...s.draft, ...a.patch } }
+        : currentQuote(s) ? s : { ...s, answers: { ...s.answers, ...a.patch }, failed: null }
+
+    case 'submitStep': {
+      if (currentQuote(s) || !isComplete(a.step, s.answers)) return s
+      const next: State = {
+        ...s, answers: tidy(s.answers), fromCheck: false,
+        submitted: s.submitted.includes(a.step) ? s.submitted : [...s.submitted, a.step],
+      }
+      const following: Screen = FORM_STEPS[FORM_STEPS.indexOf(a.step) + 1] ?? 'check'
+      return { ...next, screen: s.fromCheck ? nextUnfinished(next) : following }
+    }
+
+    case 'go': {
+      const screen = allowed(s, a.screen)
+      if (screen === 'edit') {
+        if (s.screen === 'edit' && !isForm(a.screen)) return s
+        const editing = isForm(a.screen) ? a.screen : s.editing ?? 'employees'
+        return { ...s, screen, draft: s.draft ?? s.answers, editing }
+      }
+      return { ...s, screen, draft: null, editing: null, fromCheck: s.screen === 'check' && isForm(screen), failed: screen === 'quote' ? s.failed : null }
+    }
+
+    case 'requestQuote':
+      if (currentQuote(s) || !allComplete(s.answers)) return s
+      return { ...s, screen: 'rating', failed: null, request: { kind: 'quote', key: keyOf(s.answers) } }
+
+    case 'openEdit':
+      if (!currentQuote(s)) return s
+      return { ...s, screen: 'edit', draft: s.draft ?? s.answers, editing: a.section }
+
+    case 'cancelEdit':
+      return currentQuote(s) ? { ...s, screen: 'quote', draft: null, editing: null } : s
+
+    case 'saveEdit': {
+      // Also used to retry: after a failure there is no draft, only the saved answers.
+      const answers = tidy(s.draft ?? s.answers)
+      const quote = currentQuote(s)
+      if (!quote || !allComplete(answers)) return s
+      const base: State = { ...s, answers, draft: null, editing: null, failed: null }
+      const key = keyOf(answers)
+      if (key === quote.key) return { ...base, screen: 'quote' }
+      return { ...base, screen: 'rating', acceptedId: null, request: { kind: 'recalc', key } }
+    }
+
+    case 'accept':
+      return currentQuote(s) && !isStale(s) ? { ...s, acceptedId: s.quoteId, screen: 'checkout' } : s
+
+    case 'card':
+      return { ...s, card: { ...s.card, ...a.patch } }
+
+    case 'pay':
+      return isAccepted(s) ? { ...s, failed: null, request: { kind: 'payment', key: s.quoteId! } } : s
+  }
+}
+
+/** The simulated server answering. `key` makes it safe to call twice. */
+function settle(s: State, key: string): State {
+  const r = s.request
+  if (!r || r.key !== key) return s
+  if (s.failNext[r.kind]) {
+    return {
+      ...s, request: null, failed: r.kind, failNext: { ...s.failNext, [r.kind]: false },
+      screen: r.kind === 'recalc' ? 'quote' : s.screen,
+    }
+  }
+  if (r.kind === 'payment') {
+    const q = currentQuote(s)!
+    const charges = s.charges.some(c => c.key === key) ? s.charges : [...s.charges, { key, amount: q.monthly }]
+    return {
+      ...s, request: null, failed: null, charges, screen: 'done',
+      policy: s.policy ?? { quoteId: q.id, paid: q.monthly, cardEnding: s.card.number.replace(/\D/g, '').slice(-4), employees: q.employees, monthly: q.monthly },
+      card: NO_CARD,
+    }
+  }
+  const employees = Number(s.answers.employees)
+  const known = s.quotes.find(q => q.key === key)
+  const quote = known ?? { id: `Q${s.quotes.length + 1}`, key, employees, monthly: PRICES[employees] }
+  return {
+    ...s, request: null, failed: null, screen: 'quote', quoteId: quote.id,
+    previousId: r.kind === 'recalc' ? s.quoteId : null,
+    quotes: known ? s.quotes : [...s.quotes, quote],
+  }
+}
+
+// ---- Saving in this browser ----
+
+export const STORAGE_KEY = 'proof-demo-v1'
+
+export function serialise(s: State): string {
+  // Never keep anything that is not the published test card.
+  const isTest = s.card.number.replace(/\D/g, '') === '4242424242424242'
+  return JSON.stringify({ ...s, card: isTest ? s.card : { ...NO_CARD, name: s.card.name } })
+}
+
+export function parse(raw: string | null): State | null {
+  if (!raw) return null
+  try {
+    const s = JSON.parse(raw) as State
+    if (s.version !== 1 || typeof s.answers !== 'object' || !Array.isArray(s.quotes)) return null
+    return { ...initial, ...s, answers: { ...EMPTY, ...s.answers } }
+  } catch { return null }
+}
+
+/** On return, an unfinished questionnaire opens at the next unfinished step. */
+export function resume(s: State): State {
+  if (s.request || s.policy || currentQuote(s)) return s
+  if (s.screen === 'rating') return { ...s, screen: 'check', failed: null }
+  return { ...s, screen: nextUnfinished(s), fromCheck: false }
+}
+
+export const hasProgress = (s: State) => JSON.stringify(s.answers) !== JSON.stringify(EMPTY)
