@@ -45,13 +45,12 @@ h2 { font-size: 18px; line-height: 1.35; font-weight: 650; letter-spacing: -.012
 .control:hover { background: var(--field-hover); }
 .control:focus-within:not(:has(button:focus)) { background: var(--card); border-color: var(--focus); box-shadow: 0 0 0 4px var(--focus-soft); }
 .control.error { background: var(--bad-soft); border-color: var(--bad); } .control.error:focus-within { border-color: var(--bad); box-shadow: 0 0 0 4px #cf2a1e1f; }
-.control.limit { border-color: var(--focus); background: var(--pick); }
 .control input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0 16px; border: 0; background: none; font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; border-radius: 12px; }
 .control input:focus { outline: none; } .control input:disabled { color: var(--soft); -webkit-text-fill-color: var(--soft); opacity: 1; }
 .control input:-webkit-autofill { -webkit-text-fill-color: var(--text); box-shadow: inset 0 0 0 60px var(--field); }
 .ok { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--good-soft); color: var(--good); } .ok .icon { width: 13px; height: 13px; stroke-width: 3.4; }
 .control .ok { margin-right: 14px; animation: pop .35s var(--ease); } @keyframes pop { from { transform: scale(0); } }
-.problem { display: flex; gap: 7px; margin-top: 8px; font-size: 14.5px; line-height: 1.4; font-weight: 550; color: var(--bad); animation: in .25s var(--ease); } .problem.limit { color: var(--text); } .problem .icon { width: 17px; height: 17px; margin-top: 2px; }
+.problem { display: flex; gap: 7px; margin-top: 8px; font-size: 14.5px; line-height: 1.4; font-weight: 550; color: var(--bad); animation: in .25s var(--ease); } .problem .icon { width: 17px; height: 17px; margin-top: 2px; }
 
 /* Numbers */
 .number { height: 60px; padding: 6px; } .number .value { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 600; letter-spacing: -.01em; cursor: text; }

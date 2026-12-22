@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Info, Minus, Plus, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Info, Minus, Plus, X, type LucideIcon, WandSparkles } from 'lucide-react'
 import { wholeNumber, type Answers, type Problem } from './answers'
+import { Eight } from './look'
 import { Wheels } from './look/wheels'
+import { KeyHint, goOn, stand, stopsIn, withKeys } from './keys'
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -14,7 +16,7 @@ export function Icon({ name }: { name: keyof typeof ICONS }) {
 export function Heading({ children, note }: { children: ReactNode; note?: ReactNode }) {
   return (
     <div className="heading">
-      <h1 tabIndex={-1}>{children}</h1>
+      <h1 id="step-title" tabIndex={-1}>{children}</h1>
       {note && <p className="lead">{note}</p>}
     </div>
   )
@@ -52,7 +54,7 @@ export function Note({ id, problem, onFix }: { id: string; problem?: Problem; on
       {problem && (
         <div className={`problem ${problem.kind}`}>
           <Icon name={problem.kind === 'error' ? 'alert' : 'info'} />
-          <div><span className="sr">{problem.kind === 'error' ? 'Error: ' : 'Demo limit: '}</span>{problem.text}
+          <div><span className="sr">Error: </span>{problem.text}
             {onFix && !!problem.fix?.length && <span className="fixes">{problem.fix.map(f => <button type="button" key={f.label} onClick={() => fix(f.patch)}>{f.label}</button>)}</span>}</div>
         </div>
       )}
@@ -60,12 +62,15 @@ export function Note({ id, problem, onFix }: { id: string; problem?: Problem; on
   )
 }
 
+/** The mark in a box you tick. It draws itself. */
+export const Tick = () => <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9.500 16.800 14 21.200 22.800 11.600" pathLength={1} /></svg>
+
 /** A small shake says: that character does not belong here. */
 export function refuse(input: HTMLElement | null) {
   if (!calm()) input?.closest('.control')?.animate([{ transform: 'none' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 220 })
 }
 
-export interface Suggestion { key: string; label: string; detail?: string; icon?: ReactNode; pick: () => void }
+export interface Suggestion { key: string; label: string; detail?: string; icon?: ReactNode; pick: () => void; /** Something is still missing in this field after the pick. */ stay?: boolean }
 interface TextProps {
   id: string; label: string; value: string; onChange: (v: string) => void
   hint?: ReactNode; problem?: Problem; onBlur?: () => void
@@ -97,7 +102,13 @@ export function TextField({ id, label, value, onChange, hint, problem, onBlur, t
       e.preventDefault(); setOpen(true)
       setActive(i => (i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + suggest.length) % suggest.length)
     }
-    if (e.key === 'Enter' && list[active]) { e.preventDefault(); pick(list[active]) }
+    if (e.key === 'Enter' && list[active]) {
+      e.preventDefault()
+      const s = list[active], el = e.currentTarget as HTMLElement
+      pick(s)
+      // Some picks move on by themselves. The others go to the next question here.
+      if (!s.stay) setTimeout(() => { if (document.activeElement === el) goOn(el) }, 60)
+    }
   }
   return (
     <div className="field">
@@ -161,19 +172,17 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
   const caret = useRef<number | null>(null)
   // The number that is already there gives way to the first digit typed.
   const fresh = useRef(false)
-  const [settling, setSettling] = useState(false)
-  const settle = useRef(0), hold = useRef(0), held = useRef(false)
   const n = wholeNumber(value)
   // Number wheels turn when the number changes by a press or a drag. After a press the ruler glides there too, and the wheels count along.
   const box = useRef<HTMLSpanElement>(null), wheels = useRef<Wheels>(null), turning = useRef<{ from: string; way: 'step' | 'count' | 'drag' } | null>(null)
   const [glide, setGlide] = useState<number | null>(null), glideFrame = useRef(0), seen = useRef(0), motion = useRef({ x: 0, v: 0, to: 0, end: 0, count: false, on: false, last: 0 })
   const halt = () => { cancelAnimationFrame(glideFrame.current); motion.current.on = false; setGlide(null) }
   const still = () => { halt(); wheels.current?.stop() }
-  const jump = (v: string, way: 'step' | 'count' = 'step') => { turning.current = { from: latest.current, way }; latest.current = v; pause(); onChange(v) }
+  const jump = (v: string, way: 'step' | 'count' = 'step') => { turning.current = { from: latest.current, way }; latest.current = v; onChange(v) }
   const show = (v: number) => commas ? v.toLocaleString('en-GB') : String(v)
 
-  // Passing through 3 on the way to 4 should not flash a message.
-  const pause = () => { setSettling(true); clearTimeout(settle.current); settle.current = window.setTimeout(() => setSettling(false), 700) }
+  const hold = useRef(0), held = useRef(false)
+  useEffect(() => () => { clearTimeout(hold.current); cancelAnimationFrame(glideFrame.current); wheels.current?.stop() }, [])
   const move = (dir: 1 | -1) => {
     const now = wholeNumber(latest.current)
     const next = now === null ? first : dir > 0 ? (Math.floor(now / step) + 1) * step : (Math.ceil(now / step) - 1) * step
@@ -187,7 +196,6 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
     const again = () => { held.current = true; move(dir); wait = Math.max(45, wait * .72); hold.current = window.setTimeout(again, wait) }
     hold.current = window.setTimeout(again, wait)
   }
-  useEffect(() => () => { clearTimeout(settle.current); clearTimeout(hold.current); cancelAnimationFrame(glideFrame.current); wheels.current?.stop() }, [])
 
   const type = (el: HTMLInputElement) => {
     still()
@@ -240,17 +248,16 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
       {dir > 0 ? <Plus aria-hidden="true" /> : <Minus aria-hidden="true" />}
     </button>
   )
-  const shown = settling && problem?.kind === 'limit' ? undefined : problem
   const at = slider ? Math.min(slider.max, Math.max(slider.min, n ?? slider.min)) : 0, drawn = glide ?? at
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <div className={`control number ${shown ? shown.kind : ''}`}>
+      <div className={`control number ${problem ? problem.kind : ''}`}>
         {button(-1)}
         <span ref={box} className="value" onClick={() => { const el = input.current!; el.focus(); if (fresh.current && el.selectionStart === el.selectionEnd) el.select(); fresh.current = false }}>
           {prefix && value && <span aria-hidden="true">{prefix}</span>}
           <input ref={input} id={id} name={id} inputMode="numeric" autoComplete="off" value={value} style={{ width: `calc(${Math.max(value.replaceAll(',', '').length, 2)}ch + ${value.split(',').length - 1} * .27em + 4px)` }}
-            aria-invalid={!!shown} aria-describedby={`${hint ? `${id}-hint ` : ''}${id}-note`}
+            aria-invalid={!!problem} aria-describedby={`${hint ? `${id}-hint ` : ''}${id}-note`}
             onFocus={e => { fresh.current = true; e.target.select() }}
             onChange={e => { fresh.current = false; type(e.target) }} onKeyDown={keys} onBlur={onBlur} />
         </span>
@@ -259,12 +266,12 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
       {slider && <div className={`ruler ${n === null ? 'empty' : ''}`}>
         <Ruler count={Math.min(41, (slider.max - slider.min) / slider.step + 1)} at={n === null ? null : (drawn - slider.min) / (slider.max - slider.min)} />
         <input className="slider" type="range" aria-label={`${label}, slider`} aria-valuetext={`${prefix ?? ''}${show(at)}`} min={slider.min} max={slider.max} step={glide === null ? slider.step : 'any'} value={drawn}
-          onChange={e => { halt(); turning.current = { from: latest.current, way: 'drag' }; const v = show(Math.round(+e.target.value / slider.step) * slider.step); latest.current = v; pause(); onChange(v) }} />
+          onChange={e => { halt(); turning.current = { from: latest.current, way: 'drag' }; const v = show(Math.round(+e.target.value / slider.step) * slider.step); latest.current = v; onChange(v) }} />
       </div>}
       {ends && <p className="ends" aria-hidden="true"><span>{ends[0]}</span><span>{ends[1]}</span></p>}
       {quick && <div className="quick">{quick.map(q => <button type="button" key={q} aria-pressed={n === q} onClick={() => { if (n !== q) jump(show(q), 'count'); onBlur?.() }}>{prefix}{show(q)}</button>)}</div>}
-      {hint && !shown && <p className="hint" id={`${id}-hint`}>{hint}</p>}
-      <Note id={`${id}-note`} problem={shown} onFix={onFix} />
+      {hint && !problem && <p className="hint" id={`${id}-hint`}>{hint}</p>}
+      <Note id={`${id}-note`} problem={problem} onFix={onFix} />
     </div>
   )
 }
@@ -305,7 +312,7 @@ export function Choices<T extends string>({ id, legend, look = 'tiles', options,
 export function Price({ value, busy }: { value: number; busy?: boolean }) {
   const box = useRef<HTMLSpanElement>(null), was = useRef(0), wheels = useRef<Wheels>(null)
   useLayoutEffect(() => {
-    const w = wheels.current ??= new Wheels(box.current!, '£', false, 4.2)
+    const w = wheels.current ??= new Wheels(box.current!, '£', true, 4.2)
     if (calm()) return
     // While it is worked out the wheels keep turning, always between two digits.
     if (busy) { let n = was.current; const t = setInterval(() => { const to = 11 + (n * 7 + 31) % 88; w.turn(n, to); n = was.current = to }, 260); return () => clearInterval(t) }
@@ -313,7 +320,7 @@ export function Price({ value, busy }: { value: number; busy?: boolean }) {
     was.current = value
   }, [value, busy])
   useEffect(() => () => wheels.current?.stop(), [])
-  return <><span className="sr">£{value}</span><span className="price-box" aria-hidden="true" ref={box}><span>£</span><span>{value}</span></span></>
+  return <><span className="sr">£{value.toLocaleString('en-GB')}</span><span className="price-box" aria-hidden="true" ref={box}><span>£</span><span>{value.toLocaleString('en-GB')}</span></span></>
 }
 
 /** Where the visitor stands with the price. App fills it in, so every screen shows the same words. */
@@ -325,6 +332,7 @@ export function Actions({ children, back }: { children: ReactNode; back?: { labe
   return <><div className="clear-end" aria-hidden="true" />
     <div className="actions">
       <Blur />
+      <KeyHint />
       {back && <button type="button" className="quiet back" onClick={back.go}><Icon name="left" />{back.label ?? 'Back'}</button>}
       <p className="price-now">{useContext(PriceNow)}</p>
       {children}
@@ -364,11 +372,17 @@ function wake(button: Element) {
 
 /** Every screen starts at the top with focus on its heading, except the very first load. */
 export function useScreenFocus(screen: string) {
-  const first = useRef(true)
+  const was = useRef(screen)
   useEffect(() => {
-    if (first.current) { first.current = false; return }
+    if (was.current === screen) return
+    was.current = screen
     scrollTo(0, 0)
     document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
+    // Someone who came here with the keyboard can answer at once.
+    const form = document.querySelector('main form.asks')
+    if (!withKeys()) return
+    if (form) stand(stopsIn(form).find(i => i.closest('.cards') && !i.value) ?? stopsIn(form)[0])
+    else document.querySelector<HTMLElement>('main .whole .primary')?.focus({ preventScroll: true })
   }, [screen])
 }
 
@@ -423,6 +437,22 @@ function typeIn(control: HTMLElement, input: HTMLInputElement, delay: number) {
 }
 
 const CHOSEN = 'main .tiles label:has(:checked), main .tiles [aria-selected=true], main .switch label:has(:checked)'
+
+/** The helper that fills a page. While the letters run in, the button fills up too, and ends with a tick. */
+export function Autofill({ fill, disabled }: { fill: () => void; disabled?: boolean }) {
+  const [phase, setPhase] = useState<'' | 'busy' | 'done'>(''), timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const go = () => {
+    if (phase === 'busy') return
+    timers.current.forEach(clearTimeout)
+    if (!calm()) { setPhase('busy'); timers.current = [window.setTimeout(() => setPhase('done'), 1300), window.setTimeout(() => setPhase(''), 2900)] }
+    fill()
+  }
+  return <button type="button" className="autofill" aria-label="Autofill" data-phase={phase || undefined} disabled={disabled} onClick={go}>
+    <span className="fill-icon" aria-hidden="true"><WandSparkles /><Eight spin /><Tick /></span>
+    <span className="fill-words" aria-hidden="true"><span>Autofill</span><span>Filling in</span><span>Done</span></span>
+  </button>
+}
 
 /** Call right before an autofill changes the answers. Plays only what changed, top to bottom, then wakes the main button. */
 export function showFilled(focus = 'main .primary') {

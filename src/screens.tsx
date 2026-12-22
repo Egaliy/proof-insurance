@@ -1,11 +1,12 @@
-import { useEffect, useState, type Dispatch, type FormEvent } from 'react'
-import { Copy, WandSparkles } from 'lucide-react'
-import { FORM_STEPS, ROWS, SAMPLE, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, isComplete, people, premisesText, problemsIn, stillTypical, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
+import { useEffect, useRef, useState, type Dispatch, type FormEvent } from 'react'
+import { Copy } from 'lucide-react'
+import { FORM_STEPS, ROWS, SAMPLE, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, isComplete, isGiven, people, pounds, premisesText, problemsIn, stillTypical, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
 import { currentQuote, isAccepted, isStale, keyOf, previousQuote, type Action, type Card, type State } from './machine'
 import { Excluded, StepForm } from './forms'
-import { Actions, Primary, Heading, Icon, Note, Price, calm, focusFirstProblem, follow, showFilled } from './ui'
+import { Actions, Autofill, Primary, Heading, Icon, Note, Price, Tick, calm, focusFirstProblem, follow, showFilled } from './ui'
+import { enterGoesOn, stand, stopsIn, withKeys } from './keys'
 import { CardForm, cardProblems } from './pay'
-import { Eight, Lines } from './look'
+import { Eight, Lines, Solid } from './look'
 import { useTilt } from './look/tilt'
 import { WAIT } from './useJourney'
 
@@ -67,6 +68,7 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
     const t = setTimeout(() => reveal(shown), shown === 2 ? 700 : 0)
     return () => clearTimeout(t)
   }, [done, shown, a])
+  const stuck = (id: string) => { const bad = id in found; if (bad) touch(id as Field); return bad }
   // For this demo: puts in the Willow Bakery answers for this step.
   const fields = STEP_FIELDS[step], filled = fields.every(f => a[f] === SAMPLE[f])
   const fill = () => {
@@ -74,10 +76,10 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
     dispatch({ type: 'answer', patch: Object.fromEntries(fields.map(f => [f, SAMPLE[f]])) as Partial<Answers> })
   }
   return (
-    <form onSubmit={submit} noValidate>
+    <form className="asks" aria-labelledby="step-title" onSubmit={submit} onKeyDown={e => enterGoesOn(e, stuck)} noValidate>
       <div className="heading-row">
-        <Heading note={quote ? `Your £${quote.monthly} quote stays as it is until you save.` : STEP_COPY[step][1]}>{STEP_COPY[step][0]}</Heading>
-        {!(filled && step === 'cover') && <button type="button" className="autofill" onClick={fill}><WandSparkles aria-hidden="true" />Autofill</button>}
+        <Heading note={quote ? `Your ${pounds(quote.monthly)} quote stays as it is until you save.` : STEP_COPY[step][1]}>{STEP_COPY[step][0]}</Heading>
+        {!(filled && step === 'cover') && <Autofill fill={fill} />}
       </div>
       <StepForm step={step} a={a} set={patch => dispatch({ type: 'answer', patch })} problems={problems} found={problemsIn(step, a)} touch={touch} shown={shown} reveal={reveal} />
       <Actions back={quote ? { label: 'Cancel', go: () => dispatch({ type: 'cancelEdit' }) } : i > 0 ? { go: () => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] }) } : undefined}>
@@ -154,14 +156,14 @@ function CoverTerms({ a }: { a: Answers }) {
 /** One line, opened. It works on a copy, so the price stays as it is until the change is saved. */
 function LineEditor({ row, state, dispatch }: P & { row: Row }) {
   const draft = state.draft ?? state.answers, { step, fields } = ROWS[row], quote = currentQuote(state)!
-  const { shown, touch, check } = useProblems(step, draft, fields)
+  const { shown, found, touch, check } = useProblems(step, draft, fields)
   const anything = keyOf(draft) !== quote.key
   const save = (e: FormEvent) => { e.preventDefault(); if (check()) dispatch({ type: 'saveEdit' }) }
   const cancel = () => { dispatch({ type: 'cancelEdit' }); requestAnimationFrame(() => document.getElementById(`change-${row}`)?.focus()) }
-  useEffect(() => follow('.line-editor', '.line-editor :is(input, button)'), [])
-  return <form className="line-editor reveal" onSubmit={save} onKeyDown={e => { if (e.key === 'Escape' && !e.defaultPrevented) cancel() }} noValidate>
+  useEffect(() => { requestAnimationFrame(() => { const form = document.querySelector('.line-editor'); if (form && matchMedia('(hover: hover)').matches) stand(stopsIn(form)[0]) }); follow('.line-editor', '') }, [])
+  return <form className="line-editor reveal" onSubmit={save} onKeyDown={e => { if (e.key === 'Escape' && !e.defaultPrevented) cancel(); else enterGoesOn(e, id => { const bad = id in found; if (bad) touch(id as Field); return bad }) }} noValidate>
     <StepForm step={step} only={row} a={draft} set={patch => dispatch({ type: 'answer', patch })} problems={shown} found={shown} touch={touch} />
-    <p className="hint">Your £{quote.monthly} quote stays as it is until you save.</p>
+    <p className="hint">Your {pounds(quote.monthly)} quote stays as it is until you save.</p>
     <div className="editor-end"><button type="button" className="secondary" onClick={cancel}>Cancel</button><button className="primary">{anything ? 'Save and update price' : 'Keep as it is'}</button></div>
   </form>
 }
@@ -175,10 +177,14 @@ export function QuoteScreen({ state, dispatch }: P) {
   // A new price is worked out right on the card, so the card comes into view.
   useEffect(() => { if (busy) { document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true }); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); setTicked(false) } }, [busy])
 
-  if (isStale(state) && !open && !busy) return <>
+  const walk = useRef<(e: globalThis.KeyboardEvent) => void>(() => {})
+  useEffect(() => { const f = (e: globalThis.KeyboardEvent) => walk.current(e); document.addEventListener('keydown', f); return () => document.removeEventListener('keydown', f) }, [])
+  const broken = isStale(state) && !open && !busy
+  useEffect(() => { if (broken && withKeys()) document.querySelector<HTMLElement>('main .primary')?.focus() }, [broken])
+  if (broken) return <>
     <Heading note="Something went wrong on our side. Your change is saved, so you do not need to enter it again.">We could not update your price</Heading>
     <div className="compare">
-      <div className="price old"><span className="tag">Out of date</span><p className="amount"><s>£{quote.monthly}</s> <small>a month</small></p><p>For {people(quote.employees)}</p></div>
+      <div className="price old"><span className="tag">Out of date</span><p className="amount"><s>{pounds(quote.monthly)}</s> <small>a month</small></p><p>For {people(quote.employees)}</p></div>
       <div className="price waiting"><span className="tag">Needs a new price</span><p className="amount">?</p><p>For {people(answers.employees)}</p></div>
     </div>
     <p className="plain">You can continue to payment once we have a current price.</p>
@@ -197,6 +203,16 @@ export function QuoteScreen({ state, dispatch }: P) {
     if (!ticked) { setProblem({ kind: 'error', text: 'Tick the box to accept this quote.' }); focusFirstProblem(); return }
     dispatch({ type: 'accept' })
   }
+  // Arrows walk from the heading through every answer to the box. Enter on the heading goes straight to the box.
+  walk.current = e => {
+    const el = e.target as HTMLElement
+    if (e.defaultPrevented || open || busy) return
+    const stops = [...document.querySelectorAll<HTMLElement>('main h1, main .answers .quiet, #agree')], at = stops.indexOf(el), box = document.getElementById('agree')
+    if (at < 0) return
+    const to = e.key === 'ArrowDown' ? stops[at + 1] : e.key === 'ArrowUp' ? stops[at - 1] : e.key === 'Enter' && el.matches('h1') ? box : null
+    if (to) { e.preventDefault(); to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }) }
+    else if (e.key === 'Enter' && el === box && !ticked) { e.preventDefault(); if (!e.repeat) box.click() }
+  }
   const line = (row: Row) => <li key={row} data-open={open === row || undefined}>
     <h3 className={open === row && row !== 'cover' ? 'sr' : ''}>{NAMES[row]}</h3>
     {open === row ? <LineEditor row={row} state={state} dispatch={dispatch} /> : <>
@@ -207,16 +223,17 @@ export function QuoteScreen({ state, dispatch }: P) {
   </li>
   return <>
     <Heading note={`For ${answers.businessName}, ${addressText(answers)}`}>{busy ? 'Updating your price' : changed ? 'Your new price is ready' : 'Your price is ready'}</Heading>
-    <section className="card hero" ref={hero} data-busy={busy || undefined} aria-busy={busy}>
+    <section className="card hero leans" ref={hero} data-long={quote.monthly > 999 || undefined} data-busy={busy || undefined} aria-busy={busy}>
       <div className="hero-in">
         <p className="amount"><Price value={quote.monthly} busy={busy} /> <small>a month</small></p>
         {busy ? <p className="working" role="status"><Eight spin />Working out a price for {people(answers.employees)}</p> : changed ? <>
-          <p className="was"><span>Before</span> <strong>£{changed.monthly} a month</strong> <span className="delta">{gap > 0 ? '+' : '−'}£{Math.abs(gap)}</span></p>
-          <p className="reason"><strong>You changed employees from {changed.employees} to {quote.employees}.</strong> That is the only reason the price went {gap > 0 ? 'up' : 'down'} by £{Math.abs(gap)} a month.{sameCover && ' Your cover is exactly the same.'}</p>
-        </> : <p className="reason">{before ? `Your answers are updated. The price is still £${quote.monthly} a month.` : 'Paid monthly for 12 months, with no extra fees.'}</p>}
+          <p className="was"><span>Before</span> <strong>{pounds(changed.monthly)} a month</strong> <span className="delta">{gap > 0 ? '+' : '−'}{pounds(Math.abs(gap))}</span></p>
+          <p className="reason"><strong>You changed employees from {changed.employees.toLocaleString('en-GB')} to {quote.employees.toLocaleString('en-GB')}.</strong> That is the only reason the price went {gap > 0 ? 'up' : 'down'} by {pounds(Math.abs(gap))} a month.{sameCover && ' Your cover is exactly the same.'}</p>
+        </> : <p className="reason">{before ? `Your answers are updated. The price is still ${pounds(quote.monthly)} a month.` : 'Paid monthly for 12 months, with no extra fees.'}</p>}
+        {!busy && !isGiven(quote.employees) && <p className="reason given">An example price. This demo was given £65 for 2 people and £82 for 4, and works out the rest from those.</p>}
       </div>
-      <Lines draw />
-      <span className="foil" aria-hidden="true" /><span className="glare" aria-hidden="true" />
+      <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span>
+      <Solid />
     </section>
     <div className="beside">
       <section className="card lines-card" aria-label="What this price is for">
@@ -226,16 +243,16 @@ export function QuoteScreen({ state, dispatch }: P) {
         <section className="card">
           <h2>What you pay</h2>
           <ol className="schedule">
-            <li><span>Today</span><b>£{quote.monthly}</b></li>
-            <li><span>Then 11 monthly payments</span><b>£{quote.monthly} each</b></li>
-            <li><span>Total, no extra fees</span><b>£{quote.monthly * TERMS.payments}</b></li>
+            <li><span>Today</span><b>{pounds(quote.monthly)}</b></li>
+            <li><span>Then 11 monthly payments</span><b>{pounds(quote.monthly)} each</b></li>
+            <li><span>Total, no extra fees</span><b>{pounds(quote.monthly * TERMS.payments)}</b></li>
           </ol>
           <p className="hint">Covered from {coverDates(answers)}.</p>
         </section>
         {!open && !busy && <div className="field card accept">
           <label className="agree">
-            <input type="checkbox" checked={ticked} aria-invalid={!!problem} aria-describedby="agree-note" onChange={e => { setTicked(e.target.checked); setProblem(undefined) }} />
-            <span>My answers are right, and I accept this quote: £{quote.monthly} a month for {people(quote.employees)}, with the cover shown here.</span>
+            <span className="tick"><input id="agree" type="checkbox" checked={ticked} aria-invalid={!!problem} aria-describedby="agree-note" onChange={e => { setTicked(e.target.checked); setProblem(undefined) }} /><Tick /></span>
+            <span>My answers are right, and I accept this quote: {pounds(quote.monthly)} a month for {people(quote.employees)}, with the cover shown here.</span>
           </label>
           <p className="hint">If you change an answer later, you will need to accept again.</p>
           <Note id="agree-note" problem={problem} />
@@ -261,20 +278,21 @@ export function CheckoutScreen({ state, dispatch }: P) {
     if (Object.keys(found).length) { setAll(true); focusFirstProblem(); return }
     dispatch({ type: 'pay' })
   }
+  useEffect(() => { if (state.failed && !busy && withKeys()) document.querySelector<HTMLElement>('main .primary')?.focus() }, [state.failed, busy])
   return (
-    <form onSubmit={submit} noValidate aria-busy={busy}>
-      <Heading note={`The first of 12 payments. Your cover starts on ${dateText(state.answers.startDate)}.`}>Pay £{quote.monthly} today</Heading>
+    <form className="asks" aria-labelledby="step-title" onSubmit={submit} noValidate aria-busy={busy}>
+      <Heading note={`The first of 12 payments. Your cover starts on ${dateText(state.answers.startDate)}.`}>Pay {pounds(quote.monthly)} today</Heading>
       {state.failed === 'payment' && !busy && (
         <div className="banner bad" role="alert">
           <Icon name="alert" />
-          <div><strong>The payment did not go through</strong><p>You have not been charged. Your accepted £{quote.monthly} quote and the test card details are still here, so you can try again.</p></div>
+          <div><strong>The payment did not go through</strong><p>You have not been charged. Your accepted {pounds(quote.monthly)} quote and the test card details are still here, so you can try again.</p></div>
         </div>
       )}
-      <div className="card due"><Summary rows={[['Due today', `£${quote.monthly}`], ['Then', `11 monthly payments of £${quote.monthly}`], ['Total', `£${quote.monthly * 12}, no extra fees`]]} /></div>
+      <div className="card due"><Summary rows={[['Due today', `${pounds(quote.monthly)}`], ['Then', `11 monthly payments of ${pounds(quote.monthly)}`], ['Total', `${pounds(quote.monthly * 12)}, no extra fees`]]} /></div>
       <CardForm card={card} set={set} all={all} busy={busy} name={state.answers.contactName} onFill={() => setAll(false)} />
       <p className="sr" role="status">{busy ? 'Processing your test payment' : ''}</p>
       <Actions back={busy ? undefined : { go: () => dispatch({ type: 'go', screen: 'quote' }) }}>
-        <Primary found={found} busy={busy}>{busy ? <><Eight spin />Processing payment</> : state.failed === 'payment' ? `Try again, pay £${quote.monthly}` : `Pay £${quote.monthly} test payment`}</Primary>
+        <Primary found={found} busy={busy}>{busy ? <><Eight spin />Processing payment</> : state.failed === 'payment' ? `Try again, pay ${pounds(quote.monthly)}` : `Pay ${pounds(quote.monthly)} test payment`}</Primary>
       </Actions>
     </form>
   )
@@ -286,7 +304,7 @@ export function DoneScreen({ state, dispatch }: P) {
   const p = state.policy!
   const [copied, setCopied] = useState(false)
   const copy = () => { navigator.clipboard?.writeText(TERMS.reference).then(() => setCopied(true), () => {}) }
-  const a = state.answers, now = a.startDate === TODAY
+  const a = state.answers, now = a.startDate === TODAY, paid = useTilt<HTMLElement>()
   return <>
     <div className="slab bought">
       <div>
@@ -311,15 +329,17 @@ export function DoneScreen({ state, dispatch }: P) {
           ['Not covered', 'Stock spoilage'],
         ]} />
       </section>
-      <section className="card paid">
+      <section className="card paid leans" ref={paid}>
+        <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span>
+        <Solid />
         <header><h2>Payment receipt</h2></header>
         <p className="amount">£{p.paid} <small>paid</small></p>
         <Summary rows={[
           ['Date', dateText(TODAY)],
           ['Card', `Test card ending ${p.cardEnding}`],
-          ['Agreed price', `£${p.monthly} a month`],
-          ['Still to pay', `11 monthly payments of £${p.monthly}`],
-          ['Total for the year', `£${p.monthly * 12}, no extra fees`],
+          ['Agreed price', `${pounds(p.monthly)} a month`],
+          ['Still to pay', `11 monthly payments of ${pounds(p.monthly)}`],
+          ['Total for the year', `${pounds(p.monthly * 12)}, no extra fees`],
         ]} />
       </section>
     </article>

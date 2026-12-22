@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SAMPLE, coverDates, isoOf, problemsIn, withTypical } from './answers'
+import { SAMPLE, coverDates, isoOf, problemsIn, withTypical, priceFor } from './answers'
 import { maskDate } from './dates'
 import { TEST_CARD, allowed, currentQuote, initial, isAccepted, isStale, nextUnfinished, parse, reducer, resume, serialise, type Action, type State } from './machine'
 
@@ -16,11 +16,12 @@ const atCheckout = run(corrected, { type: 'accept' }, { type: 'card', patch: TES
 describe('employee count', () => {
   const check = (employees: string) => problemsIn('questions', { ...SAMPLE, employees }).employees
   it.each(['', ' ', '-2', '−2', '2.5', '2,5', '.5', 'two', '1e1', '--2'])('rejects %j', v => expect(check(v)?.kind).toBe('error'))
-  it.each(['0', '1', '3', '5', '1,000'])('says there is no price for %j and offers 2 or 4', v => {
-    expect(check(v)).toMatchObject({ kind: 'limit' })
-    expect(check(v)?.fix?.map(f => f.patch.employees)).toEqual(['2', '4'])
+  it.each(['0', '1', '3', '1,000', '2', '4', ' 4 '])('has a price for %j', v => expect(check(v)).toBeUndefined())
+  it('keeps the two given prices and puts the rest on the line between them', () => {
+    expect([2, 4].map(priceFor)).toEqual([65, 82])
+    expect([0, 1, 3, 10].map(priceFor)).toEqual([48, 57, 74, 133])
+    expect(currentQuote(settle(editTo(quoted, '1,000')))).toMatchObject({ employees: 1000, monthly: 8548 })
   })
-  it.each(['2', '4', ' 4 '])('has a price for %j', v => expect(check(v)).toBeUndefined())
 })
 
 describe('quoting', () => {
@@ -47,15 +48,15 @@ describe('quoting', () => {
     expect(s.answers).toEqual(quoted.answers)
     expect(currentQuote(s)).toMatchObject({ monthly: 65 })
   })
-  it('prices any business, and never a count without a price', () => {
+  it('prices any business and any team, and never a broken count', () => {
     const other = run(ready, { type: 'answer', patch: { trade: 'florist', equipment: false, premises: 'home', claims: 'some', employees: '4' } })
     expect(currentQuote(settle(run(other, get)))).toMatchObject({ monthly: 82 })
-    const fifteen = run(ready, { type: 'answer', patch: { employees: '15' } }, get)
-    expect(fifteen).toMatchObject({ screen: 'questions', request: null, quotes: [], answers: { employees: '15' } })
+    const broken = run(ready, { type: 'answer', patch: { employees: '2.5' } }, get)
+    expect(broken).toMatchObject({ screen: 'questions', request: null, quotes: [], answers: { employees: '2.5' } })
   })
   it('leaves the choice of cover to the visitor', () => expect(withTypical({ ...SAMPLE, liability: false, equipment: false })).toMatchObject({ liability: false, equipment: false }))
-  it('an edit without a price leaves the quote alone', () => {
-    expect(editTo(quoted, '7')).toMatchObject({ screen: 'edit', answers: { employees: '2' }, request: null })
+  it('an edit with a broken count leaves the quote alone', () => {
+    expect(editTo(quoted, '-7')).toMatchObject({ screen: 'edit', answers: { employees: '2' }, request: null })
   })
   it('opens a draft from when the first two steps were separate', () => {
     const old = { ...run(initial, { type: 'answer', patch: { trade: 'retail' } }), screen: 'activity', submitted: ['activity'], answers: { ...SAMPLE, premises: 'other' } }

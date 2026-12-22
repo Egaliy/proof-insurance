@@ -1,11 +1,11 @@
 // The design system. Every sample is the component the journey uses, not a drawing of it.
 import { useEffect, useState, type ReactNode } from 'react'
-import { Printer, ShieldCheck, WandSparkles, Wrench } from 'lucide-react'
+import { Printer, ShieldCheck, Wrench } from 'lucide-react'
 import { SAMPLE, type Answers, type Problems } from '../answers'
 import { DateField, YearField } from '../dates'
 import { Employees, Excluded, StepForm } from '../forms'
-import { Eight, Lines, Wordmark } from '../look'
-import { Choices, Icon, NumberField, Price, Primary, TextField } from '../ui'
+import { Eight, Lines, Wordmark, Solid } from '../look'
+import { Choices, Icon, NumberField, Autofill, Price, Primary, TextField, Tick } from '../ui'
 
 const PARTS = ['Idea', 'Mark', 'Colour', 'Type', 'Buttons', 'Fields', 'Numbers', 'Dates', 'Choices', 'Messages', 'Steps', 'Price', 'Space', 'Words']
 const slug = (t: string) => t.toLowerCase().replace(/\s/g, '-')
@@ -66,9 +66,9 @@ export default function System() {
       <main>
         <header className="cover-page"><Eight draw={2200} /><h1>Proof design system</h1><p>Everything on this page works. These are the same parts as in the quote, so what you see here is what a customer gets.</p><a className="secondary" href="./index.html">Open the quote</a></header>
 
-        <Part name="Idea" text="Insurance is a form. So the fields stay quiet, and one thing next to them never does: the eight in our name. It draws itself as you answer and closes when you have a price.">
+        <Part name="Idea" text="Insurance is a form. So the fields stay quiet, and one thing next to them never does: the eight in our name. It runs while you wait, and stands solid on your price.">
           <div className="idea">
-            <div><div className="idea-pic yellow"><Eight part={.6} /></div><h3>Yellow carries the eight</h3><p>The poster, the wait, the price.</p></div>
+            <div><div className="idea-pic yellow"><Eight part={.6} /></div><h3>Yellow carries the eight</h3><p>The wait, the price, the card.</p></div>
             <div><div className="idea-pic black"><Lines /></div><h3>Black is the finish</h3><p>The line on black marks the price and the moment you are covered.</p></div>
             <div><div className="idea-pic white">Aa</div><h3>White works</h3><p>Fields and facts, with nothing in the way.</p></div>
           </div>
@@ -94,7 +94,7 @@ export default function System() {
             <Sample name="Working, press it"><span onClick={() => setBusy(true)}><Primary busy={busy}>{busy ? <><span className="spinner" aria-hidden="true" />Processing payment</> : 'Pay £82'}</Primary></span></Sample>
             <Sample name="Second choice"><button className="secondary"><Printer aria-hidden="true" />Print receipt</button></Sample>
             <Sample name="Quiet"><button className="quiet back"><Icon name="left" />Back</button></Sample>
-            <Sample name="Demo helper"><button className="autofill"><WandSparkles aria-hidden="true" />Autofill</button></Sample>
+            <Sample name="Demo helper"><Autofill fill={() => {}} /></Sample>
           </div>
         </Part>
 
@@ -127,7 +127,7 @@ export default function System() {
           </div>
           <Excluded />
           <div className="card"><Choices id="s-claims" legend="Past insurance claims" look="switch" value={claims} onChange={setClaims} options={[{ value: 'none', label: 'None' }, { value: 'some', label: 'One or more' }]} /></div>
-          <div className="field card accept"><label className="agree"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>My answers are right, and I accept this quote: £82 a month for 4 employees, with the cover shown here.</span></label></div>
+          <div className="field card accept"><label className="agree"><span className="tick"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><Tick /></span><span>My answers are right, and I accept this quote: £82 a month for 4 employees, with the cover shown here.</span></label></div>
         </Part>
 
         <Part name="Messages" text="Say what happened, what is safe, and what to do next. Never blame the customer.">
@@ -139,14 +139,14 @@ export default function System() {
         <Part name="Steps" text="Yellow is the way you have come. They stay in view while the page moves. Every step you may enter can be pressed, also after there is a price."><Steps /><Sample name="While the price is worked out"><div key={run}><div className="mark-wait"><Eight draw={2700} /><p><strong>Working out your price</strong>One line, drawn once.</p></div></div><button className="secondary" onClick={() => setRun(r => r + 1)}>Play again</button></Sample></Part>
 
         <Part name="Price" text="The largest yellow surface in the quote, on a foil card that leans towards the pointer. A new price is worked out right on it. The answers behind it are listed right below, and each can be changed there. A change always shows the old price, the difference and the one reason for it.">
-          <section className="card hero"><div className="hero-in">
+          <section className="card hero leans"><div className="hero-in">
             <p className="amount"><Price value={a.employees === '4' ? 82 : 65} /> <small>a month</small></p>
             {a.employees === '4' ? <><p className="was"><span>Before</span> <strong>£65 a month</strong> <span className="delta">+£17</span></p><p className="reason"><strong>You changed employees from 2 to 4.</strong> That is the only reason the price went up by £17 a month. Your cover is exactly the same.</p></> : <p className="reason">Paid monthly for 12 months, with no extra fees.</p>}
-          </div><Lines run /><span className="foil" aria-hidden="true" /><span className="glare" aria-hidden="true" /></section>
+          </div><span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span><Solid /></section>
           <div className="card"><Employees a={a} set={p => setA(x => ({ ...x, ...p }))} {...form} /></div>
         </Part>
 
-        <Part name="Space" text="The form is one column, 640 wide, with the policy next to it. On a phone the poster becomes a small eight in the bar. Most distances come from this short list.">
+        <Part name="Space" text="The form is one column, 640 wide, with the policy next to it. Most distances come from this short list.">
           <ul className="spaces">{[[8, 'Label to field'], [14, 'Between cards'], [22, 'Inside a card, between fields'], [24, 'Heading to form'], [56, 'Height of a field']].map(([n, t]) => <li key={t}><i style={{ width: `${+n * 4}px` }} /><b>{n}</b><span>{t}</span></li>)}</ul>
           <ul className="corners">{[[18, 'Field'], [28, 'Card'], [30, 'Button']].map(([r, t]) => <li key={t}><i style={{ borderTopLeftRadius: `${+r * 1.5}px` }} /><strong>{t}</strong><span>Corner {r}</span></li>)}</ul>
         </Part>

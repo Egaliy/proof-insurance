@@ -2,4 +2,4 @@
 import '@fontsource-variable/plus-jakarta-sans/wght.css'
 import './tokens.css'
 
-export { Eight, Lines, Wordmark } from './brand'
+export { Eight, Lines, Solid, Wordmark } from './brand'

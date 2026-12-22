@@ -9,6 +9,7 @@ import { areaOf, emailTypo, emails, formatPostcode, nameCase, postcodeRest, same
 import { example, findAddresses, findCodes, findTown, findTowns, useLive, type Found } from './lookup'
 import { leasedLabel, placesFor } from './work'
 import { POPULAR, findTrades, own, plain, tradeOf, type Trade } from './trades'
+import { withKeys } from './keys'
 import { DateField, YearField } from './dates'
 import { Choices, Fold, Icon, Note, NumberField, TextField, calm, follow, refuse, showFilled } from './ui'
 
@@ -104,9 +105,12 @@ function Activity({ a, set, problems, reveal }: FormProps) {
   }, [a.trade])
   const clear = () => { set({ trade: '' }); setTyped(''); setActive(-1); input.current?.focus() }
   const keys = (e: KeyboardEvent) => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    // The common businesses stand in rows, so there all four arrows work. A list of matches only has up and down.
+    const tiles = [...document.querySelectorAll<HTMLElement>('#trade-list .pick')], across = q ? 1 : tiles.filter(t => t.offsetTop === tiles[0].offsetTop).length || 1
+    const by = { ArrowDown: across, ArrowUp: -across, ...(q ? {} : { ArrowRight: 1, ArrowLeft: -1 }) }[e.key as 'ArrowDown']
+    if (by) {
       e.preventDefault()
-      if (!chosen) setActive(i => (i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + list.length) % list.length)
+      if (!chosen) setActive(i => i < 0 ? by > 0 ? 0 : list.length - 1 : (i + by + list.length) % list.length)
     } else if (e.key === 'Enter' && !chosen && list.length && (active >= 0 || q)) {
       e.preventDefault(); pick(list[Math.max(active, 0)].id)
     } else if (e.key === 'Escape' && (chosen || typed)) clear()
@@ -130,7 +134,7 @@ function Activity({ a, set, problems, reveal }: FormProps) {
           {list.map((t, i) => {
             const I = ICONS[t.icon] ?? Briefcase
             return (
-              <div key={t.id} id={`trade-${i}`} role="option" aria-selected={false} className={`pick ${i === active ? 'active' : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => pick(t.id)}>
+              <div key={t.id} id={`trade-${i}`} role="option" aria-selected={i === active} className={`pick ${i === active ? 'active' : ''}`} onMouseDown={e => e.preventDefault()} onClick={() => pick(t.id)}>
                 <I className="tile-icon" aria-hidden="true" /><span><Match label={t.label} typed={typed} />{q && <small>{t.group}</small>}</span>
               </div>
             )
@@ -181,7 +185,7 @@ function Details({ shown = 9, only, ...p }: FormProps) {
   }
   const mine = example(a.street)
   const places = [...mine, ...live.found].filter(k => !(same(k.street, a.street) && same(k.town, a.town) && (k.lacks || k.postcode === a.postcode))).slice(0, 8).map(k => ({
-    key: `${k.street}|${k.town}|${k.postcode}`, label: k.street || k.postcode, icon: <Crest town={k.town} plain />, pick: () => use(k),
+    key: `${k.street}|${k.town}|${k.postcode}`, label: k.street || k.postcode, icon: <Crest town={k.town} plain />, pick: () => use(k), stay: !!k.lacks,
     detail: k.lacks === 'street' ? `${k.town}, add your street` : k.lacks ? `${k.town}, add your ${k.lacks}` : `${k.town}, ${k.postcode}`,
   }))
   const status = !asks || places.length ? '' : live.state === 'looking' ? 'Looking for addresses' : live.state === 'failed' ? 'Street search is busy. Type your street, then the postcode finds the town.'
@@ -306,7 +310,7 @@ function Questions({ only, ...p }: FormProps) {
       {has('claims') && <Choices id="claims" legend="Past insurance claims" look="switch" value={a.claims} onChange={claims => set({ claims })} problem={problems.claims} onFix={set}
         options={[{ value: 'none', label: 'None', icon: ShieldCheck }, { value: 'some', label: 'One or more', icon: FileClock }]} />}
       {has('startDate') && <Choices id="start" legend="When should cover start?" look="switch" value={later ? 'later' : a.startDate === TODAY ? 'today' : ''}
-        onChange={v => { setOther(v === 'later'); set({ startDate: v === 'today' ? TODAY : '' }); if (v === 'later') follow('.date', '#startDate', 560) }} problem={later ? undefined : problems.startDate} onFix={set}
+        onChange={v => { setOther(v === 'later'); set({ startDate: v === 'today' ? TODAY : '' }); if (v === 'later') follow('.date', withKeys() ? '' : '#startDate', 560) }} problem={later ? undefined : problems.startDate} onFix={set}
         options={[{ value: 'today', label: 'Today, 7 Dec', icon: CalendarCheck }, { value: 'later', label: 'Another date', icon: CalendarDays }]}>
         <Fold open={later}><div className="date"><DateField id="startDate" label="Start date" value={a.startDate}
           onChange={startDate => set({ startDate })} problem={problems.startDate} onBlur={() => a.startDate && touch('startDate')} /></div></Fold>

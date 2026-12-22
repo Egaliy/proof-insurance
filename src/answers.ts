@@ -86,14 +86,13 @@ export const ROWS: Record<Row, { step: FormStep; fields: Field[] }> = {
   tradingSince: { step: 'questions', fields: ['tradingSince'] }, claims: { step: 'questions', fields: ['claims'] }, startDate: { step: 'questions', fields: ['startDate'] },
 }
 
-/** `error`: the answer is missing or wrong. `limit`: the answer is fine, but this demo has no price for it. */
-export interface Problem { kind: 'error' | 'limit'; text: string; fix?: Fix[] }
+/** What is missing or wrong in an answer. */
+export interface Problem { kind: 'error'; text: string; fix?: Fix[] }
 /** One press that puts in an answer that works. */
 export interface Fix { label: string; patch: Partial<Answers> }
 export type Problems = Partial<Record<Field, Problem>>
 
 const error = (text: string): Problem => ({ kind: 'error', text })
-const limit = (text: string, ...fix: Fix[]): Problem => ({ kind: 'limit', text, fix })
 
 /** Whole numbers only, commas and a pound sign allowed. Anything else is null. */
 export function wholeNumber(raw: string): number | null {
@@ -103,8 +102,13 @@ export function wholeNumber(raw: string): number | null {
   return Number.isSafeInteger(n) ? n : null
 }
 
-/** The only two prices that exist. Nothing but the number of employees changes them, so any business gets one, and none is made up. */
+/** The two prices that were given. Nothing but the number of employees changes a price. */
 export const PRICES: Record<number, number> = { 2: 65, 4: 82 }
+/** Every other team size lies on the straight line through those two, £8.50 a person, in whole pounds. To go back to two prices only, refuse the rest in checkEmployees. */
+export const priceFor = (employees: number) => PRICES[employees] ?? Math.round(48 + 8.5 * employees)
+export const isGiven = (employees: number) => employees in PRICES
+/** 1020 becomes £1,020. */
+export const pounds = (n: number) => `£${n.toLocaleString('en-GB')}`
 
 function checkEmployees(raw: string): Problem | undefined {
   const s = raw.trim()
@@ -113,7 +117,7 @@ function checkEmployees(raw: string): Problem | undefined {
   if (/^\d*[.,]\d+$/.test(s) && wholeNumber(s) === null) return error('Enter a whole number. Count a part-time person as 1.')
   const n = wholeNumber(s)
   if (n === null) return error('Enter a whole number using digits, like 2.')
-  if (!(n in PRICES)) return limit('This demo has prices for 2 or 4 employees. Pick one to go on.', { label: 'Use 2', patch: { employees: '2' } }, { label: 'Use 4', patch: { employees: '4' } })
+  if (n > 9999) return error('Enter a number up to 9,999.')
 }
 
 export function problemsIn(step: FormStep, a: Answers): Problems {
@@ -176,7 +180,7 @@ export function tidy(a: Answers): Answers {
 }
 
 export const listWords = (w: string[]) => w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w.at(-1)}`
-export const people = (n: number | string) => `${n} ${String(n) === '1' ? 'employee' : 'employees'}`
+export const people = (n: number | string) => `${wholeNumber(String(n))?.toLocaleString('en-GB') ?? n} ${String(n) === '1' ? 'employee' : 'employees'}`
 
 export const activityText = (a: Answers) => a.trade === BAKERY.id ? 'Retail bakery selling bread, cakes and pastries' : tradeLabel(a.trade)
 export const addressText = (a: Answers) => [a.street, a.town, a.postcode.replace(' ', '\u00a0')].filter(Boolean).join(', ')

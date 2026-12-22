@@ -1,7 +1,7 @@
 // The whole journey as one explicit state machine. The reducer is pure:
 // timers and storage live outside it, so every rule here can be tested.
 import { placesFor } from './work'
-import { EMPTY, FORM_STEPS, PRICES, ROWS, allComplete, isComplete, PREMISES, tidy, withTypical, type Answers, type FormStep, type Row } from './answers'
+import { EMPTY, FORM_STEPS, priceFor, wholeNumber, ROWS, allComplete, isComplete, PREMISES, tidy, withTypical, type Answers, type FormStep, type Row } from './answers'
 
 export type Screen = FormStep | 'rating' | 'quote' | 'edit' | 'checkout' | 'done'
 export type RequestKind = 'quote' | 'recalc' | 'payment'
@@ -175,9 +175,9 @@ function settle(s: State, key: string): State {
       card: NO_CARD,
     }
   }
-  const employees = Number(s.answers.employees)
+  const employees = wholeNumber(s.answers.employees)!
   const known = s.quotes.find(q => q.key === key)
-  const quote = known ?? { id: `Q${s.quotes.length + 1}`, key, employees, monthly: PRICES[employees] }
+  const quote = known ?? { id: `Q${s.quotes.length + 1}`, key, employees, monthly: priceFor(employees) }
   return {
     ...s, request: null, failed: null, screen: 'quote', quoteId: quote.id,
     previousId: r.kind === 'recalc' ? s.quoteId : null,

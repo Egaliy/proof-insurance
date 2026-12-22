@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react'
-import { FORM_STEPS, PRICES, allComplete, isComplete, type FormStep } from './answers'
+import { FORM_STEPS, pounds, wholeNumber, allComplete, isComplete, type FormStep } from './answers'
 import { allowed, currentQuote, isAccepted, isStale, nextUnfinished, previousQuote, reducer, type Action, type Screen, type State } from './machine'
 import { CheckoutScreen, DoneScreen, FormScreen, QuoteScreen, RatingScreen } from './screens'
 import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
-import { SiteFooter, SiteHeader, SitePage } from './Site'
-import { Policy, shareDone } from './Policy'
-import { Eight, Wordmark } from './look'
+import { SiteHeader } from './Header'
+import { SiteFooter, SitePage } from './Site'
+import { Policy } from './Policy'
 import { Slide } from './Slide'
 
 /** The whole way, from the first question to the payment. */
@@ -27,18 +27,26 @@ function priceNow(state: State) {
   if (state.request || state.policy || state.screen === 'rating') return null
   if (!quote) return null
   if (isStale(state)) return <>Price <b>needs an update</b></>
-  const typed = Number(state.draft?.employees)
-  if (state.draft && typed in PRICES && typed !== quote.employees) return <><b>£{quote.monthly}</b> until you save</>
-  return <><b>£{quote.monthly}</b> a month{before && before.monthly !== quote.monthly && <span className="was-now">, was £{before.monthly}</span>}</>
+  const typed = wholeNumber(state.draft?.employees ?? '')
+  if (state.draft && typed !== null && typed !== quote.employees) return <><b>{pounds(quote.monthly)}</b> until you save</>
+  return <><b>{pounds(quote.monthly)}</b> a month{before && before.monthly !== quote.monthly && <span className="was-now">, was {pounds(before.monthly)}</span>}</>
 }
 
 function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action> }) {
   // The blur only shows once the page has moved under the steps.
   const nav = useRef<HTMLElement>(null)
   useEffect(() => {
-    const look = () => nav.current?.toggleAttribute('data-stuck', scrollY > 0 && nav.current.getBoundingClientRect().top <= 0)
-    look(); addEventListener('scroll', look, { passive: true })
-    return () => removeEventListener('scroll', look)
+    const look = () => {
+      const el = nav.current
+      if (!el) return
+      const top = el.getBoundingClientRect().top
+      el.toggleAttribute('data-stuck', scrollY > 0 && top <= 0)
+      // The steps make room for the logo exactly as fast as the page moves.
+      const t = scrollY > 0 ? Math.max(0, Math.min(1, (74 - top) / 46)) : 0
+      el.style.setProperty('--room', String(t * t * (3 - 2 * t)))
+    }
+    look(); addEventListener('scroll', look, { passive: true }); addEventListener('resize', look)
+    return () => { removeEventListener('scroll', look); removeEventListener('resize', look) }
   }, [state.screen])
   if (state.screen === 'done') return null
   const quoted = !!currentQuote(state), stages = STAGES
@@ -61,10 +69,8 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
   return (
     <nav ref={nav} className="progress" aria-label="Steps">
       <Blur />
-      <button className="stuck-logo" tabIndex={-1} aria-hidden="true" onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}><Wordmark /></button>
       <p>Step {at + 1} of {stages.length}<span className="sr">: {stages[at].name}</span></p>
       <p className="price-top">{priceNow(state)}</p>
-      {!WIDE.includes(state.screen) && <Eight className="mini" part={shareDone(state)} />}
       <ol>{stages.map((s, i) => {
         // Every step the visitor may enter is a link, back or forward. The next one opens together with the main button.
         const open = way(i)
@@ -96,6 +102,7 @@ export default function App() {
   return (
     <PriceNow value={priceNow(state)}><div className="app">
       <div className="demo-strip"><div className="wide"><p>Design assignment, not real insurance</p><DemoTools {...p} /></div></div>
+      <div className="sheet">
       <SiteHeader open={setPage} calm={calm} />
       <div className="column" data-wide={wide || undefined} data-screen={screen}>
         <Progress {...p} />
@@ -115,6 +122,7 @@ export default function App() {
           </Slide>
         </main>
         {!wide && <Policy state={state} />}
+      </div>
       </div>
       <SiteFooter open={setPage} calm={calm}>{screen === 'details' && <> Address search uses postcodes.io and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>, and gets only the address you type.</>}</SiteFooter>
       <SitePage id={page} close={() => setPage(null)} />

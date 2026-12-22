@@ -5,19 +5,29 @@ import { useId } from 'react'
 const R = 83, D = 193, W = 48, GAP = 14
 // Where the straight part of the line leaves a loop.
 const sin = 2 * R / D, X = sin * R, Y = Math.sqrt(1 - sin * sin) * R
-/** One closed line: round the left loop, up across the middle, round the right loop, back underneath. The crossing on top ends exactly halfway. */
-const TOP = `M${X} ${-Y}A${R} ${R} 0 1 0 ${X} ${Y}L${D - X} ${-Y}`
+/** One closed line: round the left loop, up across the middle, round the right loop, back underneath. It starts under the crossing, so its ends never show. */
+const TOP = `M${D / 2} 0L${X} ${-Y}A${R} ${R} 0 1 0 ${X} ${Y}L${D - X} ${-Y}`
 const LINE = `${TOP}A${R} ${R} 0 1 1 ${D - X} ${Y}Z`
+/** How far along the line the strand on top ends. */
+const HALF = (() => { const strand = Math.hypot(D - 2 * X, 2 * Y), loop = 2 * R * (Math.PI - Math.acos(sin)); return .5 + strand / 4 / (strand + loop) })()
+
+// The gap runs on past the crossing, so both ends of the lower strand are cut in one straight line.
+const LEN = Math.hypot(D - 2 * X, 2 * Y), U = [(D - 2 * X) / LEN, -2 * Y / LEN], SIDE = W / 2 + GAP / 2 + .2
+const along = (t: number, off = 0) => `${D / 2 + U[0] * t + U[1] * off} ${U[1] * t - U[0] * off}`
+const UNDER = `M${along(-LEN / 2 - 44)}L${along(LEN / 2 - 4)}`, EDGE = `M${along(-16, SIDE)}L${along(LEN / 2 + 44, SIDE)}`
 
 function Loops({ part = 1 }: { part?: number }) {
-  const mask = useId(), dash = part < 1 ? { strokeDasharray: `${part} 2` } : undefined
+  const mask = useId(), top = useId(), dash = part < 1 ? { strokeDasharray: `${part} 2` } : undefined
   return <g className="line">
     <mask id={mask} maskUnits="userSpaceOnUse" x="-200" y="-200" width={D + 400} height="400">
       <rect x="-200" y="-200" width={D + 400} height="400" fill="#fff" />
-      <path className="cut" d={`M${X + 2} ${Y - 3.4}L${D - X - 2} ${-Y + 3.4}`} stroke="#000" strokeWidth={W + GAP * 2} />
+      <path className="cut" d={UNDER} /><path className="cut" d={EDGE} style={{ strokeWidth: GAP }} />
+    </mask>
+    <mask id={top} maskUnits="userSpaceOnUse" x="-200" y="-200" width={D + 400} height="400">
+      <rect x="-200" y="-200" width={D + 400} height="400" fill="#fff" /><path className="cut" d={EDGE} style={{ strokeWidth: GAP }} />
     </mask>
     <g mask={`url(#${mask})`}><path className="run" d={LINE} pathLength={1} style={dash} /></g>
-    <path className="run" d={TOP} pathLength={.5} style={dash} />
+    <g mask={`url(#${top})`}><path className="run" d={TOP} pathLength={HALF} style={dash} /></g>
   </g>
 }
 
@@ -34,6 +44,19 @@ export function Eight({ part, draw, spin, className = '' }: { part?: number; dra
   return <svg className={`eight ${draw ? 'draws' : ''} ${spin ? 'spins' : ''} ${className}`} style={draw ? { '--time': `${draw}ms` } as object : undefined} viewBox={`${-pad} ${-pad} ${D + pad * 2} ${pad * 2}`} aria-hidden="true">
     {part !== undefined && <g className="track"><Loops /></g>}<Loops part={part} />
   </svg>
+}
+
+/** The same eight as a picture, to cut foil and card with. */
+const SHAPE = (() => {
+  const pad = R + W / 2, cut = (d: string, w: number) => `<path d='${d}' stroke='#000' stroke-width='${w}'/>`, box = `x='-200' y='-200' width='${D + 400}' height='400'`
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${-pad} ${-pad} ${D + pad * 2} ${pad * 2}' fill='none'><mask id='a' maskUnits='userSpaceOnUse' ${box}><rect ${box} fill='#fff'/>${cut(UNDER, W + GAP * 2)}${cut(EDGE, GAP)}</mask><mask id='b' maskUnits='userSpaceOnUse' ${box}><rect ${box} fill='#fff'/>${cut(EDGE, GAP)}</mask><g stroke='#000' stroke-width='${W}'><path mask='url(#a)' d='${LINE}'/><path mask='url(#b)' d='${TOP}'/></g></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+})()
+/** The eight with real thickness: black slices stacked in depth, and foil on top. */
+export function Solid() {
+  return <span className="solid" aria-hidden="true" style={{ '--shape': SHAPE } as object}><i className="shade" /><span className="solid-in">
+    {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--z': i } as object} />)}<i className="face" />
+  </span></span>
 }
 
 /** Straight runs with round corners. */

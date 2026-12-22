@@ -52,11 +52,12 @@ export function DateField({ id, label, value, onChange, onBlur, problem }: Props
     if (/[^\d/.\- ]/.test(v)) refuse(document.getElementById(id))
     onChange(isoOf(next) ?? next)
   }
-  const pick = (iso: string) => { onChange(iso); onBlur() }
+  const pick = (iso: string, byKey = false) => { onChange(iso); onBlur(); if (byKey) document.getElementById(id)?.focus() }
   const [y, m] = month.split('-').map(Number), first = `${month}-01`
   const turn = (by: number) => { const d = new Date(Date.UTC(y, m - 1 + by, 1)).toISOString().slice(0, 10); setMonth(d.slice(0, 7)); setDay(d < TODAY ? TODAY : d) }
   const count = new Date(Date.UTC(y, m, 0)).getUTCDate()
   const keys = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') { e.preventDefault(); return document.getElementById(id)?.focus() }
     const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, PageUp: -28, PageDown: 28, Home: -weekday(day), End: 6 - weekday(day) }[e.key]
     if (by === undefined) return
     e.preventDefault()
@@ -70,6 +71,7 @@ export function DateField({ id, label, value, onChange, onBlur, problem }: Props
       <label htmlFor={id}>{label}</label>
       <div className={`control ${problem ? problem.kind : ''}`}>
         <input id={id} name={id} inputMode="numeric" autoComplete="off" value={text} aria-invalid={!!problem} aria-describedby={`${id}-says ${id}-note`} onChange={e => type(e.target.value)}
+          onKeyDown={e => { if (e.key === 'ArrowDown') { e.preventDefault(); grid.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus() } }}
           onBlur={() => { const short = /^(\d\d \/ \d\d \/ )(\d\d)$/.exec(text), full = short && isoOf(`${short[1]}20${short[2]}`); if (full) onChange(full); onBlur() }} />
         {text.length < 14 && <span className="rest" aria-hidden="true"><span>{text}</span>{'DD / MM / YYYY'.slice(text.length)}</span>}
         <span className="says" id={`${id}-says`}>{away === null ? '' : `${DAYS[weekday(chosen)]}${away === 0 ? ', today' : away === 1 ? ', tomorrow' : `, in ${away} days`}`}</span>
@@ -85,10 +87,10 @@ export function DateField({ id, label, value, onChange, onBlur, problem }: Props
         <div className="days" key={month} ref={grid} role="group" aria-label={`${MONTHS[m - 1]} ${y}. Arrow keys move between days.`} onKeyDown={keys}>
           {Array.from({ length: count }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`).map((iso, i) => (
             <button type="button" key={iso} style={i ? undefined : { gridColumnStart: weekday(first) + 1 }} className={iso === TODAY ? 'today' : ''} disabled={!inRange(iso)} tabIndex={iso === day ? 0 : -1}
-              aria-label={`${DAYS[weekday(iso)]} ${dateText(iso)}`} aria-pressed={iso === chosen} onClick={() => pick(iso)}>{i + 1}</button>
+              aria-label={`${DAYS[weekday(iso)]} ${dateText(iso)}`} aria-pressed={iso === chosen} onClick={e => pick(iso, e.detail === 0)}>{i + 1}</button>
           ))}
         </div>
-        <div className="quick">{quick.map(([name, iso]) => <button type="button" key={name} aria-pressed={iso === chosen} onClick={() => pick(iso)}>{name}</button>)}</div>
+        <div className="quick">{quick.map(([name, iso]) => <button type="button" key={name} aria-pressed={iso === chosen} onClick={e => pick(iso, e.detail === 0)}>{name}</button>)}</div>
       </div>
     </div>
   )
