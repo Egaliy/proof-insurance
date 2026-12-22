@@ -54,9 +54,9 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
   const quoted = !!currentQuote(state), stages = STAGES
   const at = stages.findIndex(s => s.screens.includes(state.screen))
   // What would be open if the finished page was sent now.
-  const here = !quoted && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers) ? state.screen as FormStep : null
+  const here = !quoted && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers, state.anyTeam) ? state.screen as FormStep : null
   const ahead = here ? reducer(state, { type: 'submitStep', step: here }) : state
-  const sound = !!state.draft && allComplete(state.draft)
+  const sound = !!state.draft && allComplete(state.draft, state.anyTeam)
   /** What a press on this step does, or nothing when it cannot be entered yet. */
   const way = (i: number): Action[] | null => {
     if (state.request || i === at) return null

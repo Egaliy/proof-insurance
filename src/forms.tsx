@@ -14,6 +14,8 @@ import { DateField, YearField } from './dates'
 import { Choices, Fold, Icon, Note, NumberField, TextField, calm, follow, refuse, showFilled } from './ui'
 
 export interface FormProps {
+  /** Every team size has a price, not just 2 and 4. */
+  any?: boolean
   a: Answers
   set: (patch: Partial<Answers>) => void
   /** Problems to show now. */
@@ -270,12 +272,13 @@ export function Excluded() {
   )
 }
 
-export function Employees({ a, set, problems, touch, hint }: FormProps & { hint?: string }) {
+export function Employees({ a, set, problems, touch, any }: FormProps) {
   const n = wholeNumber(a.employees)
-  return <NumberField id="employees" label="Employees" hint={hint ?? (n === 0 ? 'Just you? That counts too.' : n && n >= 100 ? 'That is a lot of names to remember.' : 'Affects your price. Count full and part time.')} step={1} first={1} max={9999} digits={4} loose
-    slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', n && n > 20 ? `${n.toLocaleString('en-GB')}, off the scale` : '20']}
-    less="One fewer employee" more="One more employee" value={a.employees} onChange={employees => set({ employees })}
-    problem={problems.employees} onFix={set} onBlur={() => a.employees && touch('employees')} />
+  const rest = { value: a.employees, onChange: (employees: string) => set({ employees }), problem: problems.employees, onFix: set, onBlur: () => a.employees && touch('employees') }
+  if (!any) return <NumberField id="employees" label="Employees" hint="Affects your price. Count full and part time." step={2} first={2} min={2} max={4} digits={4} loose
+    quick={[2, 4]} less="Fewer employees" more="More employees" {...rest} />
+  return <NumberField id="employees" label="Employees" hint={n === 0 ? 'Just you? That counts too.' : n && n >= 100 ? 'That is a lot of names to remember.' : 'Affects your price. Count full and part time.'} step={1} first={1} max={9999} digits={4} loose
+    slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', n && n > 20 ? `${n.toLocaleString('en-GB')}, off the scale` : '20']} less="One fewer employee" more="One more employee" {...rest} />
 }
 
 /** Dry facts for normal numbers, a smile for the unusual ones. */
@@ -308,7 +311,9 @@ function Questions({ only, ...p }: FormProps) {
     </div>}
     {(has('claims') || has('startDate')) && <div className="card" data-card="2">
       {has('claims') && <Choices id="claims" legend="Past insurance claims" look="switch" value={a.claims} onChange={claims => set({ claims })} problem={problems.claims} onFix={set}
-        options={[{ value: 'none', label: 'None', icon: ShieldCheck }, { value: 'some', label: 'One or more', icon: FileClock }]} />}
+        options={[{ value: 'none', label: 'None', icon: ShieldCheck }, { value: 'some', label: 'One or more', icon: FileClock }]}>
+        <Fold open={a.claims === 'some'}><p className="hint claims-note">Thank you for telling us. In this demo it does not change your price.</p></Fold>
+      </Choices>}
       {has('startDate') && <Choices id="start" legend="When should cover start?" look="switch" value={later ? 'later' : a.startDate === TODAY ? 'today' : ''}
         onChange={v => { setOther(v === 'later'); set({ startDate: v === 'today' ? TODAY : '' }); if (v === 'later') follow('.date', withKeys() ? '' : '#startDate', 560) }} problem={later ? undefined : problems.startDate} onFix={set}
         options={[{ value: 'today', label: 'Today, 7 Dec', icon: CalendarCheck }, { value: 'later', label: 'Another date', icon: CalendarDays }]}>

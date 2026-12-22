@@ -42,13 +42,15 @@ export function maskExpiry(v: string, was = '') {
 }
 
 /** Cards to try. Each one ends in its own way. */
-const TRY: { name: string; ends: string; card: Partial<Card> }[] = [
+const TRY: { name: string; ends: string; card: Partial<Card>; breaks?: boolean }[] = [
   { name: 'Pays', ends: '4242', card: {} },
   { name: 'Refused', ends: '0002', card: { number: '4000 0000 0000 0002' } },
   { name: 'No money', ends: '9995', card: { number: '4000 0000 0000 9995' } },
   { name: 'Expired', ends: '0069', card: { number: '4000 0000 0000 0069' } },
   { name: 'Wrong code', ends: 'code 321', card: { cvc: '321' } },
   { name: 'Mistyped', ends: '4243', card: { number: '4242 4242 4242 4243' } },
+  { name: 'Not a test card', ends: '1111', card: { number: '4111 1111 1111 1111' } },
+  { name: 'Our mistake', ends: 'fails once', card: {}, breaks: true },
 ]
 
 export const REFUSALS: Record<Refusal, (price: string) => [title: string, text: string]> = {
@@ -63,7 +65,7 @@ export const REFUSALS: Record<Refusal, (price: string) => [title: string, text: 
 const ORDER = ['cardNumber', 'cardExpiry', 'cardCvc', 'cardName']
 const to = (id: string) => document.querySelector<HTMLElement>(id)?.focus()
 
-export function CardForm({ card, set, all, busy, name, refusal, onFill }: { refusal: Refusal | null; card: Card; set: (p: Partial<Card>) => void; all: boolean; busy: boolean; name: string; onFill: () => void }) {
+export function CardForm({ card, set, all, busy, name, refusal, onFill, broken, setBroken }: { /** The next payment fails on our side. */ broken: boolean; setBroken: (on: boolean) => void; refusal: Refusal | null; card: Card; set: (p: Partial<Card>) => void; all: boolean; busy: boolean; name: string; onFill: () => void }) {
   const [at, setAt] = useState(''), [left, setLeft] = useState<Set<string>>(new Set())
   const found = cardProblems(card), [asked, setAsked] = useState<Set<string>>(new Set()), id = (f: keyof Card) => ({ number: 'cardNumber', expiry: 'cardExpiry', cvc: 'cardCvc', name: 'cardName' })[f]
   // A mistyped number shows with its last digit. Before that there is nothing to check.
@@ -76,7 +78,7 @@ export function CardForm({ card, set, all, busy, name, refusal, onFill }: { refu
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) cards.current?.animate([0, -9, 8, -5, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 520, easing: 'ease-out' })
     const field = document.querySelector<HTMLInputElement>(refusal === 'code' ? '#cardCvc' : '#cardNumber'); field?.focus({ preventScroll: true }); field?.select()
   }, [refusal])
-  const pick = (c: Partial<Card>) => { const full = { ...TEST_CARD, name, ...c }; showFilled(cardProblems(full).number ? '#cardNumber' : 'main .primary'); set(full); onFill() }
+  const pick = (c: Partial<Card>, breaks = false) => { setBroken(breaks); const full = { ...TEST_CARD, name, ...c }; showFilled(cardProblems(full).number ? '#cardNumber' : 'main .primary'); set(full); onFill() }
   const show = (f: keyof Card, id: string) => all || asked.has(id) || (left.has(id) && card[f]) || (f === 'number' && wrong) ? found[f] : undefined
   const next = (c: Card) => { const p = cardProblems(c); return p.number ? '#cardNumber' : p.expiry ? '#cardExpiry' : p.cvc ? '#cardCvc' : p.name ? '#cardName' : 'main .primary' }
   const change = (patch: Partial<Card>, done: boolean) => { set(patch); if (done) requestAnimationFrame(() => to(next({ ...card, ...patch }))) }
@@ -119,7 +121,7 @@ export function CardForm({ card, set, all, busy, name, refusal, onFill }: { refu
         <Autofill disabled={busy} fill={() => { pick({}); setMore(true) }} />
       </div>
       <Fold open={more}><div className="try" role="group" aria-label="Test cards">
-        {TRY.map(t => { const c = { ...TEST_CARD, ...t.card }; return <button key={t.name} type="button" disabled={busy} aria-pressed={c.number === card.number && c.cvc === card.cvc} onClick={() => pick(t.card)}><b>{t.name}</b><span>{t.ends}</span></button> })}
+        {TRY.map(t => { const c = { ...TEST_CARD, ...t.card }; return <button key={t.name} type="button" disabled={busy} aria-pressed={t.breaks ? broken : !broken && c.number === card.number && c.cvc === card.cvc} onClick={() => pick(t.card, t.breaks)}><b>{t.name}</b><span>{t.ends}</span></button> })}
       </div></Fold>
     </div>
   )

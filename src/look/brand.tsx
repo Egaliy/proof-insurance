@@ -1,5 +1,5 @@
 // The brand: one line that ties the two letters o of Proof into an eight. The same line makes the pattern.
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 
 /** Radius of a loop, distance between the loops, thickness of the line. All marks share them. */
 const R = 83, D = 193, W = 48, GAP = 14
@@ -15,26 +15,29 @@ const HALF = (() => { const strand = Math.hypot(D - 2 * X, 2 * Y), loop = 2 * R 
 const LEN = Math.hypot(D - 2 * X, 2 * Y), U = [(D - 2 * X) / LEN, -2 * Y / LEN], SIDE = W / 2 + GAP / 2 + .2
 const along = (t: number, off = 0) => `${D / 2 + U[0] * t + U[1] * off} ${U[1] * t - U[0] * off}`
 const UNDER = `M${along(-LEN / 2 - 44)}L${along(LEN / 2 - 4)}`, EDGE = `M${along(-16, SIDE)}L${along(LEN / 2 + 44, SIDE)}`
+/** The strand on top is a second layer over the first. While the line draws itself, only the first one may show the start, which comes out of the gap. Here the start is folded back over the loop, where a mask hides it. */
+const back = (k: number) => `${D / 2 + (X - D / 2) * k} ${-Y * k}`
+const OVER = TOP.replace(/^M[^L]+L/, `M${back(2)}L`), AWAY = `M${back(2.2)}L${back(.95)}`, STRAND = `M${along(-LEN / 2)}L${along(LEN / 2)}`
 
-function Loops({ part = 1 }: { part?: number }) {
-  const mask = useId(), top = useId(), dash = part < 1 ? { strokeDasharray: `${part} 2` } : undefined
-  return <g className="line">
+function Loops({ part, className = '' }: { part?: number; className?: string }) {
+  const mask = useId(), top = useId(), dash = part === undefined ? undefined : { strokeDasharray: `${part < 1 ? part : 1.01} 2` } // Always a length, so that a jump to the whole line is drawn too.
+  return <g className={`line ${className}`}>
     <mask id={mask} maskUnits="userSpaceOnUse" x="-200" y="-200" width={D + 400} height="400">
       <rect x="-200" y="-200" width={D + 400} height="400" fill="#fff" />
       <path className="cut" d={UNDER} /><path className="cut" d={EDGE} style={{ strokeWidth: GAP }} />
     </mask>
     <mask id={top} maskUnits="userSpaceOnUse" x="-200" y="-200" width={D + 400} height="400">
-      <rect x="-200" y="-200" width={D + 400} height="400" fill="#fff" /><path className="cut" d={EDGE} style={{ strokeWidth: GAP }} />
+      <rect x="-200" y="-200" width={D + 400} height="400" fill="#fff" /><path className="cut" d={EDGE} style={{ strokeWidth: GAP }} /><path className="cut" d={AWAY} style={{ strokeWidth: W + 8 }} /><path className="cut" d={STRAND} style={{ stroke: '#fff', strokeWidth: W }} />
     </mask>
     <g mask={`url(#${mask})`}><path className="run" d={LINE} pathLength={1} style={dash} /></g>
-    <g mask={`url(#${top})`}><path className="run" d={TOP} pathLength={HALF} style={dash} /></g>
+    <g mask={`url(#${top})`}><path className="run" d={OVER} pathLength={HALF} style={dash} /></g>
   </g>
 }
 
-export function Wordmark({ className = '' }: { className?: string }) {
+export function Wordmark({ className = '', live }: { className?: string; live?: boolean }) {
   return <svg className={`wordmark ${className}`} viewBox="194 209 900 306" role="img" aria-label="Proof">
     <g className="line"><path d="M218 512V273Q218 233 258 233H300A80 80 0 0 1 300 393H264" /><path d="M443 512V374Q443 326 491 326H538" /><path d="M1001 512V273Q1001 233 1041 233H1094M945 325H1089" /></g>
-    <g transform="translate(643 408)"><Loops /></g>
+    <g transform="translate(643 408)"><Loops />{live && <Loops className="snake" />}</g>
   </svg>
 }
 
@@ -46,15 +49,28 @@ export function Eight({ part, draw, spin, className = '' }: { part?: number; dra
   </svg>
 }
 
+/** Touch the logo and a yellow snake runs through the eight. It always gets to the end, and rests for three seconds before the next run. */
+export function useSnake<T extends HTMLElement>() {
+  const el = useRef<T>(null), over = useRef(false), resting = useRef(false), timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const run = () => {
+    if (resting.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    resting.current = true
+    el.current?.querySelectorAll('.snake .run').forEach(p => p.animate({ strokeDashoffset: [.34, -1.01] }, { duration: 1500, easing: 'cubic-bezier(.45, .05, .4, .95)' }))
+    timer.current = window.setTimeout(() => { resting.current = false; if (over.current) run() }, 4500)
+  }
+  return { ref: el, onPointerEnter: () => { over.current = true; run() }, onPointerLeave: () => { over.current = false } }
+}
+
 /** The same eight as a picture, to cut the solid one with. */
 const SHAPE = (() => {
   const pad = R + W / 2, cut = (d: string, w: number) => `<path d='${d}' stroke='#000' stroke-width='${w}'/>`, box = `x='-200' y='-200' width='${D + 400}' height='400'`
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${-pad} ${-pad} ${D + pad * 2} ${pad * 2}' fill='none'><mask id='a' maskUnits='userSpaceOnUse' ${box}><rect ${box} fill='#fff'/>${cut(UNDER, W + GAP * 2)}${cut(EDGE, GAP)}</mask><mask id='b' maskUnits='userSpaceOnUse' ${box}><rect ${box} fill='#fff'/>${cut(EDGE, GAP)}</mask><g stroke='#000' stroke-width='${W}'><path mask='url(#a)' d='${LINE}'/><path mask='url(#b)' d='${TOP}'/></g></svg>`
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 })()
-/** The eight with real thickness: black slices stacked in depth, and a white face on top. Its shadow lies on the card, and the card cuts it off. */
+/** The eight with real thickness: black slices stacked in depth, and a yellow face on top. Its shadow is the same shape with the same turns, pressed flat onto the card along the light, so it turns when the eight does. The card cuts it off. */
 export function Solid() {
-  return <><span className="floor" aria-hidden="true" style={{ '--shape': SHAPE } as object}><i className="shade" /></span><span className="solid" aria-hidden="true" style={{ '--shape': SHAPE } as object}><span className="solid-in">
+  return <><span className="floor" aria-hidden="true" style={{ '--shape': SHAPE } as object}><span className="shade">{[0, 1, 2, 3, 4].map(i => <i key={i} style={{ '--z': i } as object} />)}</span></span><span className="solid" aria-hidden="true" style={{ '--shape': SHAPE } as object}><span className="solid-in">
     {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--z': i } as object} />)}<i className="face" />
   </span></span></>
 }

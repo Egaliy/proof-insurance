@@ -56,7 +56,7 @@ export const SAMPLE: Answers = {
 
 /** What Autofill puts in. The trade someone has picked stays, and the rest fits it. */
 export const exampleFor = (trade: string): Answers => !trade || trade === SAMPLE.trade ? SAMPLE
-  : { ...SAMPLE, trade, businessName: 'Willow & Co', email: 'alex@willow.example', premises: placesFor(trade)[0] }
+  : { ...SAMPLE, trade, businessName: 'Willow & Sons', email: 'alex@willow.example', premises: placesFor(trade)[0] }
 
 export const STEP_FIELDS: Record<FormStep, (keyof Answers)[]> = {
   details: ['trade', 'businessName', 'street', 'town', 'postcode', 'contactName', 'email'],
@@ -108,23 +108,25 @@ export function wholeNumber(raw: string): number | null {
 
 /** The two prices that were given. Nothing but the number of employees changes a price. */
 export const PRICES: Record<number, number> = { 2: 65, 4: 82 }
-/** Every other team size lies on the straight line through those two, £8.50 a person, in whole pounds. To go back to two prices only, refuse the rest in checkEmployees. */
+/** Only for `any` team size, a switch for reviewers: the straight line through those two, £8.50 a person, in whole pounds. */
 export const priceFor = (employees: number) => PRICES[employees] ?? Math.round(48 + 8.5 * employees)
 export const isGiven = (employees: number) => employees in PRICES
 /** 1020 becomes £1,020. */
 export const pounds = (n: number) => `£${n.toLocaleString('en-GB')}`
 
-function checkEmployees(raw: string): Problem | undefined {
+function checkEmployees(raw: string, any: boolean): Problem | undefined {
   const s = raw.trim()
   if (!s) return error('Enter how many people you employ.')
   if (/^[-−]\s*[\d.,]+$/.test(s)) return error('This cannot be a negative number. Enter a whole number, like 2.')
   if (/^\d*[.,]\d+$/.test(s) && wholeNumber(s) === null) return error('Enter a whole number. Count a part-time person as 1.')
   const n = wholeNumber(s)
   if (n === null) return error('Enter a whole number using digits, like 2.')
+  if (!any && !isGiven(n)) return error('This demo has a price for 2 and for 4 employees. Choose one of them.')
   if (n > 9999) return error('Enter a number up to 9,999.')
 }
 
-export function problemsIn(step: FormStep, a: Answers): Problems {
+/** `any` lets every team size through. Without it there are two prices, for 2 and 4. */
+export function problemsIn(step: FormStep, a: Answers, any = false): Problems {
   const p: Problems = {}
   if (step === 'details') {
     if (!tradeLabel(a.trade)) p.trade = error('Type what your business does, then pick it.')
@@ -153,8 +155,9 @@ export function problemsIn(step: FormStep, a: Answers): Problems {
     else if (!/^\d{4}$/.test(year) || +year < 1800) p.tradingSince = error('Enter a year with four digits, like 2023.')
     else if (+year > 2026) p.tradingSince = error('This year is in the future. Enter 2026 or earlier.')
     if (!a.turnover.trim()) p.turnover = error('Enter your yearly turnover.')
+    else if (wholeNumber(a.turnover) === 0) p.turnover = error('Just starting? Enter what you expect to sell in the first year.')
     else if (!wholeNumber(a.turnover)) p.turnover = error('Enter an amount in whole pounds, like 180,000.')
-    const e = checkEmployees(a.employees)
+    const e = checkEmployees(a.employees, any)
     if (e) p.employees = e
     if (!a.claims) p.claims = error('Choose whether you have made a claim.')
     if (!a.startDate) p.startDate = error('Enter the date you want cover to start.')
@@ -165,8 +168,8 @@ export function problemsIn(step: FormStep, a: Answers): Problems {
   return p
 }
 
-export const isComplete = (step: FormStep, a: Answers) => Object.keys(problemsIn(step, a)).length === 0
-export const allComplete = (a: Answers) => FORM_STEPS.every(s => isComplete(s, a))
+export const isComplete = (step: FormStep, a: Answers, any = false) => Object.keys(problemsIn(step, a, any)).length === 0
+export const allComplete = (a: Answers, any = false) => FORM_STEPS.every(s => isComplete(s, a, any))
 
 /** Trim and format, so the same answer always reads and compares the same way. */
 export function tidy(a: Answers): Answers {
@@ -184,7 +187,7 @@ export function tidy(a: Answers): Answers {
 }
 
 export const listWords = (w: string[]) => w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w.at(-1)}`
-export const people = (n: number | string) => `${wholeNumber(String(n))?.toLocaleString('en-GB') ?? n} ${String(n) === '1' ? 'employee' : 'employees'}`
+export const people = (n: number | string) => String(n) === '0' ? 'just you' : `${wholeNumber(String(n))?.toLocaleString('en-GB') ?? n} ${String(n) === '1' ? 'employee' : 'employees'}`
 
 export const activityText = (a: Answers) => a.trade === BAKERY.id ? 'Retail bakery selling bread, cakes and pastries' : tradeLabel(a.trade)
 export const addressText = (a: Answers) => [a.street, a.town, a.postcode.replace(' ', '\u00a0')].filter(Boolean).join(', ')
@@ -210,4 +213,9 @@ export function coverDates(a: Answers) {
 
 export const premisesText = (a: Answers) => !a.premises ? '' : a.premises === 'leased' && leasedLabel(a.trade) !== 'One leased shop' ? leasedLabel(a.trade) : PREMISES[a.premises]
 
-export const TERMS = { liabilityLimit: '£1 million', excess: '£250', reference: 'DEMO-WB-001', payments: 12 }
+export const TERMS = { liabilityLimit: '£1 million', excess: '£250', payments: 12 }
+/** DEMO-WB-001 for Willow Bakery. Any other business gets its own letters. */
+export function referenceOf(a: Answers) {
+  const words = a.businessName.toUpperCase().match(/[A-Z]+/g) ?? ['PR']
+  return `DEMO-${words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)}-001`
+}

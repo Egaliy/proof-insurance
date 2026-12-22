@@ -1,12 +1,11 @@
-import { CreditCard, Eye, RotateCcw, ShieldCheck, SlidersHorizontal, Tag, Users, WandSparkles, type LucideIcon } from 'lucide-react'
+import { CreditCard, Eye, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, Tag, Users, WandSparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { FORM_STEPS, exampleFor } from './answers'
 import type { Action, RequestKind, State } from './machine'
 
 const FAILS: { kind: RequestKind; Icon: LucideIcon; label: string; when: string }[] = [
-  { kind: 'quote', Icon: Tag, label: 'Fail the next quote', when: 'Then press Get my price.' },
-  { kind: 'recalc', Icon: Users, label: 'Fail the next price update', when: 'Then change employees and save.' },
-  { kind: 'payment', Icon: CreditCard, label: 'Fail the next payment', when: 'Then pay with the test card.' },
+  { kind: 'quote', Icon: Tag, label: 'Break the first price', when: 'Turn on, then press Get my price.' },
+  { kind: 'recalc', Icon: RefreshCw, label: 'Break the new price', when: 'Turn on, then change employees and save.' },
 ]
 
 /** For the person reviewing this demo. Kept apart from the customer journey. */
@@ -36,8 +35,14 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
           <p>For reviewers. Customers would not see this.</p>
           <a className="secondary" href="./tour.html" target="_blank" rel="noopener"><Eye aria-hidden="true" />What you may have missed</a>
           {!state.quoteId && !state.request && <button className="secondary" onClick={fillAll}><WandSparkles aria-hidden="true" />Autofill all steps</button>}
+          <label className="flip">
+            <input type="checkbox" role="switch" checked={state.anyTeam} disabled={!!state.request || !!state.policy} onChange={e => dispatch({ type: 'anyTeam', on: e.target.checked })} />
+            <span className="track" aria-hidden="true" />
+            <Users className="demo-icon" aria-hidden="true" />
+            <span><strong>Any team size</strong><small>Off, there are two prices, for 2 and 4 employees, as the assignment asks.</small></span>
+          </label>
           <fieldset>
-            <legend>Try a failure</legend>
+            <legend>See it break</legend>
             {FAILS.map(f => (
               <label key={f.kind} className="flip">
                 <input type="checkbox" role="switch" checked={state.failNext[f.kind]} onChange={e => dispatch({ type: 'failNext', kind: f.kind, on: e.target.checked })} />
@@ -46,13 +51,13 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
                 <span><strong>{f.label}</strong><small>{f.when}</small></span>
               </label>
             ))}
-            <p className="hint">Each switch works once, so trying again succeeds. They stay on when you start again.</p>
+            <p className="hint">Each breaks once, so Try again works. For a payment that fails, press Autofill on the card and pick an ending.</p>
           </fieldset>
-          <dl className="counts">
+          <div className="counts"><p>Nothing is made twice</p><dl>
             <div><dt><Tag aria-hidden="true" />Quotes made</dt><dd>{state.quotes.length}</dd></div>
             <div><dt><CreditCard aria-hidden="true" />Payments taken</dt><dd>{state.charges.length}</dd></div>
             <div><dt><ShieldCheck aria-hidden="true" />Policies</dt><dd>{state.policy ? 1 : 0}</dd></div>
-          </dl>
+          </dl></div>
           <button className="secondary" onClick={() => { dispatch({ type: 'reset' }); setOpen(false) }}><RotateCcw aria-hidden="true" />Reset and start again</button>
         </section>
       )}

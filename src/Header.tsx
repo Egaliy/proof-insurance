@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as Key, type PointerEvent as Point, type ReactNode } from 'react'
 import { ArrowRight, Camera, ChevronDown, FileText, Hash, Info, Menu, Phone, X } from 'lucide-react'
 import { COVER, TRADES, type Open } from './Site'
-import { Lines, Solid, Wordmark } from './look'
+import { Lines, Solid, Wordmark, useSnake } from './look'
 import { Glide } from './look/glide'
 import { calm as still } from './ui'
 
@@ -116,11 +116,12 @@ export function SiteHeader({ open, calm }: { open: Open; calm?: boolean }) {
     const to = list.indexOf(e.target as HTMLButtonElement) + by
     if (to < 0) trigger.current?.focus(); else list[Math.min(to, list.length - 1)]?.focus()
   }
+  const snake = useSnake<HTMLButtonElement>()
   const Inside = view && INSIDE[view], out = !menu || undefined
   return (
     <>
     {/* One logo for the whole page: it starts in the header and stays when the header has gone. */}
-    <div className="logo-rail"><div className="wide"><button className="logo" onClick={() => go('about')}><Wordmark /></button></div></div>
+    <div className="logo-rail"><div className="wide"><button className="logo" {...snake} onClick={() => go('about')}><Wordmark live /></button></div></div>
     <header className="site-head" ref={root} data-open={view ?? undefined} onPointerLeave={e => { if (e.pointerType === 'mouse' && menu !== 'all') later(() => setMenu(null), 260) }}>
       <div className="wide">
         {!calm && <nav aria-label="Site" onKeyDown={keys} onPointerLeave={() => setOver(null)}>

@@ -1,6 +1,6 @@
 import { TRADES } from './trades'
 import { describe, expect, it } from 'vitest'
-import { SAMPLE, STEP_FIELDS, exampleFor, coverDates, isoOf, problemsIn, withTypical, priceFor } from './answers'
+import { SAMPLE, STEP_FIELDS, exampleFor, coverDates, isoOf, problemsIn, withTypical, priceFor, referenceOf } from './answers'
 import { maskDate } from './dates'
 import { addsUp } from './pay'
 import { TEST_CARD, allowed, currentQuote, initial, isAccepted, isStale, nextUnfinished, parse, reducer, resume, serialise, type Action, type State } from './machine'
@@ -11,6 +11,7 @@ const ready = run(initial, { type: 'answer', patch: SAMPLE },
   ...(['details', 'cover'] as const).map(step => ({ type: 'submitStep', step }) as Action))
 const get: Action = { type: 'submitStep', step: 'questions' }
 const quoted = settle(run(ready, get))
+const any: Action = { type: 'anyTeam', on: true }
 const editTo = (s: State, employees: string) => run(s, { type: 'openEdit', row: 'employees' }, { type: 'answer', patch: { employees } }, { type: 'saveEdit' })
 const corrected = settle(editTo(quoted, '4'))
 const atCheckout = run(corrected, { type: 'accept' }, { type: 'card', patch: TEST_CARD })
@@ -18,12 +19,52 @@ const atCheckout = run(corrected, { type: 'accept' }, { type: 'card', patch: TES
 describe('employee count', () => {
   const check = (employees: string) => problemsIn('questions', { ...SAMPLE, employees }).employees
   it.each(['', ' ', '-2', '−2', '2.5', '2,5', '.5', 'two', '1e1', '--2'])('rejects %j', v => expect(check(v)?.kind).toBe('error'))
-  it.each(['0', '1', '3', '1,000', '2', '4', ' 4 '])('has a price for %j', v => expect(check(v)).toBeUndefined())
+  it.each(['2', '4', ' 4 '])('has a price for %j', v => expect(check(v)).toBeUndefined())
+  it.each(['0', '1', '3', '1,000'])('has a price for %j only with the switch', v => {
+    expect(check(v)?.kind).toBe('error')
+    expect(problemsIn('questions', { ...SAMPLE, employees: v }, true)).toEqual({})
+    expect(editTo(quoted, v)).toMatchObject({ screen: 'edit', request: null })
+  })
   it('keeps the two given prices and puts the rest on the line between them', () => {
     expect([2, 4].map(priceFor)).toEqual([65, 82])
     expect([0, 1, 3, 10].map(priceFor)).toEqual([48, 57, 74, 133])
-    expect(currentQuote(settle(editTo(quoted, '1,000')))).toMatchObject({ employees: 1000, monthly: 8548 })
+    expect(currentQuote(settle(editTo(run(quoted, any), '1,000')))).toMatchObject({ employees: 1000, monthly: 8548 })
   })
+})
+
+describe('the switch for any team size', () => {
+  const big = settle(editTo(run(quoted, any), '20')), off: Action = { type: 'anyTeam', on: false }
+  it('asks for the count again when its price is no longer there', () => {
+    const s = run(big, off)
+    expect(s).toMatchObject({ screen: 'questions', quoteId: null, acceptedId: null, anyTeam: false })
+    expect(run(s, get)).toMatchObject({ request: null })
+    expect(currentQuote(settle(run(s, { type: 'answer', patch: { employees: '4' } }, get)))).toMatchObject({ monthly: 82 })
+  })
+  it('leaves a price for 2 or 4 alone, and stays set after a reset', () => {
+    expect(run(corrected, any, off)).toEqual(corrected)
+    expect(run(big, { type: 'reset' }).anyTeam).toBe(true)
+  })
+  it('stays on for a price saved before there was a switch', () => {
+    const old = JSON.parse(serialise(big)); delete old.anyTeam
+    expect(parse(JSON.stringify(old))!.anyTeam).toBe(true)
+    const two = JSON.parse(serialise(quoted)); delete two.anyTeam
+    expect(parse(JSON.stringify(two))!.anyTeam).toBe(false)
+  })
+})
+
+describe('answers that depend on each other', () => {
+  it('asks where a new kind of business works when the old place does not fit', () => {
+    const from = run(quoted, { type: 'openEdit', row: 'trade' }, { type: 'answer', patch: { trade: 'accountant' } }, { type: 'saveEdit' })
+    expect(from.screen === 'quote' || from.editing === 'premises').toBe(true)
+    const market = settle(run(quoted, { type: 'openEdit', row: 'premises' }, { type: 'answer', patch: { premises: 'market' } }, { type: 'saveEdit' }))
+    const s = run(market, { type: 'openEdit', row: 'trade' }, { type: 'answer', patch: { trade: 'restaurant' } }, { type: 'saveEdit' })
+    expect(s).toMatchObject({ screen: 'edit', editing: 'premises', draft: { trade: 'restaurant', premises: '' }, answers: { trade: 'retail' } })
+    expect(run(s, { type: 'cancelEdit' }).answers).toEqual(market.answers)
+  })
+  it('gives each business its own reference', () => {
+    expect(['Willow Bakery', 'Bo', 'The Oak Studio', '42'].map(businessName => referenceOf({ ...SAMPLE, businessName }))).toEqual(['DEMO-WB-001', 'DEMO-BO-001', 'DEMO-TO-001', 'DEMO-PR-001'])
+  })
+  it('asks a new business for the turnover it expects', () => expect(problemsIn('questions', { ...SAMPLE, turnover: '0' }).turnover?.text).toContain('expect'))
 })
 
 describe('quoting', () => {

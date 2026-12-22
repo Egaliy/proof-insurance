@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type ReactNode } from 'react'
 import { Check, Copy, CreditCard, Printer, RotateCcw, X } from 'lucide-react'
-import { FORM_STEPS, ROWS, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, exampleFor, isComplete, isGiven, people, pounds, premisesText, problemsIn, stillTypical, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
+import { FORM_STEPS, ROWS, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, exampleFor, isComplete, isGiven, people, pounds, premisesText, problemsIn, referenceOf, stillTypical, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
 import { currentQuote, isAccepted, isStale, keyOf, previousQuote, type Action, type Card, type State } from './machine'
 import { Excluded, StepForm } from './forms'
 import { Actions, Autofill, Primary, Heading, Icon, Note, Price, Tick, calm, focusFirstProblem, follow, showFilled, Morph } from './ui'
@@ -13,9 +13,9 @@ import { WAIT } from './useJourney'
 interface P { state: State; dispatch: Dispatch<Action> }
 
 /** Show a problem once its field was left, or once Continue was pressed. */
-function useProblems(step: FormStep, a: Answers, fields: Field[]) {
+function useProblems(step: FormStep, a: Answers, fields: Field[], any: boolean) {
   const [touched, setTouched] = useState<Set<Field>>(new Set())
-  const all = problemsIn(step, a)
+  const all = problemsIn(step, a, any)
   const found = Object.fromEntries(Object.entries(all).filter(([f]) => fields.includes(f as Field))) as Problems
   const shown = Object.fromEntries(Object.entries(found).filter(([f]) => touched.has(f as Field))) as Problems
   return {
@@ -38,10 +38,10 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
   const [shown, setShown] = useState(() => {
     // Only the first step grows. The others open with answers already in, so there is nothing to wait for.
     if (step !== 'details' || state.submitted.includes(step)) return every
-    const first = cards.findIndex(c => c.some(f => problemsIn(step, a)[f]))
+    const first = cards.findIndex(c => c.some(f => problemsIn(step, a, state.anyTeam)[f]))
     return first < 0 ? every : first + 1
   })
-  const { shown: problems, found, touch, check } = useProblems(step, a, cards.slice(0, shown).flat())
+  const { shown: problems, found, touch, check } = useProblems(step, a, cards.slice(0, shown).flat(), state.anyTeam)
   const i = FORM_STEPS.indexOf(step)
   /** Brings in the card after number `n`. Focus moves only when the visitor asked to go on. */
   const reveal = (n: number, focus = false) => {
@@ -56,7 +56,7 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
     if (!check()) return
     if (shown < every) return reveal(shown, true)
     // Something may be left open in another step of a changed quote.
-    const other = quote && FORM_STEPS.find(s => !isComplete(s, a))
+    const other = quote && FORM_STEPS.find(s => !isComplete(s, a, state.anyTeam))
     if (other) dispatch({ type: 'go', screen: other })
     else if (quote) dispatch({ type: 'saveEdit' })
     else dispatch({ type: 'submitStep', step })
@@ -81,7 +81,7 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
         <Heading note={quote ? `Your ${pounds(quote.monthly)} quote stays as it is until you save.` : STEP_COPY[step][1]}>{STEP_COPY[step][0]}</Heading>
         {!(filled && step === 'cover') && <Autofill fill={fill} />}
       </div>
-      <StepForm step={step} a={a} set={patch => dispatch({ type: 'answer', patch })} problems={problems} found={problemsIn(step, a)} touch={touch} shown={shown} reveal={reveal} />
+      <StepForm step={step} a={a} set={patch => dispatch({ type: 'answer', patch })} problems={problems} any={state.anyTeam} found={problemsIn(step, a, state.anyTeam)} touch={touch} shown={shown} reveal={reveal} />
       {/* Answers bring the questions, so the button comes with the last of them. */}
       {shown >= every && <Actions back={quote ? { label: 'Cancel', go: () => dispatch({ type: 'cancelEdit' }) } : i > 0 ? { go: () => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] }) } : undefined}>
         <Primary found={found}>{quote ? keyOf(a) === quote.key ? 'Back to my price' : 'Save and update price' : step === 'questions' ? 'Get my price' : 'Continue'}</Primary>
@@ -162,7 +162,7 @@ function CoverTerms({ a }: { a: Answers }) {
     {a.liability && <li><h3>Public liability</h3><b>Up to {TERMS.liabilityLimit}</b><p>For when someone is hurt, or their things are damaged, because of your business.</p></li>}
     {a.equipment && <>
       <li><h3>Business equipment</h3><b>£{a.equipmentAmount} of cover</b><p>For the things you use to do your work, like tools, machines or a laptop.</p></li>
-      <li><h3>What you pay on an equipment claim</h3><b>The first {TERMS.excess}</b><p>This is called the excess. If a £1,000 mixer is covered by a claim, you pay £250 and we pay £750.</p></li>
+      <li><h3>What you pay on an equipment claim</h3><b>The first {TERMS.excess}</b><p>This is called the excess. If a £1,000 laptop is covered by a claim, you pay £250 and we pay £750.</p></li>
     </>}
   </ul>
 }
@@ -170,13 +170,13 @@ function CoverTerms({ a }: { a: Answers }) {
 /** One line, opened. It works on a copy, so the price stays as it is until the change is saved. */
 function LineEditor({ row, state, dispatch }: P & { row: Row }) {
   const draft = state.draft ?? state.answers, { step, fields } = ROWS[row], quote = currentQuote(state)!
-  const { shown, found, touch, check } = useProblems(step, draft, fields)
+  const { shown, found, touch, check } = useProblems(step, draft, fields, state.anyTeam)
   const anything = keyOf(draft) !== quote.key
   const save = (e: FormEvent) => { e.preventDefault(); if (check()) dispatch({ type: 'saveEdit' }) }
   const cancel = () => { dispatch({ type: 'cancelEdit' }); requestAnimationFrame(() => document.getElementById(`change-${row}`)?.focus()) }
   useEffect(() => { requestAnimationFrame(() => { const form = document.querySelector('.line-editor'); if (form && matchMedia('(hover: hover)').matches) stand(stopsIn(form)[0]) }); follow('.line-editor', '') }, [])
   return <form className="line-editor reveal" onSubmit={save} onKeyDown={e => { if (e.key === 'Escape' && !e.defaultPrevented) cancel(); else enterGoesOn(e, id => { const bad = id in found; if (bad) touch(id as Field); return bad }) }} noValidate>
-    <StepForm step={step} only={row} a={draft} set={patch => dispatch({ type: 'answer', patch })} problems={shown} found={shown} touch={touch} />
+    <StepForm step={step} only={row} any={state.anyTeam} a={draft} set={patch => dispatch({ type: 'answer', patch })} problems={shown} found={shown} touch={touch} />
     <p className="hint">Your {pounds(quote.monthly)} quote stays as it is until you save.</p>
     <div className="editor-end"><button type="button" className="secondary" onClick={cancel}>Cancel</button><button className="primary">{anything ? 'Save and update price' : 'Keep as it is'}</button></div>
   </form>
@@ -198,8 +198,8 @@ export function QuoteScreen({ state, dispatch }: P) {
   if (broken) return <Stopped title="We could not update your price" note="Something went wrong on our side. Your change is saved. You can pay once there is a new price."
     again={() => dispatch({ type: 'saveEdit' })} back={() => dispatch({ type: 'openEdit', row: 'employees' })}>
     <dl className="stopped-prices">
-      <div><dt>{people(quote.employees)}, out of date</dt><dd><s>{pounds(quote.monthly)}</s></dd></div>
-      <div><dt>{people(answers.employees)}, no price yet</dt><dd aria-label="Not known">£?</dd></div>
+      <div><dt className="first-up">{people(quote.employees)}, out of date</dt><dd><s>{pounds(quote.monthly)}</s></dd></div>
+      <div><dt className="first-up">{people(answers.employees)}, no price yet</dt><dd aria-label="Not known">£?</dd></div>
     </dl>
   </Stopped>
 
@@ -299,7 +299,7 @@ export function CheckoutScreen({ state, dispatch }: P) {
         </div>
       )}
       <div className="card due"><Summary rows={[['Due today', `${pounds(quote.monthly)}`], ['Then', `11 monthly payments of ${pounds(quote.monthly)}`], ['Total', `${pounds(quote.monthly * 12)}, no extra fees`]]} /></div>
-      <CardForm card={card} set={set} all={all} busy={busy} refusal={busy ? null : state.refusal} name={state.answers.contactName} onFill={() => setAll(false)} />
+      <CardForm card={card} set={set} all={all} busy={busy} refusal={busy ? null : state.refusal} name={state.answers.contactName} onFill={() => setAll(false)} broken={state.failNext.payment} setBroken={on => dispatch({ type: 'failNext', kind: 'payment', on })} />
       <p className="sr" role="status">{busy ? 'Processing your test payment' : ''}</p>
       <Actions back={busy ? undefined : { go: () => dispatch({ type: 'go', screen: 'quote' }) }}>
         <Primary found={found} busy={busy}>{busy ? <><Eight spin />Processing payment</> : state.refusal === 'system' ? `Try again, pay ${pounds(quote.monthly)}` : `Pay ${pounds(quote.monthly)} test payment`}</Primary>
@@ -314,24 +314,25 @@ export function DoneScreen({ state, dispatch }: P) {
   const p = state.policy!
   const [copied, setCopied] = useState(false)
   useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 2400); return () => clearTimeout(t) }, [copied])
-  const copy = () => { navigator.clipboard?.writeText(TERMS.reference).then(() => setCopied(true), () => {}) }
+  const copy = () => { navigator.clipboard?.writeText(referenceOf(state.answers)).then(() => setCopied(true), () => {}) }
   const a = state.answers, now = a.startDate === TODAY, paid = useTilt<HTMLElement>()
   return <>
     <div className="slab bought">
       <div>
-        <Heading note={`Thank you, ${a.contactName}. ${now ? 'Your demo policy is active and the' : 'The'} first payment went through.${now ? '' : ` Your cover starts on ${dateText(a.startDate)}.`}`}>{a.businessName} is covered</Heading>
+        <p className="went"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="36" /><path d="M21 37.5L32 48L52 26" pathLength={1} /></svg><span>{pounds(p.paid)} paid</span></p>
+        <Heading note={`Thank you, ${a.contactName}. Your payment went through${now ? ' and your demo policy is active.' : `. Your cover starts on ${dateText(a.startDate)}.`}`}>{a.businessName} {now ? 'is' : 'will be'} covered</Heading>
         <div className="done-actions">
           <button className="primary" onClick={() => print()}><Printer aria-hidden="true" />Print receipt</button>
           <button className="secondary copy" aria-disabled={copied} onClick={() => { if (!copied) copy() }}><Morph id={copied ? 'copied' : 'copy'}>{copied ? <><Check aria-hidden="true" />Copied</> : <><Copy aria-hidden="true" />Copy reference</>}</Morph></button>
         </div>
       </div>
-      <Lines ways plain run />
+      <Lines ways plain /><div className="glow"><Lines ways plain run /></div>
     </div>
     <article className="receipt" aria-label="Demo policy and receipt">
       <section className="card">
         <header><h2>Demo policy</h2><span className="tag active"><Icon name="check" />{now ? 'Active' : `Starts ${dateText(a.startDate)}`}</span></header>
         <Summary rows={[
-          ['Policy reference', TERMS.reference],
+          ['Policy reference', referenceOf(a)],
           ['Business activity', activityText(a)],
           ['Cover dates', coverDates(a)],
           ['Employees', String(p.employees)],
@@ -340,11 +341,11 @@ export function DoneScreen({ state, dispatch }: P) {
           ['Not covered', 'Stock spoilage'],
         ]} />
       </section>
-      <section className="card paid leans" ref={paid}>
+      <section className="card paid leans" data-long={p.paid > 999 || undefined} ref={paid}>
         <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span>
         <Solid />
         <header><h2>Payment receipt</h2></header>
-        <p className="amount">£{p.paid} <small>paid</small></p>
+        <p className="amount">{pounds(p.paid)} <small><Icon name="check" />paid</small></p>
         <Summary rows={[
           ['Date', dateText(TODAY)],
           ['Card', `Test card ending ${p.cardEnding}`],

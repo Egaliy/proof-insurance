@@ -93,11 +93,11 @@ function Sum() {
   return <div className="t-sum">
     <section className="card hero leans" ref={hero} data-long={price > 999 || undefined} aria-label="Example price">
       <div className="hero-in"><p className="amount"><Price value={price} /> <small>a month</small></p>
-        <p className="reason">{isGiven(last.current) ? `${people(last.current)}, paid monthly for 12 months, with no extra fees.` : 'An example price. This demo was given £65 for 2 people and £82 for 4, and works out the rest from those.'}</p></div>
+        <p className="reason">{isGiven(last.current) ? `${people(last.current)}, paid monthly for 12 months, with no extra fees.` : 'An example price. The quote sells two: £65 for 2 people and £82 for 4. Demo tools has a switch for the rest.'}</p></div>
       <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span><Solid />
     </section>
     <div>
-      <div className="card"><Employees a={a} set={p => setA(x => ({ ...x, ...p }))} {...quiet} /></div>
+      <div className="card"><Employees any a={a} set={p => setA(x => ({ ...x, ...p }))} {...quiet} /></div>
       <Tries label="Team sizes to try">{['0', '2', '4', '20', '150'].map(s => <Try key={s} on={a.employees === s} go={() => setA(x => ({ ...x, employees: s }))}>{s === '0' ? 'Just me' : s}</Try>)}</Tries>
     </div>
   </div>
@@ -163,18 +163,18 @@ function CheckSum() {
 }
 
 function Pay() {
-  const [card, setCard] = useState<Card>({ ...TEST_CARD, number: '4000 0000 0000 0002' }), [busy, setBusy] = useState(false), [end, setEnd] = useState<Refusal | 'paid' | null>(null), [all, setAll] = useState(false), found = cardProblems(card)
+  const [card, setCard] = useState<Card>({ ...TEST_CARD, number: '4000 0000 0000 0002' }), [busy, setBusy] = useState(false), [end, setEnd] = useState<Refusal | 'paid' | null>(null), [all, setAll] = useState(false), [broken, setBroken] = useState(false), found = cardProblems(card)
   const send = () => {
     if (busy) return
     if (Object.keys(found).length) return setAll(true)
-    setEnd(null); setBusy(true); setTimeout(() => { setBusy(false); setEnd(bankSays(card) ?? 'paid') }, 1800)
+    setEnd(null); setBusy(true); setTimeout(() => { setBusy(false); setEnd(broken ? 'system' : bankSays(card) ?? 'paid'); setBroken(false) }, 1800)
   }
   const said = end && end !== 'paid' ? REFUSALS[end]('£82') : null
   return <form className="t-pay" onSubmit={e => { e.preventDefault(); send() }} noValidate>
-    <CardForm card={card} set={p => { setCard(c => ({ ...c, ...p })); setEnd(null) }} all={all} busy={busy} name="Alex Morgan" refusal={said ? end as Refusal : null} onFill={() => { setAll(false); setEnd(null) }} />
+    <CardForm card={card} set={p => { setCard(c => ({ ...c, ...p })); setEnd(null) }} all={all} busy={busy} name="Alex Morgan" broken={broken} setBroken={setBroken} refusal={said ? end as Refusal : null} onFill={() => { setAll(false); setEnd(null) }} />
     <div className="t-answer" role="status">
       <h3 key={`${end}${busy}`}>{busy ? 'Asking the bank' : said ? said[0] : end ? 'Paid. That was the boring one.' : 'Pick a card and pay'}</h3>
-      <p>{busy ? 'The eight runs while we wait.' : said ? said[1] : end ? 'One payment, one policy, even if you press twice.' : 'Six test cards, six endings. Five of them are bad news, told kindly.'}</p>
+      <p>{busy ? 'The eight runs while we wait.' : said ? said[1] : end ? 'One payment, one policy, even if you press twice.' : 'Eight cards, eight endings. Seven of them are bad news, told kindly.'}</p>
       <Primary found={found} busy={busy}>{busy ? <><Eight spin />Processing payment</> : 'Pay £82'}</Primary>
     </div>
   </form>
@@ -234,7 +234,7 @@ export default function Tour() {
       <Part id="check" className="t-black" title="Your card number has to add up" text="Every second digit counts double, and all of them together must end in 0. One wrong digit always breaks the sum.">
         <CheckSum />
       </Part>
-      <Part id="pay" title="Six ways a payment can end" text="The form is the card itself. Pick a test card below it and see what the bank says.">
+      <Part id="pay" title="Eight ways a payment can end" text="The form is the card itself. Pick a test card below it and see what the bank says.">
         <Pay />
       </Part>
       <Part id="keys" title="No mouse needed" text="The whole quote works from the keyboard, from the first question to the payment.">

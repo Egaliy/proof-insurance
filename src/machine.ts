@@ -1,7 +1,7 @@
 // The whole journey as one explicit state machine. The reducer is pure:
 // timers and storage live outside it, so every rule here can be tested.
-import { placesFor } from './work'
-import { EMPTY, FORM_STEPS, priceFor, wholeNumber, ROWS, allComplete, isComplete, PREMISES, tidy, withTypical, type Answers, type FormStep, type Row } from './answers'
+import { placesFor, type Premises } from './work'
+import { EMPTY, FORM_STEPS, isGiven, priceFor, wholeNumber, ROWS, allComplete, isComplete, PREMISES, tidy, withTypical, type Answers, type FormStep, type Row } from './answers'
 
 export type Screen = FormStep | 'rating' | 'quote' | 'edit' | 'checkout' | 'done'
 export type RequestKind = 'quote' | 'recalc' | 'payment'
@@ -34,6 +34,8 @@ export interface State {
   policy: Policy | null
   /** Reviewer switches. Each fails one attempt, then turns itself off. */
   failNext: Record<RequestKind, boolean>
+  /** Reviewer switch: a price for every team size, not just for 2 and 4. */
+  anyTeam: boolean
 }
 
 export const TEST_CARD: Card = { name: 'Alex Morgan', number: '4242 4242 4242 4242', expiry: '12 / 30', cvc: '123' }
@@ -55,7 +57,7 @@ export const initial: State = {
   version: 1, screen: 'details', submitted: [], answers: EMPTY,
   draft: null, editing: null, quotes: [], quoteId: null, previousId: null, acceptedId: null,
   card: NO_CARD, request: null, failed: null, refusal: null, charges: [], policy: null,
-  failNext: { quote: false, recalc: false, payment: false },
+  failNext: { quote: false, recalc: false, payment: false }, anyTeam: false,
 }
 
 export type Action =
@@ -71,6 +73,7 @@ export type Action =
   | { type: 'card'; patch: Partial<Card> }
   | { type: 'pay' }
   | { type: 'failNext'; kind: RequestKind; on: boolean }
+  | { type: 'anyTeam'; on: boolean }
   | { type: 'reset' }
   | { type: 'hydrate'; state: State }
 
@@ -82,7 +85,7 @@ export const isStale = (s: State) => { const q = currentQuote(s); return !!q && 
 export const isAccepted = (s: State) => !!s.quoteId && s.acceptedId === s.quoteId && !isStale(s)
 
 /** The first step that still needs the visitor, or null when everything is there. */
-export const nextUnfinished = (s: State): FormStep | null => FORM_STEPS.find(f => !s.submitted.includes(f) || !isComplete(f, s.answers)) ?? null
+export const nextUnfinished = (s: State): FormStep | null => FORM_STEPS.find(f => !s.submitted.includes(f) || !isComplete(f, s.answers, s.anyTeam)) ?? null
 
 /** A new kind of business may not work where the old one did. Then that question is asked again. */
 const fitting = (s: State, a: Answers): Answers =>
@@ -105,12 +108,19 @@ export function allowed(s: State, target: Screen): Screen {
 
 export function reducer(s: State, a: Action): State {
   // The switches are set up for the next run, so starting again keeps them.
-  if (a.type === 'reset') return { ...initial, failNext: s.failNext }
+  if (a.type === 'reset') return { ...initial, failNext: s.failNext, anyTeam: s.anyTeam }
   if (a.type === 'hydrate') return a.state
   if (a.type === 'failNext') return { ...s, failNext: { ...s.failNext, [a.kind]: a.on } }
   if (a.type === 'settled') return settle(s, a.key)
   // While a request is running, or after the purchase, nothing else may change.
   if (s.request || s.policy) return s
+  if (a.type === 'anyTeam') {
+    const given = (n: string | number) => isGiven(wholeNumber(String(n)) ?? -1), quote = currentQuote(s)
+    // A price for another team size cannot stay when only two are left. The count is asked again.
+    if (!a.on && quote && !(given(quote.employees) && given(s.answers.employees)))
+      return { ...s, anyTeam: false, screen: 'questions', quoteId: null, previousId: null, acceptedId: null, draft: null, editing: null, failed: null, refusal: null }
+    return { ...s, anyTeam: a.on }
+  }
 
   switch (a.type) {
     case 'answer':
@@ -119,7 +129,7 @@ export function reducer(s: State, a: Action): State {
         : currentQuote(s) ? s : { ...s, answers: fitting(s, { ...s.answers, ...a.patch }), failed: null }
 
     case 'submitStep': {
-      if (currentQuote(s) || !isComplete(a.step, s.answers)) return s
+      if (currentQuote(s) || !isComplete(a.step, s.answers, s.anyTeam)) return s
       const next: State = {
         // The first time through, the next steps open with typical answers.
         ...s, answers: a.step === 'details' && (!s.submitted.includes('details') || !s.answers.premises) ? withTypical(tidy(s.answers)) : tidy(s.answers),
@@ -151,7 +161,9 @@ export function reducer(s: State, a: Action): State {
       // Also used to retry: after a failure there is no draft, only the saved answers.
       const answers = tidy(s.draft ?? s.answers)
       const quote = currentQuote(s)
-      if (!quote || !allComplete(answers)) return s
+      if (!quote || !allComplete(answers, s.anyTeam)) return s
+      // Another kind of business may not work from the old place. Then the visitor says where it does.
+      if (answers.trade !== s.answers.trade && !placesFor(answers.trade).includes(answers.premises as Premises)) return { ...s, screen: 'edit', draft: { ...answers, premises: '' }, editing: 'premises' }
       const base: State = { ...s, answers, draft: null, editing: null, failed: null }
       const key = keyOf(answers)
       if (key === quote.key) return { ...base, screen: 'quote' }
@@ -225,7 +237,8 @@ export function parse(raw: string | null): State | null {
   try {
     const s = JSON.parse(raw) as State
     if (s.version !== 1 || typeof s.answers !== 'object' || !Array.isArray(s.quotes)) return null
-    return { ...initial, ...s, screen: s.request?.kind === 'recalc' ? 'quote' : MOVED[s.screen] ?? s.screen, editing: s.editing && (s.editing in ROWS ? s.editing : 'employees'), submitted: s.submitted.filter(x => FORM_STEPS.includes(x)), answers: known(s.answers), draft: s.draft && known(s.draft) }
+    const team = wholeNumber(s.answers.employees ?? '')
+    return { ...initial, ...s, anyTeam: s.anyTeam ?? (team !== null && !isGiven(team)), screen: s.request?.kind === 'recalc' ? 'quote' : MOVED[s.screen] ?? s.screen, editing: s.editing && (s.editing in ROWS ? s.editing : 'employees'), submitted: s.submitted.filter(x => FORM_STEPS.includes(x)), answers: known(s.answers), draft: s.draft && known(s.draft) }
   } catch { return null }
 }
 
