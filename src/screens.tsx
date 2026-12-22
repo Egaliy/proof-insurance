@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type Dispatch, type FormEvent } from 'react'
-import { Copy } from 'lucide-react'
+import { useEffect, useRef, useState, type Dispatch, type FormEvent, type ReactNode } from 'react'
+import { Copy, RotateCcw } from 'lucide-react'
 import { FORM_STEPS, ROWS, SAMPLE, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, isComplete, isGiven, people, pounds, premisesText, problemsIn, stillTypical, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
 import { currentQuote, isAccepted, isStale, keyOf, previousQuote, type Action, type Card, type State } from './machine'
 import { Excluded, StepForm } from './forms'
@@ -82,9 +82,10 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
         {!(filled && step === 'cover') && <Autofill fill={fill} />}
       </div>
       <StepForm step={step} a={a} set={patch => dispatch({ type: 'answer', patch })} problems={problems} found={problemsIn(step, a)} touch={touch} shown={shown} reveal={reveal} />
-      <Actions back={quote ? { label: 'Cancel', go: () => dispatch({ type: 'cancelEdit' }) } : i > 0 ? { go: () => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] }) } : undefined}>
+      {/* Answers bring the questions, so the button comes with the last of them. */}
+      {shown >= every && <Actions back={quote ? { label: 'Cancel', go: () => dispatch({ type: 'cancelEdit' }) } : i > 0 ? { go: () => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] }) } : undefined}>
         <Primary found={found}>{quote ? keyOf(a) === quote.key ? 'Back to my price' : 'Save and update price' : step === 'questions' ? 'Get my price' : 'Continue'}</Primary>
-      </Actions>
+      </Actions>}
     </form>
   )
 }
@@ -94,6 +95,25 @@ function Summary({ rows }: { rows: [string, string][] }) {
 }
 
 // ---- Working out the price ----
+
+/** No price this time. It is the page of the wait, and its line stops half way. Nothing is lost and the way on is right here. */
+function Stopped({ title, note, again, back, children }: { title: string; note: string; again: () => void; back: () => void; children?: ReactNode }) {
+  return (
+    <div className="slab rating stopped">
+      <Lines plain />
+      <div>
+        <Heading note={note}>{title}</Heading>
+        {children}
+        <div className="stopped-go">
+          <button className="primary" onClick={again}><RotateCcw aria-hidden="true" />Try again</button>
+          <button className="secondary" onClick={back}>Change my answers</button>
+        </div>
+        <p className="stopped-why">This is a test failure from Demo tools. It works on the next try.</p>
+      </div>
+      <Eight part={.58} />
+    </div>
+  )
+}
 
 export function RatingScreen({ state, dispatch }: P) {
   const ms = WAIT.quote, lines = ['Reading your answers', 'Adding your cover', `Working out a price for ${people(state.answers.employees)}`]
@@ -105,14 +125,8 @@ export function RatingScreen({ state, dispatch }: P) {
     return () => ts.forEach(clearTimeout)
   }, [state.request, ms])
 
-  if (state.failed) return (
-    <div className="whole">
-      <Heading note="Something went wrong on our side. All your answers are saved, and no quote was made.">We could not get your price</Heading>
-      <Actions back={{ label: 'Back to my answers', go: () => dispatch({ type: 'go', screen: 'questions' }) }}>
-        <button className="primary" onClick={() => dispatch({ type: 'requestQuote' })}>Try again</button>
-      </Actions>
-    </div>
-  )
+  if (state.failed) return <Stopped title="We could not get your price" note="Something went wrong on our side. All your answers are saved, and no quote was made."
+    again={() => dispatch({ type: 'requestQuote' })} back={() => dispatch({ type: 'go', screen: 'questions' })} />
   return (
     <div className="slab rating">
       <Lines plain run />
@@ -181,17 +195,13 @@ export function QuoteScreen({ state, dispatch }: P) {
   useEffect(() => { const f = (e: globalThis.KeyboardEvent) => walk.current(e); document.addEventListener('keydown', f); return () => document.removeEventListener('keydown', f) }, [])
   const broken = isStale(state) && !open && !busy
   useEffect(() => { if (broken && withKeys()) document.querySelector<HTMLElement>('main .primary')?.focus() }, [broken])
-  if (broken) return <>
-    <Heading note="Something went wrong on our side. Your change is saved, so you do not need to enter it again.">We could not update your price</Heading>
-    <div className="compare">
-      <div className="price old"><span className="tag">Out of date</span><p className="amount"><s>{pounds(quote.monthly)}</s> <small>a month</small></p><p>For {people(quote.employees)}</p></div>
-      <div className="price waiting"><span className="tag">Needs a new price</span><p className="amount">?</p><p>For {people(answers.employees)}</p></div>
-    </div>
-    <p className="plain">You can continue to payment once we have a current price.</p>
-    <Actions back={{ label: 'Change my answers', go: () => dispatch({ type: 'openEdit', row: 'employees' }) }}>
-      <button className="primary" onClick={() => dispatch({ type: 'saveEdit' })}>Try again</button>
-    </Actions>
-  </>
+  if (broken) return <Stopped title="We could not update your price" note="Something went wrong on our side. Your change is saved. You can pay once there is a new price."
+    again={() => dispatch({ type: 'saveEdit' })} back={() => dispatch({ type: 'openEdit', row: 'employees' })}>
+    <dl className="stopped-prices">
+      <div><dt>{people(quote.employees)}, out of date</dt><dd><s>{pounds(quote.monthly)}</s></dd></div>
+      <div><dt>{people(answers.employees)}, no price yet</dt><dd aria-label="Not known">£?</dd></div>
+    </dl>
+  </Stopped>
 
   const changed = !busy && before && before.employees !== quote.employees ? before : null
   // The price depends on the count alone, but the cover may have been changed in the same go.

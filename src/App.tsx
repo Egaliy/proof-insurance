@@ -26,6 +26,8 @@ function priceNow(state: State) {
   const quote = currentQuote(state), before = previousQuote(state)
   if (state.request || state.policy || state.screen === 'rating') return null
   if (!quote) return null
+  // The page itself says it there.
+  if (isStale(state) && state.screen === 'quote') return null
   if (isStale(state)) return <>Price <b>needs an update</b></>
   const typed = wholeNumber(state.draft?.employees ?? '')
   if (state.draft && typed !== null && typed !== quote.employees) return <><b>{pounds(quote.monthly)}</b> until you save</>

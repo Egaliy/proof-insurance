@@ -52,7 +52,7 @@ const SHAPE = (() => {
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${-pad} ${-pad} ${D + pad * 2} ${pad * 2}' fill='none'><mask id='a' maskUnits='userSpaceOnUse' ${box}><rect ${box} fill='#fff'/>${cut(UNDER, W + GAP * 2)}${cut(EDGE, GAP)}</mask><mask id='b' maskUnits='userSpaceOnUse' ${box}><rect ${box} fill='#fff'/>${cut(EDGE, GAP)}</mask><g stroke='#000' stroke-width='${W}'><path mask='url(#a)' d='${LINE}'/><path mask='url(#b)' d='${TOP}'/></g></svg>`
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 })()
-/** The eight with real thickness: light slices stacked in depth, and a glossy black face on top. Its shadow lies on the card, and the card cuts it off. */
+/** The eight with real thickness: black slices stacked in depth, and a white face on top. Its shadow lies on the card, and the card cuts it off. */
 export function Solid() {
   return <><span className="floor" aria-hidden="true" style={{ '--shape': SHAPE } as object}><i className="shade" /></span><span className="solid" aria-hidden="true" style={{ '--shape': SHAPE } as object}><span className="solid-in">
     {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--z': i } as object} />)}<i className="face" />

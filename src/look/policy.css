@@ -49,11 +49,11 @@
 .bank { position: relative; border-radius: 26px; color: #fff; transition: transform .6s var(--ease), box-shadow .6s; } .bank .field { margin: 0; } .bank label { font-size: 14px; font-weight: 600; } .bank .control { height: 54px; border-color: transparent; color: var(--text); } .bank .problem { color: #ffb4a8; font-size: 14px; } .bank .hint { color: #c9c6bd; }
 .bank.front { z-index: 2; overflow: hidden; display: grid; gap: 18px; padding: 24px 26px 26px; background: var(--text); box-shadow: 0 26px 44px -18px #161616a0; } .bank-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 34px; font-size: 14px; font-weight: 600; color: #c9c6bd; } .bank-top .wordmark { height: 34px; color: #fff; }
 .bank-low { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; align-items: start; } .bank > .eight { position: absolute; z-index: -1; top: 30px; right: 26px; width: 0; }
-.bank.front { isolation: isolate; } .bank.front > .eight { width: 250px; top: -14px; right: -64px; color: var(--yellow); rotate: -24deg; } .bank.front > .eight .track { opacity: .16; }
+.bank.front { isolation: isolate; } .bank.front > .eight { width: 250px; top: -14px; right: -64px; color: var(--yellow); rotate: -24deg; } .bank.front > .eight .track { opacity: 1; color: #34322d; }
 .bank-top span { position: absolute; left: 26px; top: 66px; }
 .bank.rear { z-index: 1; height: 84%; margin-left: -46px; padding: 0 18px 0 62px; display: flex; align-items: flex-end; padding-bottom: 26px; background: #2f2d28; } .bank.rear::before { content: ''; position: absolute; left: 0; right: 0; top: 30px; height: 46px; background: #0c0c0b; } .bank.rear .field { width: 100%; } .bank.rear label { white-space: nowrap; }
 .cards[data-at=cardCvc] .rear { transform: translateX(8px); } .cards[data-at=cardCvc] .front { transform: translateX(-10px) rotate(-1deg); } .pay[data-busy] .front { transform: translateX(6%) scale(.97); } .pay[data-busy] .rear { transform: translateX(-46%) scale(.94); }
-.pay .demo-note { position: relative; margin: 24px 0 0; color: var(--text); font-weight: 550; } .pay .demo-note p { text-wrap: pretty; } .pay .demo-note .autofill { background: var(--card); } .pay .demo-note .autofill:hover { background: var(--text); color: #fff; }
+.pay .demo-note { position: relative; margin: 24px 0 0; color: var(--text); font-weight: 550; } .pay .demo-note p { text-wrap: pretty; } 
 
 @media (min-width: 1080px) {
   .column { display: grid; grid-template: auto 1fr / minmax(0, 640px) minmax(340px, 420px); justify-content: space-between; } .progress, .column[data-wide] main { grid-column: 1 / -1; }
@@ -126,10 +126,10 @@
 .hero-in { position: relative; transform: translateZ(34px); }
 .price-box .wheels b { height: .86em; }
 .solid { --w: 250px; position: relative; display: block; height: 190px; transform-style: preserve-3d; } .solid-in { position: absolute; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * .526); margin: calc(var(--w) * -.263) 0 0 calc(var(--w) * -.5); transform-style: preserve-3d; transform: translateZ(calc(var(--w) * .2)) rotateX(calc(14deg + var(--y) * -12deg)) rotateY(calc(-14deg + var(--x) * 18deg)) rotateZ(-20deg); }
-.solid i { position: absolute; inset: 0;  -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; background: #fffbe9; transform: translateZ(calc(22px + var(--z) * 2.4px)); backface-visibility: visible; }
+.solid i { position: absolute; inset: 0;  -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; background: #161616; transform: translateZ(calc(22px + var(--z) * 2.4px)); backface-visibility: visible; }
 .floor { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .shade { --w: 250px; --cx: 50%; --cy: calc(100% - 95px); position: absolute; left: var(--cx); top: var(--cy); width: var(--w); height: calc(var(--w) * .526); margin: calc(var(--w) * -.263) 0 0 calc(var(--w) * -.5); -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; background: #161616; opacity: .22; transform: translate(calc(14px - var(--x) * 34px), calc(26px - var(--y) * 22px)) rotateZ(-20deg); }
-.solid .face { transform: translateZ(51.4px); background: linear-gradient(118deg, #161616 32%, #45423a 44%, #a8a397 50%, #45423a 56%, #161616 68%) calc(50% + var(--x) * 50%) calc(50% + var(--y) * 50%) / 240% 240%; } .solid-in i:first-child { background: #161616; }
+.solid .face { transform: translateZ(51.4px); background: #fff; }
 .hero[data-busy] .solid-in { animation: turn-over 1.8s cubic-bezier(.5, .1, .5, .9) infinite; } @keyframes turn-over { from { transform: translateZ(calc(var(--w) * .42)) scale(.82) rotateX(14deg) rotateY(-14deg) rotateZ(-20deg); } to { transform: translateZ(calc(var(--w) * .42)) scale(.82) rotateX(14deg) rotateY(346deg) rotateZ(-20deg); } } .hero[data-busy] .hero-bg .run { animation-duration: 2.6s !important; }
 @media (min-width: 641px) { .hero { min-height: 270px; grid-template-columns: minmax(0, 1fr) 42%; } .solid { height: auto; } .hero .solid { --w: 270px; } } @media (min-width: 1080px) { .hero { min-height: 330px; } .hero .solid { --w: 420px; } } @media (min-width: 1080px) and (max-height: 820px) { .hero { min-height: 250px; } .hero .solid { --w: 350px; } }
 .working { display: inline-flex; align-items: center; gap: 12px; margin-top: 44px; padding: 9px 18px 9px 12px; border-radius: 24px; background: var(--text); color: #fff; font-weight: 650; animation: in .35s var(--ease); } .working .eight { width: 40px; color: var(--yellow); } .to-pay[data-busy] b { opacity: .35; } .to-pay b { transition: opacity .3s; }
@@ -144,12 +144,12 @@
 @media print { .logo-rail { display: none; } }
 
 /* A box you tick, in the same hand as the rest */
-.tick { position: relative; flex: none; width: 26px; height: 26px; margin-top: -1px; border-radius: 9px; background: var(--card); box-shadow: inset 0 0 0 2px #b8b5ab; transition: background .2s, box-shadow .2s, transform .35s var(--ease); } .agree .tick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tick { position: relative; flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 7px; background: var(--card); box-shadow: inset 0 0 0 2px #b8b5ab; transition: background .2s, box-shadow .2s, transform .35s var(--ease); } .agree .tick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .tick svg { position: absolute; inset: 0; pointer-events: none; } .tick path { fill: none; stroke: var(--yellow); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0 2; opacity: 0; transition: stroke-dasharray .32s .06s cubic-bezier(.5, 0, .2, 1), opacity .1s; }
 .tick:has(:checked) { background: var(--text); box-shadow: inset 0 0 0 2px var(--text); animation: ticked .4s var(--ease); } .tick:has(:checked) path { stroke-dasharray: 1.01 2; opacity: 1; } .agree:hover .tick { box-shadow: inset 0 0 0 2px var(--text); } .agree:active .tick { transform: scale(.9); } .tick:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--text), 0 0 0 4px var(--focus-soft); } .accept:has(:checked) .tick:has(:focus-visible) { box-shadow: 0 0 0 4px #fff9; } .tick:has([aria-invalid=true]) { box-shadow: inset 0 0 0 2px var(--bad); }
 @keyframes ticked { 40% { transform: scale(1.12); } }
 
-.accept .hint, .accept .problem { margin-left: 40px; }
+.accept .hint, .accept .problem { margin-left: 34px; }
 
 /* Where the keyboard stands: the same thin line and soft yellow as a field */
 .tiles.trades.popular .pick.active { background: var(--yellow); border-color: var(--yellow); }
@@ -214,3 +214,14 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 .demo-panel svg, .demo-button svg { flex: none; width: 18px; height: 18px; } .demo-button svg { width: 15px; height: 15px; } .counts dt { display: flex; align-items: center; gap: 10px; } .counts svg { color: var(--soft); }
 .flip > .demo-icon { box-sizing: border-box; width: 40px; height: 40px; padding: 11px; border-radius: 12px; background: var(--field); transition: background .2s; } .flip:has(:checked) > .demo-icon { background: var(--yellow); }
 .flip > .demo-icon { order: 1; } .flip > span:last-child { flex: 1; }
+
+/* No price this time: the wait stands still */
+.stopped-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 36px; } .stopped .primary { --yellow: #161616; color: #fff; } .stopped .primary svg { width: 19px; height: 19px; } .stopped .primary:hover { --yellow: #2b2a26 !important; color: #fff; } .stopped .secondary { min-height: 60px; padding: 0 26px; border-radius: 30px; background: #1616161a; color: var(--text); box-shadow: none; } .stopped .secondary:hover { background: #1616162e; color: var(--text); } .stopped :focus-visible { outline: 1.5px solid var(--text); outline-offset: 3px; box-shadow: none; }
+.stopped-why { margin-top: 24px; max-width: 44ch; font-size: 15px; color: #403800; }
+.asks > .actions { animation: rise-in .5s var(--ease); } @keyframes rise-in { from { opacity: 0; translate: 0 14px; } }
+.stopped { animation: fade-in .5s var(--ease); } @keyframes fade-in { from { opacity: 0; } }
+.stopped-prices { display: flex; flex-wrap: wrap; gap: 16px 48px; margin: 34px 0 0; } .stopped-prices dt { font-size: 16px; font-weight: 650; color: #403800; } .stopped-prices dd { margin: 4px 0 0; font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: -.06em; } .stopped-prices s { color: #7a6a00; text-decoration-thickness: 5px; }
+
+/* The helper is a filled button with a filled wand */
+.autofill, .heading-row .autofill { background: var(--text); color: #fff; } .autofill:hover, .heading-row .autofill:hover { background: #33312c; } .autofill svg { color: var(--yellow); } .autofill .fill-icon > svg:first-child :is(path:first-child, path:nth-child(2)) { fill: currentColor; } .autofill:not([data-phase]) .fill-icon > svg:first-child { stroke-width: 2.4; }
+@media (max-width: 640px) { .stopped-go > * { flex: 1 0 100%; } .stopped-prices { gap: 16px 32px; } .stopped-prices dt { font-size: 14.5px; } .stopped-prices dd { font-size: 52px; } .stopped .eight { width: min(260px, 60vw); } }

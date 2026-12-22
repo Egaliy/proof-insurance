@@ -383,7 +383,7 @@ export function useScreenFocus(screen: string) {
     const form = document.querySelector('main form.asks')
     if (!withKeys()) return
     if (form) stand(stopsIn(form).find(i => i.closest('.cards') && !i.value) ?? stopsIn(form)[0])
-    else document.querySelector<HTMLElement>('main .whole .primary')?.focus({ preventScroll: true })
+    else document.querySelector<HTMLElement>('main .stopped .primary')?.focus({ preventScroll: true })
   }, [screen])
 }
 
