@@ -65,8 +65,8 @@ export function PageLine({ at }: { at: number }) {
   const side = (from: number) => ({ '--left': 1 - Math.min(1, Math.max(0, (at - from) * 2)) }) as CSSProperties
   return (
     <div className="page-line" aria-hidden="true">
-      <svg viewBox="0 0 372 900" preserveAspectRatio="xMinYMid slice"><path pathLength={1} style={side(0)} d="M-40 800H140a85 85 0 0 0 0-170H110a85 85 0 0 1 0-170H210a85 85 0 0 0 0-170H-40" /></svg>
-      <svg viewBox="0 0 372 900" preserveAspectRatio="xMaxYMid slice"><path pathLength={1} style={side(.5)} d="M412 130H190a85 85 0 0 0 0 170H262a85 85 0 0 1 0 170H160a85 85 0 0 0 0 170H412" /></svg>
+      <svg viewBox="0 0 372 900" preserveAspectRatio="xMaxYMid slice"><path pathLength={1} style={side(0)} d="M-40 800H140a85 85 0 0 0 0-170H110a85 85 0 0 1 0-170H210a85 85 0 0 0 0-170H-40" /></svg>
+      <svg viewBox="0 0 372 900" preserveAspectRatio="xMinYMid slice"><path pathLength={1} style={side(.5)} d="M412 130H190a85 85 0 0 0 0 170H262a85 85 0 0 1 0 170H160a85 85 0 0 0 0 170H412" /></svg>
     </div>
   )
 }

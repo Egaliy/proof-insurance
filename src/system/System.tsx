@@ -2,11 +2,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Croissant, Printer, Scissors, ShieldCheck, WandSparkles, Wrench } from 'lucide-react'
 import { SAMPLE, type Answers, type Problems } from '../answers'
+import { DateField, YearField } from '../dates'
 import { Employees, Excluded, StepForm } from '../forms'
 import { Logo, Loops, Tangle, Waiting } from '../look'
 import { Choices, Icon, NumberField, Price, Primary, TextField } from '../ui'
 
-const PARTS = ['Idea', 'The line', 'Colour', 'Type', 'Buttons', 'Fields', 'Numbers', 'Choices', 'Messages', 'Steps', 'Price', 'Panels', 'Space', 'Words']
+const PARTS = ['Idea', 'The line', 'Colour', 'Type', 'Buttons', 'Fields', 'Numbers', 'Dates', 'Choices', 'Messages', 'Steps', 'Price', 'Panels', 'Space', 'Words']
 const slug = (t: string) => t.toLowerCase().replace(/\s/g, '-')
 
 function Part({ name, text, children }: { name: string; text: ReactNode; children: ReactNode }) {
@@ -35,7 +36,7 @@ const TYPE: [name: string, spec: string, sample: ReactNode][] = [
 ]
 
 function Steps() {
-  const names = ['What you do', 'Your business', 'Your cover', 'More details', 'Check']
+  const names = ['Your business', 'Your cover', 'More details', 'Check']
   const [at, setAt] = useState(2)
   return <nav className="progress" aria-label="Sample steps"><ol>{names.map((n, i) => (
     <li key={n} className={i === at ? 'now' : i < at ? 'done' : ''} aria-current={i === at ? 'step' : undefined}><button onClick={() => setAt(i)}>{n}</button></li>
@@ -44,10 +45,10 @@ function Steps() {
 
 export default function System() {
   const [people, setPeople] = useState(2), [run, setRun] = useState(0), [busy, setBusy] = useState(false)
-  const [a, setA] = useState<Answers>({ ...SAMPLE }), [trade, setTrade] = useState<Answers>({ ...SAMPLE, trade: '' })
+  const [a, setA] = useState<Answers>({ ...SAMPLE }), [trade, setTrade] = useState<Answers>({ ...SAMPLE, trade: '', businessName: '', street: '', town: '', postcode: '', contactName: '', email: '' })
   const [name, setName] = useState('Willow Bakery'), [mail, setMail] = useState('alex@'), [empty, setEmpty] = useState('')
   const [amount, setAmount] = useState('15,000'), [claims, setClaims] = useState<'' | 'none' | 'some'>('none'), [agree, setAgree] = useState(true)
-  const [here, setHere] = useState('idea')
+  const [since, setSince] = useState('2023'), [start, setStart] = useState('2026-12-14'), [here, setHere] = useState('idea')
   const form = { problems: {} as Problems, found: {} as Problems, touch: () => {} }
   // The search takes focus in the journey. Here it is only a sample.
   useEffect(() => (document.activeElement as HTMLElement | null)?.blur(), [])
@@ -105,7 +106,7 @@ export default function System() {
             <TextField id="s-mail" label="Mistake" value={mail} onChange={setMail} valid={/.@.+\../.test(mail)} problem={/.@.+\../.test(mail) ? undefined : { kind: 'error', text: 'Enter a full email, like alex@example.com.' }} />
             <TextField id="s-off" label="Locked while paying" value="4242 4242 4242 4242" onChange={() => {}} disabled />
           </div>
-          <Sample name="Search, type or pick"><StepForm step="activity" a={trade} set={p => setTrade(t => ({ ...t, ...p }))} {...form} /></Sample>
+          <Sample name="Search, type or pick"><StepForm step="details" a={trade} set={p => setTrade(t => ({ ...t, ...p }))} {...form} /></Sample>
         </Part>
 
         <Part name="Numbers" text="Type it, press plus and minus, hold them, use the arrow keys, or drag the ruler.">
@@ -114,6 +115,10 @@ export default function System() {
               less="£1,000 less" more="£1,000 more" quick={[5000, 10000, 15000, 25000]} value={amount} onChange={setAmount} hint="Roughly what it would cost to replace all of it." />
             <Employees a={a} set={p => setA(x => ({ ...x, ...p }))} {...form} />
           </div>
+        </Part>
+
+        <Part name="Dates" text="Type it or pick it. Recent years are one press away, and days that cannot be chosen are pale.">
+          <div className="card"><YearField id="s-since" label="Trading since" value={since} onChange={setSince} onBlur={() => {}} /><DateField id="s-start" label="Start date" value={start} onChange={setStart} onBlur={() => {}} /></div>
         </Part>
 
         <Part name="Choices" text="Choosing something draws the line round it. For two short answers there is a switch.">
@@ -133,7 +138,7 @@ export default function System() {
           <div className="row"><span className="tag active"><Icon name="check" />Active</span><span className="delta">+£17</span></div>
         </Part>
 
-        <Part name="Steps" text="One line, five stops. The yellow end shows where you are. In the quote only finished steps can be pressed."><Steps /></Part>
+        <Part name="Steps" text="One line, four stops. The yellow end shows where you are. In the quote only finished steps can be pressed."><Steps /></Part>
 
         <Part name="Price" text="The only large yellow surface in the quote. A change always shows the old price, the difference and the one reason for it.">
           <section className="card hero" key={a.employees === '4' ? 4 : 2}>
@@ -146,7 +151,7 @@ export default function System() {
 
         <Part name="Panels" text="Black appears once, at the end, when the business is covered.">
           <div className="covered"><Tangle /><span className="success"><Icon name="check" /></span><div className="heading"><p className="h1">Willow Bakery is covered</p><p className="lead">Your demo policy is active and the first payment went through.</p></div></div>
-          <div className="row icons" aria-hidden="true"><Croissant /><Scissors /><Wrench /><ShieldCheck /><Printer /></div>
+          <div className="row glyphs" aria-hidden="true"><Croissant /><Scissors /><Wrench /><ShieldCheck /><Printer /></div>
         </Part>
 
         <Part name="Space" text="The form is one column, 600 wide. Most distances come from this short list.">

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { SAMPLE, problemsIn } from './answers'
+import { SAMPLE, coverDates, isoOf, limitsIn, problemsIn } from './answers'
+import { maskDate } from './dates'
 import { TEST_CARD, allowed, currentQuote, initial, isAccepted, isStale, nextUnfinished, parse, reducer, resume, serialise, type Action, type State } from './machine'
 
 const run = (s: State, ...as: Action[]) => as.reduce(reducer, s)
 const settle = (s: State) => reducer(s, { type: 'settled', key: s.request!.key })
 const ready = run(initial, { type: 'answer', patch: SAMPLE },
-  ...(['activity', 'details', 'cover', 'questions'] as const).map(step => ({ type: 'submitStep', step }) as Action))
+  ...(['details', 'cover', 'questions'] as const).map(step => ({ type: 'submitStep', step }) as Action))
 const quoted = settle(run(ready, { type: 'requestQuote' }))
 const editTo = (s: State, employees: string) => run(s, { type: 'openEdit', section: 'employees' }, { type: 'answer', patch: { employees } }, { type: 'saveEdit' })
 const corrected = settle(editTo(quoted, '4'))
@@ -14,8 +15,11 @@ const atCheckout = run(corrected, { type: 'accept' }, { type: 'card', patch: TES
 describe('employee count', () => {
   const check = (employees: string) => problemsIn('questions', { ...SAMPLE, employees }).employees
   it.each(['', ' ', '-2', '−2', '2.5', '2,5', '.5', 'two', '1e1', '--2'])('rejects %j', v => expect(check(v)?.kind).toBe('error'))
-  it.each(['0', '1', '3', '5', '1,000'])('has no price for %j', v => expect(check(v)?.kind).toBe('limit'))
-  it.each(['2', '4', ' 4 '])('accepts %j', v => expect(check(v)).toBeUndefined())
+  it.each(['0', '1', '3', '5', '1,000'])('takes %j but has no price for it', v => {
+    expect(check(v)).toBeUndefined()
+    expect(limitsIn({ ...SAMPLE, employees: v }).map(l => l.field)).toEqual(['employees'])
+  })
+  it.each(['2', '4', ' 4 '])('has a price for %j', v => { expect(check(v)).toBeUndefined(); expect(limitsIn({ ...SAMPLE, employees: v })).toEqual([]) })
 })
 
 describe('quoting', () => {
@@ -41,9 +45,35 @@ describe('quoting', () => {
     expect(s.answers).toEqual(quoted.answers)
     expect(currentQuote(s)).toMatchObject({ monthly: 65 })
   })
+  it('never makes up a price: good answers without one end openly', () => {
+    const s = settle(run(ready, { type: 'answer', patch: { trade: 'florist', employees: '15', equipmentAmount: '40,000', claims: 'some' } }, { type: 'requestQuote' }))
+    expect(s).toMatchObject({ screen: 'noprice', quotes: [], quoteId: null })
+    expect(limitsIn(s.answers)).toHaveLength(4)
+    expect(resume(parse(serialise(s))!).screen).toBe('check')
+    const fixed = run(s, ...limitsIn(s.answers).map(l => ({ type: 'answer', patch: l.problem.fix![0].patch }) as Action), { type: 'requestQuote' })
+    expect(currentQuote(settle(fixed))).toMatchObject({ monthly: 65 })
+  })
+  it('an edit without a price leaves the quote alone', () => {
+    expect(editTo(quoted, '7')).toMatchObject({ screen: 'edit', answers: { employees: '2' }, request: null })
+  })
+  it('opens a draft from when the first two steps were separate', () => {
+    const old = { ...run(initial, { type: 'answer', patch: { trade: 'retail' } }), screen: 'activity', submitted: ['activity'], answers: { ...SAMPLE, premises: 'other' } }
+    expect(resume(parse(JSON.stringify(old))!)).toMatchObject({ screen: 'details', submitted: [], answers: { premises: '' } })
+  })
+  it('works out dates', () => {
+    expect(coverDates(SAMPLE)).toBe('7 December 2026 to 6 December 2027')
+    expect(coverDates({ ...SAMPLE, startDate: '2027-01-01' })).toBe('1 January 2027 to 31 December 2027')
+    expect([isoOf('31 / 02 / 2027'), isoOf('14 / 12 / 2026'), isoOf('14 / 12')]).toEqual([null, '2026-12-14', null])
+    const date = (startDate: string) => problemsIn('questions', { ...SAMPLE, startDate }).startDate?.text
+    expect([date('2026-12-06'), date('2028-01-01'), date('31 / 02 / 2027'), date('14 / 1')].every(Boolean)).toBe(true)
+    expect(date('2027-03-01')).toBeUndefined()
+    let v = ''; for (const c of '7122026') v = maskDate(v + c, v)
+    expect(v).toBe('07 / 12 / 2026')
+    expect([maskDate('1/2/2027'), maskDate('07 / ', '07 / 1')]).toEqual(['01 / 02 / 2027', '07'])
+  })
   it('resumes at the next unfinished step, even after going back', () => {
-    const s = run(initial, { type: 'answer', patch: { trade: 'retail' } }, { type: 'submitStep', step: 'activity' }, { type: 'go', screen: 'activity' })
-    expect(resume(parse(serialise(s))!).screen).toBe('details')
+    const s = run(initial, { type: 'answer', patch: SAMPLE }, { type: 'submitStep', step: 'details' }, { type: 'go', screen: 'details' })
+    expect(resume(parse(serialise(s))!).screen).toBe('cover')
     expect(nextUnfinished(ready)).toBe('check')
   })
 })

@@ -19,8 +19,10 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 export const areaOf = (town: string) => Object.entries(TOWNS).find(([t]) => same(t, town))?.[1] ?? ''
 
 /** Towns that start with what is typed. With nothing typed, the town that fits the postcode. */
+const POPULAR_TOWNS = ['London', 'Birmingham', 'Manchester', 'Leeds', 'Glasgow', 'Liverpool', 'Bristol', 'Sheffield', 'Edinburgh', 'Cardiff']
 export function towns(typed: string, postcode: string): { town: string; area: string }[] {
   const q = typed.trim().toLowerCase(), area = /^[A-Z]{1,2}(?=\d)/.exec(postcode.trim())?.[0]
+  if (!q && !area) return POPULAR_TOWNS.map(town => ({ town, area: '' }))
   return Object.entries(TOWNS).map(([town, a]) => ({ town, area: a }))
     .filter(t => q ? t.town.toLowerCase().startsWith(q) && !same(t.town, q) : !!area && t.area === area).slice(0, 4)
 }

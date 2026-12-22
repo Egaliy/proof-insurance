@@ -33,6 +33,7 @@ describe('suggestions', () => {
     expect(towns('bri', '').map(t => t.town)).toEqual(['Brighton', 'Bristol'])
     expect(towns('', 'BS1 4QA').map(t => t.town)).toEqual(['Bristol'])
     expect(towns('Bristol', '')).toEqual([])
+    expect(towns('', '')).toHaveLength(10)
   })
   it('finishes emails and catches typos', () => {
     expect(emails('alex')[0]).toBe('alex@gmail.com')

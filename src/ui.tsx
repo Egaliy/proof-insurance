@@ -66,6 +66,7 @@ export function TextField({ id, label, value, onChange, hint, problem, onBlur, t
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const list = open ? suggest : []
+  useEffect(() => { if (active >= 0) document.getElementById(`${id}-${active}`)?.scrollIntoView({ block: 'nearest' }) }, [active])
   const pick = (s: Suggestion) => { setOpen(false); setActive(-1); s.pick() }
   const keys = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { setOpen(false); setActive(-1) }
@@ -92,7 +93,7 @@ export function TextField({ id, label, value, onChange, hint, problem, onBlur, t
         {rest && <span className="rest" aria-hidden="true"><span>{value}</span>{rest}</span>}
         {valid && !problem && <span className="ok"><Icon name="check" /></span>}
         {!!list.length && (
-          <div className="menu" id={`${id}-list`} role="listbox" aria-label={`Suggestions for ${label}`}>
+          <div className="menu" id={`${id}-list`} role="listbox" aria-label={`Suggestions for ${label}`} onMouseDown={e => e.preventDefault()}>
             {list.map((s, i) => (
               <div key={s.key} id={`${id}-${i}`} role="option" aria-selected={i === active} className={i === active ? 'active' : ''} onMouseDown={e => e.preventDefault()} onClick={() => pick(s)}>
                 {s.icon}<span><strong>{s.label}</strong>{s.detail && <small>{s.detail}</small>}</span>
@@ -234,7 +235,7 @@ function Ruler({ at, count }: { at: number | null; count: number }) {
 interface Option<T> { value: T; label: string; detail?: string; icon?: LucideIcon }
 /** One choice out of a few. `tiles` for big targets with icons, `switch` for two short answers. */
 export function Choices<T extends string>({ id, legend, look = 'tiles', options, value, onChange, problem, onFix, children }: {
-  id: string; legend: string; look?: 'tiles' | 'switch'; value: T | ''; onChange: (v: T) => void; problem?: Problem; onFix?: OnFix; options: Option<T>[]; children?: ReactNode
+  id: string; legend: string; look?: 'tiles' | 'tiles icons' | 'switch'; value: T | ''; onChange: (v: T) => void; problem?: Problem; onFix?: OnFix; options: Option<T>[]; children?: ReactNode
 }) {
   return (
     <fieldset className="field" aria-describedby={`${id}-note`}>
@@ -245,7 +246,7 @@ export function Choices<T extends string>({ id, legend, look = 'tiles', options,
             <input type="radio" id={i ? undefined : id} name={id} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
             {o.icon && <o.icon className="tile-icon" aria-hidden="true" />}
             <span>{o.label}{o.detail && <small>{o.detail}</small>}</span>
-            {look === 'tiles' && <span className="ok"><Icon name="check" /></span>}
+            {look !== 'switch' && <span className="ok"><Icon name="check" /></span>}
           </label>
         ))}
       </div>
@@ -326,6 +327,14 @@ export function useScreenFocus(screen: string) {
     scrollTo(0, 0)
     document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
   }, [screen])
+}
+
+/** Something new appeared below: bring all of it into view, and start there when a keyboard is at hand. */
+export function follow(box: string, focus: string) {
+  requestAnimationFrame(() => {
+    if (matchMedia('(hover: hover)').matches) document.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true })
+    document.querySelector(box)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
+  })
 }
 
 export function focusFirstProblem() {

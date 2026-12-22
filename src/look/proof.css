@@ -34,7 +34,12 @@ h1 { font-weight: 750; letter-spacing: -.034em; font-size: clamp(30px, 5.4vw, 37
 .tiles.one .tile-icon { box-sizing: content-box; padding: 10px; border-radius: 13px; } .covers label { gap: 16px; } .covers .ok { box-shadow: none; }
 .switch label:has(:checked), .quick [aria-pressed=true] { background: var(--yellow); box-shadow: none; } mark { box-shadow: inset 0 -.42em var(--yellow); }
 /* Not covered: outside the line, so it has none */
-.excluded { border: 0; background: #e6e4dc; padding: 18px; border-radius: 20px; } .excluded .no { background: var(--card); } .card .excluded { background: var(--field); }
+.excluded { padding: 18px; border-radius: 20px; background: #e6e4dc; color: var(--soft); } .excluded svg { stroke-width: 2.2; color: var(--text); } .card .excluded { padding: 16px; border: 0; border-radius: 16px; background: var(--field); }
+
+/* The chosen business, years and days */
+.search > .chosen { box-sizing: content-box; margin-left: 12px; padding: 10px; border-radius: 13px; background: var(--yellow); color: var(--text); stroke-width: 2.2; } .search:has(.chosen) { border-color: var(--text); background: var(--card); box-shadow: inset 0 0 0 1.5px var(--text); }
+.years [aria-pressed=true], .days [aria-pressed=true] { background: var(--yellow); color: var(--text); } .calendar { border-width: 1.5px; } .days .today { box-shadow: inset 0 0 0 1.5px var(--stone); } .days button:hover:not(:disabled, [aria-pressed=true]) { background: var(--field-hover); }
+.fixes button, .typo button { background: var(--yellow); border-radius: 18px; } .fixes button:hover, .typo button:hover { background: #ffe14a; } .tiles.icons .ok { top: 8px; right: 8px; } .switch :checked ~ .tile-icon { color: var(--text); }
 
 /* Ruler */
 .bars i { width: 4px; } .ruler .slider::-webkit-slider-thumb { width: 26px; border-width: 6px; background: var(--yellow) padding-box; box-shadow: inset 0 0 0 3px var(--text); border: 0; height: 40px; margin-top: 6px; border-radius: 13px; } .ruler .slider::-moz-range-thumb { width: 24px; height: 40px; border-radius: 12px; background: var(--yellow); border: 3px solid var(--text); }
