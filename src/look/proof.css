@@ -41,15 +41,11 @@ h1 { font-size: clamp(31px, 5.6vw, 36px); line-height: 1.08; font-weight: 800; l
 /* Waiting, accept, pay */
 .fill-bar { height: 10px; border-radius: 10px; background: #e6e3da; } .fill-bar span { background: var(--yellow); border-radius: 10px; } .accept { transition: background .25s; } .accept:has(:checked) { background: var(--yellow); } .accept:has(:checked) .hint { color: #403800; } .agree input { accent-color: var(--text); } .agree span { font-weight: 650; } .banner { border-radius: 24px; } .banner { box-shadow: none; }
 
-/* Covered: the black bar grows and holds the good news */
-.screen:has(.receipt-slot) { animation: none; } .screen:has(.receipt-slot) > .success { margin: 32px 0 26px; background: var(--yellow); color: var(--text); width: 64px; height: 64px; } .screen:has(.receipt-slot) > .heading { position: relative; margin-bottom: 0; padding-bottom: 118px; color: #fff; } .screen:has(.receipt-slot) > .heading::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: 0; width: 100vw; height: 640px; margin-left: -50vw; background: var(--text); } .screen:has(.receipt-slot) > .heading h1 { font-size: clamp(42px, 8.4vw, 62px); letter-spacing: -.055em; line-height: 1; } .screen:has(.receipt-slot) > .heading .lead { margin-top: 16px; color: #c9c6bd; } .receipt-slot { margin-top: -78px; }
-
 @media (max-width: 700px) { .progress > .price-top { color: #a5a299; } .progress > .price-top b { color: #fff; } }
 @media (max-width: 560px) {
   .progress { padding: 8px 0 16px; margin-bottom: 28px; } .progress > p { margin-bottom: 0; color: #a5a299; font-weight: 550; } .progress > p .sr { color: #fff; } .progress > .price-top { top: 8px; } .progress ol { margin-top: 10px; } .progress li > * { padding: 4px 0 0; }
   .card { padding: 20px 18px; border-radius: 24px; } .covers label { padding: 20px 54px 20px 18px; gap: 14px; } .covers .ok, .covers label::after { top: 18px; right: 18px; } .hero { padding: 24px 22px 0; } .hero .basis { margin: 24px -22px 0; padding: 18px 18px 20px 22px; } .calendar { padding: 12px 8px; } .step { width: 46px; } .number { height: 62px; } .primary { min-height: 56px; }
 }
-@media print { .heading::before { display: none; } }
 
 /* The payment card in black and yellow */
 .plastic .face { background: linear-gradient(145deg, #34322c, var(--text) 60%); } .plastic-top b::after { content: '.'; color: var(--yellow); } .plastic [data-on], .plastic .digits .in { color: var(--yellow); } .stage { border-radius: 22px; } .code { color: var(--soft); }

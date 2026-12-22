@@ -4,10 +4,10 @@ import { Printer, ShieldCheck, WandSparkles, Wrench } from 'lucide-react'
 import { SAMPLE, type Answers, type Problems } from '../answers'
 import { DateField, YearField } from '../dates'
 import { Employees, Excluded, StepForm } from '../forms'
-import { Waiting } from '../look'
+import { Seal } from '../look'
 import { Choices, Icon, NumberField, Price, Primary, TextField } from '../ui'
 
-const PARTS = ['Idea', 'Colour', 'Type', 'Buttons', 'Fields', 'Numbers', 'Dates', 'Choices', 'Messages', 'Steps', 'Price', 'Space', 'Words']
+const PARTS = ['Idea', 'Seal', 'Colour', 'Type', 'Buttons', 'Fields', 'Numbers', 'Dates', 'Choices', 'Messages', 'Steps', 'Price', 'Space', 'Words']
 const slug = (t: string) => t.toLowerCase().replace(/\s/g, '-')
 
 function Part({ name, text, children }: { name: string; text: ReactNode; children: ReactNode }) {
@@ -27,8 +27,8 @@ const COLOURS: [name: string, token: string, hex: string, use: string][] = [
   ['Green', '--good', '#0E7A43', 'Checked and active only'],
 ]
 const TYPE: [name: string, spec: string, sample: ReactNode][] = [
-  ['Price', '136 / 0.95, weight 800, tracking -7%', <p className="amount t-price" key="p">£82</p>],
-  ['Page title', '36 / 1.08, weight 800, tracking -5%', <p className="t-title" key="t">What should we cover?</p>],
+  ['Price', '188 / 0.8, weight 800, tracking -7%', <p className="amount t-price" key="p">£82</p>],
+  ['Page title', '46 / 1.02, weight 800, tracking -5.5%', <p className="t-title" key="t">What should we cover?</p>],
   ['Card title', '18 / 1.35, weight 700', <p className="t-card" key="c">What is covered</p>],
   ['Answer', '17 / 1.5, weight 500, even-width figures', <p className="t-answer" key="a">24 Willow Lane, BS1 4QA</p>],
   ['Body', '16 / 1.5, weight 450', <p key="b">You only enter this once. We reuse it for your quote and payment.</p>],
@@ -36,7 +36,7 @@ const TYPE: [name: string, spec: string, sample: ReactNode][] = [
 ]
 
 function Steps() {
-  const names = ['Your business', 'Your cover', 'More details', 'Check']
+  const names = ['Your business', 'Your cover', 'How you work', 'Check', 'Your price', 'Accept and pay']
   const [at, setAt] = useState(2)
   return <nav className="progress" aria-label="Sample steps"><ol>{names.map((n, i) => (
     <li key={n} className={i === at ? 'now' : i < at ? 'done' : ''} aria-current={i === at ? 'step' : undefined}><button onClick={() => setAt(i)}>{n}</button></li>
@@ -68,10 +68,16 @@ export default function System() {
 
         <Part name="Idea" text="Insurance is a form. So the look stays out of the way while you fill it in, and gets loud at the two moments that matter: the price, and being covered.">
           <div className="idea">
-            <div><div className="idea-pic black">Proof<i>.</i></div><h3>Black frames</h3><p>The bar on top, and the end.</p></div>
-            <div><div className="idea-pic yellow">£65</div><h3>Yellow answers</h3><p>Your choice, your price, your next step.</p></div>
+            <div><div className="idea-pic black">Proof<i>.</i></div><h3>Black is in progress</h3><p>The bar on top, the draft policy, the wait.</p></div>
+            <div><div className="idea-pic yellow">£65</div><h3>Yellow has a price</h3><p>The policy turns yellow once it does.</p></div>
             <div><div className="idea-pic white">Aa</div><h3>White works</h3><p>Fields and facts, with nothing in the way.</p></div>
           </div>
+        </Part>
+
+        <Part name="Seal" text="Every policy gets its own seal, like the fine lines on a certificate. It is worked out from the answers, so the same business always gets the same one. The team sets the outline, the name sets the waves, each cover adds a ring.">
+          <div className="seals"><Seal answers={a} /><p><strong>{a.employees || 0} employees</strong>Change the number, watch the outline.</p></div>
+          <div className="card"><Employees a={a} set={p => setA(x => ({ ...x, ...p }))} {...form} /></div>
+          <ul className="seal-row">{([['Bean There', 'cafe', '6'], ['Petal Street', 'florist', '3'], ['Dog & Comb', 'groomer', '5']] as const).map(([businessName, trade, employees]) => <li key={businessName}><Seal ink="black" answers={{ ...SAMPLE, businessName, trade, employees }} />{businessName}</li>)}</ul>
         </Part>
 
         <Part name="Colour" text="One bright colour and black. Yellow is never used for text on white, because it cannot be read there.">
@@ -107,7 +113,6 @@ export default function System() {
           <div className="card">
             <NumberField id="s-amount" label="Equipment cover amount" prefix="£" commas step={1000} min={1000} first={15000} digits={7} slider={{ min: 1000, max: 50000, step: 1000 }} ends={['£1,000', '£50,000']}
               less="£1,000 less" more="£1,000 more" quick={[5000, 10000, 15000, 25000]} value={amount} onChange={setAmount} hint="Roughly what it would cost to replace all of it." />
-            <Employees a={a} set={p => setA(x => ({ ...x, ...p }))} {...form} />
           </div>
         </Part>
 
@@ -115,7 +120,7 @@ export default function System() {
           <div className="card"><YearField id="s-since" label="Trading since" value={since} onChange={setSince} onBlur={() => {}} /><DateField id="s-start" label="Start date" value={start} onChange={setStart} onBlur={() => {}} /></div>
         </Part>
 
-        <Part name="Choices" text="A chosen answer turns yellow. No outlines, the fill does the work. For two short answers there is a switch.">
+        <Part name="Choices" text="A chosen answer turns yellow. Covers stay white and light up their sign, so they do not shout over the price. For two short answers there is a switch.">
           <div className="tiles covers">
             {([['liability', ShieldCheck, 'Public liability', 'Up to £1 million', 'For when someone is hurt, or their things are damaged, because of your business.'], ['equipment', Wrench, 'Business equipment', '£15,000 of cover', 'For the things you use to do your work, like tools, machines or an oven.']] as const).map(([k, I, t, sum, text]) => (
               <label key={k}><input type="checkbox" checked={a[k]} onChange={e => setA(x => ({ ...x, [k]: e.target.checked }))} /><I className="tile-icon" aria-hidden="true" /><span className="cover-text"><strong>{t}</strong><b>{sum}</b><small>{text}</small></span><span className="ok"><Icon name="check" /></span></label>
@@ -123,7 +128,7 @@ export default function System() {
           </div>
           <Excluded />
           <div className="card"><Choices id="s-claims" legend="Past insurance claims" look="switch" value={claims} onChange={setClaims} options={[{ value: 'none', label: 'None' }, { value: 'some', label: 'One or more' }]} /></div>
-          <div className="field card accept"><label className="agree"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>I accept this quote: £82 a month for 4 employees, with the cover shown above.</span></label></div>
+          <div className="field card accept"><label className="agree"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><span>My answers are right, and I accept this quote: £82 a month for 4 employees, with the cover shown above.</span></label></div>
         </Part>
 
         <Part name="Messages" text="Say what happened, what is safe, and what to do next. Never blame the customer.">
@@ -132,7 +137,7 @@ export default function System() {
           <div className="row"><span className="tag active"><Icon name="check" />Active</span><span className="delta">+£17</span></div>
         </Part>
 
-        <Part name="Steps" text="Yellow is the way you have come. They stay in view while the page moves. In the quote only finished steps can be pressed."><div className="on-black"><Steps /></div><Sample name="While the price is worked out"><div key={run}><Waiting ms={2600} /></div><button className="secondary" onClick={() => setRun(r => r + 1)}>Play again</button></Sample></Part>
+        <Part name="Steps" text="Yellow is the way you have come. They stay in view while the page moves. In the quote only finished steps can be pressed."><div className="on-black"><Steps /></div><Sample name="While the price is worked out"><div key={run}><div className="seals"><Seal answers={a} draw={2700} /><p><strong>Working out your price</strong>The lines arrive one by one.</p></div></div><button className="secondary" onClick={() => setRun(r => r + 1)}>Play again</button></Sample></Part>
 
         <Part name="Price" text="The largest yellow surface in the quote. The price is on top, and what it depends on is right below. A change always shows the old price, the difference and the one reason for it.">
           <section className="card hero" key={a.employees === '4' ? 4 : 2}>
@@ -142,7 +147,7 @@ export default function System() {
           </section>
         </Part>
 
-        <Part name="Space" text="The form is one column, 600 wide. Most distances come from this short list.">
+        <Part name="Space" text="The form is one column, 640 wide, with the policy next to it. On a phone the policy becomes a small seal in the bar. Most distances come from this short list.">
           <ul className="spaces">{[[8, 'Label to field'], [14, 'Between cards'], [22, 'Inside a card, between fields'], [24, 'Heading to form'], [56, 'Height of a field']].map(([n, t]) => <li key={t}><i style={{ width: `${+n * 4}px` }} /><b>{n}</b><span>{t}</span></li>)}</ul>
           <ul className="corners">{[[18, 'Field'], [28, 'Card'], [30, 'Button']].map(([r, t]) => <li key={t}><i style={{ borderTopLeftRadius: `${+r * 1.5}px` }} /><strong>{t}</strong><span>Corner {r}</span></li>)}</ul>
         </Part>

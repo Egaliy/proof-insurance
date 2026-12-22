@@ -1,0 +1,59 @@
+/* The policy at the side, the seal on it, and the screens that use the full width.
+   Black is a policy being made. It turns yellow once it has a price. */
+.seal { display: block; aspect-ratio: 1; }
+.column, .wide { max-width: 1248px; }
+.progress .seal-mini { position: absolute; }
+
+.slab { position: relative; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 48px; margin-top: -46px; background: var(--text); color: #fff; box-shadow: 0 0 0 100vmax var(--text); clip-path: inset(0 -100vmax); }
+.slab .heading { margin: 0; } .slab h1 { font-size: clamp(42px, 6.6vw, 92px); line-height: .96; letter-spacing: -.06em; } .slab .lead { margin-top: 22px; max-width: 46ch; font-size: 18px; color: #c9c6bd; } .slab .seal { width: min(500px, 58vh, 42vw); }
+.rating { padding: 24px 0 64px; } .rating .progress-lines { margin-top: 40px; } .progress-lines li { padding: 9px 0; font-size: 18px; font-weight: 600; } .rating .progress-lines li { color: #8f8c84; } .rating .progress-lines :is(.now, .past) { color: #fff; } .rating .mark { border-color: #45433e; } .rating .now .mark { border-top-color: var(--yellow); } .rating .past .mark { background: var(--yellow); color: var(--text); }
+.bought { flex: none; margin-top: 0; padding: 32px 0 150px; } .done-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; } .done-actions .secondary { min-height: 60px; padding: 0 26px; border-radius: 30px; background: #ffffff1c; color: #fff; } .done-actions .secondary:hover { background: #fff; color: var(--text); }
+.receipt { position: relative; display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-top: -96px; } .receipt .card { margin: 0; padding: 32px; } .paid { background: var(--yellow); } .paid .amount { margin: 6px 0 18px; font-size: 88px; font-weight: 800; letter-spacing: -.07em; } .paid .amount small, .paid .rows dt { color: #403800; } .paid .amount small { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.end-note { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 20px 0 56px; } .end-note .quiet { flex: none; }
+[data-screen=rating] .screen, [data-screen=done] .screen { animation: none; }
+
+/* Checking again, in the pale yellow of a note */
+.look-again { display: flex; gap: 12px; margin-top: 16px; padding: 14px 18px; border-radius: 18px; background: var(--pick); font-size: 15px; font-weight: 550; text-wrap: pretty; } .look-again .icon { margin-top: 2px; }
+.edit-count .field { max-width: none; }
+.in-short { margin-top: -4px; color: var(--soft); text-wrap: pretty; } .in-short::first-letter { text-transform: uppercase; }
+
+/* Cover: what you chose is lit. Yellow stays for the button and the price. */
+.covers label { background: #ffffff80; } .covers label:hover { background: var(--card); } .tiles.covers label:has(:checked) { background: var(--card); } .covers .tile-icon { background: #e9e6dd; } .covers :checked ~ .tile-icon { background: var(--yellow); color: var(--text); } .covers :checked ~ .cover-text small { color: var(--soft); } .cover-text b { font-weight: 700; }
+.excluded { align-items: flex-start; margin-block: 2px 14px; padding: 20px 24px; border-radius: 28px; background: #e9e6dd; color: #4b4943; } .excluded svg { margin-top: 0; color: var(--text); } .card .excluded { padding: 18px 20px; border: 0; border-radius: 20px; background: var(--field); }
+
+@media (min-width: 1080px) {
+  .column { display: grid; grid-template: auto 1fr / minmax(0, 640px) minmax(340px, 420px); justify-content: space-between; } .progress, .column[data-wide] main { grid-column: 1 / -1; }
+  .progress { margin-bottom: 44px; } .progress .seal-mini, .due { display: none; } .column:not([data-wide]) .price-now { display: none; } .actions .primary { margin-left: auto; }
+  h1 { font-size: 46px; line-height: 1.02; letter-spacing: -.055em; } .lead { margin-top: 12px; } .heading { margin-bottom: 30px; } .heading-row .autofill { margin-top: 5px; }
+
+  .policy { position: relative; z-index: 5; margin-top: -44px; }
+  .policy-in { position: sticky; top: 56px; display: flex; flex-direction: column; min-height: min(660px, 100svh - 190px); padding: 26px 30px 26px; border-radius: 0 0 36px 36px; background: var(--text); color: #fff; transition: background .6s, color .6s; }
+  .policy-top { display: flex; justify-content: space-between; font-size: 14.5px; font-weight: 600; color: #a5a299; transition: color .6s; } .policy-top span:last-child { color: var(--yellow); transition: color .6s; }
+  .policy .seal { width: clamp(112px, 100svh - 590px, 268px); margin: 16px auto 18px; }
+  .policy-name { font-size: 32px; font-weight: 800; line-height: 1.05; letter-spacing: -.05em; overflow-wrap: anywhere; text-wrap: balance; } .policy-what { margin-top: 6px; font-size: 15px; color: #b9b6ad; text-wrap: pretty; transition: color .6s; }
+  .policy dl { margin: 18px 0 20px; } .policy dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 6px 0; font-size: 15px; } .policy dt { flex: none; color: #b9b6ad; transition: color .6s; } .policy dd { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; animation: in .5s var(--ease); } .policy .blank dt { color: #6f6c65; } .policy .blank::after { content: ''; align-self: center; width: 76px; height: 3px; border-radius: 3px; background: #34322e; }
+  .policy-price { display: flex; align-items: baseline; gap: 10px; margin-top: auto; font-size: 17px; font-weight: 650; color: #a5a299; } .policy-price b { font-size: 76px; font-weight: 800; line-height: .82; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+  .policy[data-priced] .policy-in { background: var(--yellow); color: var(--text); } .policy[data-priced] :is(.policy-top, .policy-top span:last-child, .policy-what, dt, .policy-price) { color: #403800; } .policy[data-priced] .policy-price b { color: var(--text); }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding: 34px 48px 0; border-radius: 36px; } .hero > * { grid-column: 1; } .hero > .amount { font-size: 188px; line-height: .8; padding-top: 8px; } .hero .amount small { font-size: 26px; } .hero .reason { max-width: 52ch; font-size: 17.5px; } .hero > .amount + .reason { margin-top: 26px; } .hero .was { margin-top: 24px; font-size: 18px; }
+  .hero > .seal { grid-column: 2; grid-row: 1 / 4; align-self: center; width: 318px; margin: 0 0 0 24px; } .hero .basis { grid-column: 1 / -1; margin: 30px -48px 0; padding: 18px 40px 20px 48px; }
+  .hero:not(:has(.was)) { grid-template-rows: 1fr auto; } .hero:not(:has(.was)) > .amount { align-self: end; }
+  [data-screen=quote] .heading { margin-bottom: 22px; } [data-screen=quote] .progress { margin-bottom: 34px; } .beside { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; align-items: start; margin-top: 2px; } .beside .card { padding: 32px; }
+}
+@media (max-width: 1079px) {
+  .column { max-width: 688px; } .policy { display: none; } .progress .seal-mini { right: 0; top: 9px; width: 42px; } .progress:has(.seal-mini) ol { margin-right: 56px; } .progress:has(.seal-mini) > .price-top { right: 56px; }
+  .slab { grid-template-columns: 1fr; gap: 28px; } .slab .seal { width: min(330px, 74vw); margin: 0 auto; order: -1; } .rating { align-content: center; padding: 8px 0 48px; } .bought { padding: 4px 0 128px; } .slab .lead { margin-top: 14px; font-size: 16.5px; }
+  .hero { position: relative; } .hero > .seal { position: absolute; z-index: 0; top: -34px; right: -58px; width: 232px; } .hero > :not(.seal) { position: relative; z-index: 1; }
+}
+@media (max-width: 860px) { .column, .wide { max-width: 688px; } .receipt { grid-template-columns: 1fr; gap: 12px; } .receipt .card { padding: 24px 20px; } .end-note { display: block; } .end-note .quiet { margin: 8px 0 0 -14px; } }
+@media (max-width: 560px) { .slab:not(.bought) { margin-top: -30px; } .rating .progress-lines { margin-top: 24px; } .done-actions > * { flex: 1; } .paid .amount { font-size: 76px; } .hero > .seal { top: -56px; right: -78px; width: 184px; } .was-now { display: none; } .slab .seal { width: min(60vw, 30svh); } .excluded { padding: 18px; border-radius: 24px; } }
+
+.site-foot[data-calm] { padding: 26px 0; } [data-calm] .legal { margin: 0; padding: 0; border: 0; }
+@media print { .policy, .slab, .end-note { display: none; } .receipt { margin: 0; } }
+.price-now:empty { display: none; } .actions .price-now:empty + .primary { margin-left: auto; }
+.value > span + input { text-align: left !important; }
+@media (min-width: 1080px) and (max-height: 820px) {
+  .policy-in { padding-block: 20px 22px; } .policy dl { margin: 12px 0 14px; } .policy dl > div { padding: 4px 0; } .policy-price b { font-size: 60px; } .policy-name { font-size: 28px; }
+  .hero { padding-top: 26px; } .hero > .amount { font-size: 132px; } .hero > .seal { width: 224px; } .hero .was { margin-top: 16px; } .hero .reason { margin-top: 8px; } .hero .basis { margin-top: 20px; padding-block: 12px 14px; } [data-screen=quote] h1 { font-size: 38px; } [data-screen=quote] .progress { margin-bottom: 22px; } [data-screen=quote] .heading { margin-bottom: 14px; } [data-screen=quote] .lead { margin-top: 4px; }
+}
+.whole { flex: 1; display: flex; flex-direction: column; }

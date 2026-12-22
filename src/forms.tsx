@@ -4,7 +4,7 @@ import {
   Landmark, Laptop, MoonStar, Music, Package, PartyPopper, PawPrint, PenTool, Pencil, Sailboat, Scissors, Search, ShieldCheck, ShieldHalf, ShoppingBag, Sparkles, SprayCan, Sprout, TrainFront, TreeDeciduous, TreePine,
   Building2, CalendarCheck, CalendarDays, DoorOpen, FileClock, KeyRound, MapPin, ShieldOff, Store, Truck, Waves, Wheat, Wrench, X, type LucideIcon,
 } from 'lucide-react'
-import { TODAY, wholeNumber, type Answers, type Field, type FormStep, type Problems } from './answers'
+import { TERMS, TODAY, wholeNumber, type Answers, type Field, type FormStep, type Problems } from './answers'
 import { areaOf, emailTypo, emails, formatPostcode, nameCase, postcodeRest, same, towns } from './suggest'
 import { example, findAddresses, findCodes, findTown, findTowns, useLive, type Found } from './lookup'
 import { leasedLabel, placesFor } from './work'
@@ -212,7 +212,7 @@ function Cover({ a, set, problems, touch }: FormProps) {
         {option(a.liability, liability => set({ liability }), ShieldCheck, 'Public liability', 'Up to £1 million',
           'For when someone is hurt, or their things are damaged, because of your business.')}
         {option(a.equipment, equipment => set({ equipment }), Wrench, 'Business equipment', wholeNumber(a.equipmentAmount) ? `£${a.equipmentAmount} of cover` : 'You choose the amount',
-          'For the things you use to do your work, like tools, machines or an oven.')}
+          `For the things you use to do your work, like tools, machines or an oven. You pay the first ${TERMS.excess} of each claim.`)}
       </div>
       <Note id="coverChoice-note" problem={problems.coverChoice} onFix={set} />
     </fieldset>

@@ -25,3 +25,5 @@ aside nav { display: grid; justify-items: start; gap: 2px; } aside nav a { paddi
 @media (max-width: 720px) { .part { overflow-x: clip; } .row > .switch { grid-auto-columns: 1fr; } .switch label { padding-inline: 6px; } }
 .system .logo { font-size: 28px; text-decoration: none; }
 .system .progress li > * { padding-top: 16px; }
+.seals { display: flex; align-items: center; gap: 32px; padding: 32px; border-radius: 28px; background: var(--text); color: #b9b6ad; } .seals .seal { width: 260px; flex: none; } .seals strong { display: block; margin-bottom: 4px; font-size: 26px; font-weight: 800; letter-spacing: -.04em; color: #fff; } .seal-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; } .seal-row li { padding: 22px; border-radius: 28px; background: var(--yellow); font-weight: 700; text-align: center; } .seal-row .seal { width: 100%; margin-bottom: 12px; }
+@media (max-width: 720px) { .seals { flex-direction: column; align-items: flex-start; } .seals .seal { width: 100%; } .seal-row { gap: 8px; } .seal-row li { padding: 12px; font-size: 14px; } .system .progress li > * { font-size: 0; } }

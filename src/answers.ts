@@ -74,6 +74,12 @@ export function withTypical(a: Answers): Answers {
     tradingSince: a.tradingSince || SAMPLE.tradingSince, startDate: a.startDate || TODAY }
 }
 
+/** Answers that still are what we put in. An insurer has to ask about these again: the visitor signs for them. */
+export function stillTypical(a: Answers): string[] {
+  const names: [keyof Answers, string][] = [['turnover', 'yearly turnover'], ['employees', 'employees'], ['tradingSince', 'trading since']]
+  return names.filter(([f]) => a[f] === SAMPLE[f]).map(([, n]) => n)
+}
+
 /** `error`: the answer is missing or wrong. `limit`: the answer is fine, but there is no price for it. */
 export interface Problem { kind: 'error' | 'limit'; text: string; fix?: Fix[] }
 /** One press that puts in an answer that works. */
@@ -180,7 +186,7 @@ export const listWords = (w: string[]) => w.length < 2 ? w.join('') : `${w.slice
 export const people = (n: number | string) => `${n} ${String(n) === '1' ? 'employee' : 'employees'}`
 
 export const activityText = (a: Answers) => a.trade === BAKERY.id ? 'Retail bakery selling bread, cakes and pastries' : tradeLabel(a.trade)
-export const addressText = (a: Answers) => [a.street, a.town, a.postcode].filter(Boolean).join(', ')
+export const addressText = (a: Answers) => [a.street, a.town, a.postcode.replace(' ', '\u00a0')].filter(Boolean).join(', ')
 export function dateText(iso: string) {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return iso
@@ -202,7 +208,7 @@ export function coverDates(a: Answers) {
 }
 
 export const SECTION_TITLES: Record<FormStep, string> = {
-  details: 'Your business', cover: 'Your cover', questions: 'More details',
+  details: 'Your business', cover: 'Your cover', questions: 'How you work',
 }
 
 export function summary(step: FormStep, a: Answers): [label: string, value: string][] {
@@ -221,4 +227,4 @@ export function summary(step: FormStep, a: Answers): [label: string, value: stri
   }
 }
 
-export const TERMS = { liabilityLimit: '£1,000,000', excess: '£250', reference: 'DEMO-WB-001', payments: 12 }
+export const TERMS = { liabilityLimit: '£1 million', excess: '£250', reference: 'DEMO-WB-001', payments: 12 }

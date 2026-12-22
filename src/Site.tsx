@@ -43,7 +43,7 @@ const COVER: [id: string, name: string, icon: LucideIcon, note: string][] = [
 type Open = (id: string) => void
 type MenuName = 'cover' | 'trades' | 'all'
 
-export function SiteHeader({ open }: { open: Open }) {
+export function SiteHeader({ open, calm }: { open: Open; calm?: boolean }) {
   const [menu, setMenu] = useState<MenuName | null>(null)
   const root = useRef<HTMLElement>(null), trigger = useRef<HTMLButtonElement | null>(null)
   useEffect(() => {
@@ -63,14 +63,14 @@ export function SiteHeader({ open }: { open: Open }) {
     <header className="site-head" ref={root}>
       <div className="wide">
         <button className="logo" onClick={() => go('about')}><span>Proof</span> <small>Insurance</small></button>
-        <nav aria-label="Site">
+        {!calm && <nav aria-label="Site">
           <button {...toggle('cover')}>Cover<ChevronDown aria-hidden="true" /></button>
           <button {...toggle('trades')}>Businesses<ChevronDown aria-hidden="true" /></button>
           <button onClick={() => go('claims')}>Claims</button>
           <button onClick={() => go('about')}>About</button>
-        </nav>
+        </nav>}
         <button className="call" onClick={() => go('contact')}><Phone aria-hidden="true" />020 7946 0120</button>
-        <button className="burger" {...toggle('all')}>{menu === 'all' ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}Menu</button>
+        {!calm && <button className="burger" {...toggle('all')}>{menu === 'all' ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}Menu</button>}
       </div>
       {menu && <div className="site-menu" id="site-menu" key={menu}><div className="wide">
         {menu !== 'trades' && <section><h2>Cover</h2><ul>{COVER.map(([id, name, I, note]) => <li key={id}><button onClick={() => go(id)}><I aria-hidden="true" /><span>{name}<small>{note}</small></span></button></li>)}</ul></section>}
@@ -81,7 +81,7 @@ export function SiteHeader({ open }: { open: Open }) {
   )
 }
 
-export function SiteFooter({ open, children }: { open: Open; children?: ReactNode }) {
+export function SiteFooter({ open, calm, children }: { open: Open; calm?: boolean; children?: ReactNode }) {
   const columns: [title: string, links: string[][]][] = [
     ['Cover', COVER.map(([id, name]) => [id, name])],
     ['Businesses', TRADES.slice(0, 5).map(([id, name]) => [id, name])],
@@ -89,11 +89,11 @@ export function SiteFooter({ open, children }: { open: Open; children?: ReactNod
     ['Proof', [['about', 'About us'], ['privacy', 'Privacy']]],
   ]
   return (
-    <footer className="site-foot"><div className="wide">
-      <div className="foot-top">
+    <footer className="site-foot" data-calm={calm || undefined}><div className="wide">
+      {!calm && <div className="foot-top">
         <div className="foot-brand"><p className="logo"><span>Proof</span> <small>Insurance</small></p><p>Insurance for small businesses, in plain words.</p></div>
         {columns.map(([title, links]) => <nav key={title} aria-label={`${title} links`}><h2>{title}</h2><ul>{links.map(([id, name]) => <li key={id}><button onClick={() => open(id)}>{name}</button></li>)}</ul></nav>)}
-      </div>
+      </div>}
       <p className="legal">Design assignment. Proof is not a real insurer, and nothing here is real cover.{children}</p>
     </div></footer>
   )

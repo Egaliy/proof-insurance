@@ -6,28 +6,28 @@ import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
 import { SiteFooter, SiteHeader, SitePage } from './Site'
-import './look'
+import { Policy } from './Policy'
+import { Seal } from './look'
 
+/** The whole way, from the first question to the payment. */
 const STAGES: { name: string; screens: Screen[] }[] = [
   { name: 'Your business', screens: ['details'] },
   { name: 'Your cover', screens: ['cover'] },
-  { name: 'More details', screens: ['questions'] },
-  { name: 'Check', screens: ['check', 'rating', 'noprice'] },
+  { name: 'How you work', screens: ['questions'] },
+  { name: 'Check', screens: ['check', 'noprice'] },
+  { name: 'Your price', screens: ['quote', 'rating', 'edit'] },
+  { name: 'Accept and pay', screens: ['accept', 'checkout'] },
 ]
-const BUYING: { name: string; screens: Screen[] }[] = [
-  { name: 'Your quote', screens: ['quote', 'edit', 'rating'] },
-  { name: 'Accept', screens: ['accept'] },
-  { name: 'Pay', screens: ['checkout'] },
-]
+/** These use the full width. All others have the policy at their side. */
+const WIDE: Screen[] = ['rating', 'quote', 'done']
 
-/** The price from the first question on. Before the quote there is no number, so it says when there will be one. */
+/** The price, once there is one. */
 function priceNow(state: State) {
   const quote = currentQuote(state), before = previousQuote(state)
   if (state.request || state.policy || state.screen === 'rating') return null
   if (!quote) {
     if (state.screen === 'noprice') return <>No price <b>yet</b></>
-    const left = FORM_STEPS.length - [...FORM_STEPS as Screen[], 'check'].indexOf(state.screen)
-    return left ? <>Price in <b>{left + 1} steps</b></> : <>Your price is <b>next</b></>
+    return null
   }
   if (isStale(state)) return <>Price <b>needs an update</b></>
   const typed = Number(state.draft?.employees)
@@ -44,8 +44,7 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
     return () => removeEventListener('scroll', look)
   }, [state.screen])
   if (state.screen === 'done') return null
-  const buying = !!state.quoteId
-  const stages = buying ? BUYING : STAGES
+  const buying = !!state.quoteId, stages = STAGES
   const at = stages.findIndex(s => s.screens.includes(state.screen))
   // What would be open if the finished page was sent now.
   const here = !buying && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers) ? state.screen as FormStep : null
@@ -54,8 +53,9 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
   return (
     <nav ref={nav} className="progress" aria-label="Steps">
       <Blur />
-      <p>{buying ? 'Buying' : 'Quote'} step {at + 1} of {stages.length}<span className="sr">: {stages[at].name}</span></p>
+      <p>Step {at + 1} of {stages.length}<span className="sr">: {stages[at].name}</span></p>
       <p className="price-top">{priceNow(state)}</p>
+      {!WIDE.includes(state.screen) && <Seal className="seal-mini" answers={state.draft ?? state.answers} />}
       <ol>{stages.map((s, i) => {
         // Every step the visitor may enter is a link, back or forward. The next one opens together with the main button.
         const target = s.screens[0]
@@ -79,15 +79,17 @@ export default function App() {
   // The welcome back message belongs to the screen the visitor returned to.
   const landed = useRef(screen)
   useEffect(() => { if (screen !== landed.current) dismissResumed() })
+  // Nothing pulls away from the two screens where a decision and money are at stake.
+  const calm = screen === 'accept' || screen === 'checkout', wide = WIDE.includes(screen)
   const isForm = (FORM_STEPS as Screen[]).includes(screen)
 
   return (
     <PriceNow value={priceNow(state)}><div className="app">
       <div className="demo-strip"><div className="wide"><p>Design assignment, not real insurance</p><DemoTools {...p} /></div></div>
-      <SiteHeader open={setPage} />
-      <div className="column">
+      <SiteHeader open={setPage} calm={calm} />
+      <div className="column" data-wide={wide || undefined} data-screen={screen}>
+        <Progress {...p} />
         <main>
-          <Progress {...p} />
           {resumed && screen !== 'done' && screen !== 'rating' && (
             <div className="banner" role="status">
               <div><strong>Welcome back</strong><p>We kept your answers and brought you to where you left off.</p></div>
@@ -106,8 +108,9 @@ export default function App() {
             {screen === 'done' && <DoneScreen {...p} />}
           </div>
         </main>
+        {!wide && <Policy state={state} />}
       </div>
-      <SiteFooter open={setPage}>{screen === 'details' && <> Address search uses postcodes.io and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>, and gets only the address you type.</>}</SiteFooter>
+      <SiteFooter open={setPage} calm={calm}>{screen === 'details' && <> Address search uses postcodes.io and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>, and gets only the address you type.</>}</SiteFooter>
       <SitePage id={page} close={() => setPage(null)} />
     </div></PriceNow>
   )
