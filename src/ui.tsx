@@ -314,7 +314,7 @@ export function Choices<T extends string>({ id, legend, look = 'tiles', options,
 export function Price({ value, busy }: { value: number; busy?: boolean }) {
   const box = useRef<HTMLSpanElement>(null), was = useRef(0), wheels = useRef<Wheels>(null)
   useLayoutEffect(() => {
-    const w = wheels.current ??= new Wheels(box.current!, '£', true, 4.2)
+    const w = wheels.current ??= new Wheels(box.current!, '£', true, 4.2, true)
     if (calm()) return
     // While it is worked out the wheels keep turning, always between two digits.
     if (busy) { let n = was.current; const t = setInterval(() => { const to = 11 + (n * 7 + 31) % 88; w.turn(n, to); n = was.current = to }, 260); return () => clearInterval(t) }

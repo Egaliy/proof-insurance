@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type ReactNode } from 'react'
 import { Check, Copy, CreditCard, Printer, RotateCcw, X } from 'lucide-react'
-import { FORM_STEPS, ROWS, SAMPLE, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, isComplete, isGiven, people, pounds, premisesText, problemsIn, stillTypical, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
+import { FORM_STEPS, ROWS, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, exampleFor, isComplete, isGiven, people, pounds, premisesText, problemsIn, stillTypical, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
 import { currentQuote, isAccepted, isStale, keyOf, previousQuote, type Action, type Card, type State } from './machine'
 import { Excluded, StepForm } from './forms'
 import { Actions, Autofill, Primary, Heading, Icon, Note, Price, Tick, calm, focusFirstProblem, follow, showFilled, Morph } from './ui'
@@ -69,11 +69,11 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
     return () => clearTimeout(t)
   }, [done, shown, a])
   const stuck = (id: string) => { const bad = id in found; if (bad) touch(id as Field); return bad }
-  // For this demo: puts in the Willow Bakery answers for this step.
-  const fields = STEP_FIELDS[step], filled = fields.every(f => a[f] === SAMPLE[f])
+  // For this demo: puts in example answers for this step.
+  const fields = STEP_FIELDS[step], example = exampleFor(a.trade), filled = fields.every(f => a[f] === example[f])
   const fill = () => {
     showFilled(); setShown(every)
-    dispatch({ type: 'answer', patch: Object.fromEntries(fields.map(f => [f, SAMPLE[f]])) as Partial<Answers> })
+    dispatch({ type: 'answer', patch: Object.fromEntries(fields.map(f => [f, example[f]])) as Partial<Answers> })
   }
   return (
     <form className="asks" aria-labelledby="step-title" onSubmit={submit} onKeyDown={e => enterGoesOn(e, stuck)} noValidate>
@@ -161,7 +161,7 @@ function CoverTerms({ a }: { a: Answers }) {
   return <ul className="terms">
     {a.liability && <li><h3>Public liability</h3><b>Up to {TERMS.liabilityLimit}</b><p>For when someone is hurt, or their things are damaged, because of your business.</p></li>}
     {a.equipment && <>
-      <li><h3>Business equipment</h3><b>£{a.equipmentAmount} of cover</b><p>For the things you use to do your work, like tools, machines or an oven.</p></li>
+      <li><h3>Business equipment</h3><b>£{a.equipmentAmount} of cover</b><p>For the things you use to do your work, like tools, machines or a laptop.</p></li>
       <li><h3>What you pay on an equipment claim</h3><b>The first {TERMS.excess}</b><p>This is called the excess. If a £1,000 mixer is covered by a claim, you pay £250 and we pay £750.</p></li>
     </>}
   </ul>

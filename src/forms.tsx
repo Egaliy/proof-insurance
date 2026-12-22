@@ -38,7 +38,7 @@ const WORK = {
   leased: { label: 'One leased shop', icon: Store }, owned: { label: 'A place I own', icon: KeyRound }, several: { label: 'Several places', icon: Building2 },
   home: { label: 'Home', icon: House }, clients: { label: 'At customers', icon: MapPin }, market: { label: 'Market or van', icon: Truck },
 }
-const EXAMPLES = ['Retail bakery', 'Dog groomer', 'Escape room', 'Honey producer', 'Lighthouse keeper', 'Tattoo studio']
+const EXAMPLES = ['Dog groomer', 'Escape room', 'Florist', 'Honey producer', 'Lighthouse keeper', 'Tattoo studio']
 
 /** Types examples into an empty search, one after another. */
 function useExample(on: boolean) {
@@ -246,7 +246,7 @@ function Cover({ a, set, problems, touch, only }: FormProps) {
         {option(a.liability, liability => set({ liability }), ShieldCheck, 'Public liability', 'Up to £1 million',
           'For when someone is hurt, or their things are damaged, because of your business.')}
         {option(a.equipment, equipment => set({ equipment }), Wrench, 'Business equipment', wholeNumber(a.equipmentAmount) ? `£${a.equipmentAmount} of cover` : 'You choose the amount',
-          `For the things you use to do your work, like tools, machines or an oven. You pay the first ${TERMS.excess} of each claim.`)}
+          `For the things you use to do your work, like tools, machines or a laptop. You pay the first ${TERMS.excess} of each claim.`)}
       </div>
       <Note id="coverChoice-note" problem={problems.coverChoice} onFix={set} />
     </fieldset>
@@ -265,14 +265,14 @@ export function Excluded() {
   return (
     <div className="excluded">
       <ShieldOff aria-hidden="true" />
-      <p><strong>Stock spoilage is not covered.</strong> If food or other goods you sell go bad, for example when a fridge breaks, this insurance does not pay for them.</p>
+      <p><strong>Stock spoilage is not covered.</strong> If goods you sell go bad, this insurance does not pay for them.</p>
     </div>
   )
 }
 
 export function Employees({ a, set, problems, touch, hint }: FormProps & { hint?: string }) {
   const n = wholeNumber(a.employees)
-  return <NumberField id="employees" label="Employees" hint={hint ?? (n === 0 ? 'Just you? That counts too.' : n && n >= 100 ? 'That is a lot of birthday cakes.' : 'Affects your price. Count full and part time.')} step={1} first={1} max={9999} digits={4} loose
+  return <NumberField id="employees" label="Employees" hint={hint ?? (n === 0 ? 'Just you? That counts too.' : n && n >= 100 ? 'That is a lot of names to remember.' : 'Affects your price. Count full and part time.')} step={1} first={1} max={9999} digits={4} loose
     slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', n && n > 20 ? `${n.toLocaleString('en-GB')}, off the scale` : '20']}
     less="One fewer employee" more="One more employee" value={a.employees} onChange={employees => set({ employees })}
     problem={problems.employees} onFix={set} onBlur={() => a.employees && touch('employees')} />

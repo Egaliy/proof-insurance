@@ -35,7 +35,7 @@ function Part({ id, title, text, children, className = '' }: { id: string; title
 const Tries = ({ label, children }: { label: string; children: ReactNode }) => <div className="t-tries" role="group" aria-label={label}>{children}</div>
 const Try = ({ on, go, children }: { on?: boolean; go: () => void; children: ReactNode }) => <button type="button" aria-pressed={on} onClick={go}>{children}</button>
 
-/** Move over it, or use the slider, and the line follows. */
+/** Move across it and the line follows. */
 function Draw() {
   const [part, setPart] = useState(calm() ? 1 : 0), box = useRef<HTMLDivElement>(null), own = useRef(false)
   useEffect(() => {
@@ -53,7 +53,6 @@ function Draw() {
   const move = (e: PointerEvent) => { own.current = true; const r = box.current!.getBoundingClientRect(); setPart(Math.max(0, Math.min(1, (e.clientX - r.left - r.width * .08) / (r.width * .84)))) }
   return <div className="t-draw" ref={box} onPointerMove={move}>
     <Eight part={part} />
-    <input type="range" aria-label="How much of the eight is drawn" min={0} max={100} value={Math.round(part * 100)} onChange={e => { own.current = true; setPart(+e.target.value / 100) }} />
   </div>
 }
 

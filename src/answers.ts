@@ -54,6 +54,10 @@ export const SAMPLE: Answers = {
   startDate: '2026-12-07',
 }
 
+/** What Autofill puts in. The trade someone has picked stays, and the rest fits it. */
+export const exampleFor = (trade: string): Answers => !trade || trade === SAMPLE.trade ? SAMPLE
+  : { ...SAMPLE, trade, businessName: 'Willow & Co', email: 'alex@willow.example', premises: placesFor(trade)[0] }
+
 export const STEP_FIELDS: Record<FormStep, (keyof Answers)[]> = {
   details: ['trade', 'businessName', 'street', 'town', 'postcode', 'contactName', 'email'],
   cover: ['liability', 'equipment', 'equipmentAmount'],

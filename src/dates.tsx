@@ -16,7 +16,7 @@ interface Props { id: string; label: string; value: string; onChange: (v: string
 
 function yearNote(y: number) {
   const years = THIS_YEAR - y
-  return years === 0 ? 'Started this year. Good luck!' : years >= 100 ? `${years} years. Longer than sliced bread.` : `About ${years} ${years === 1 ? 'year' : 'years'} in business`
+  return years === 0 ? 'Started this year. Good luck!' : years >= 100 ? `${years} years. You must be doing something right.` : `About ${years} ${years === 1 ? 'year' : 'years'} in business`
 }
 /** One press is one year, holding runs through them, and the number can always be typed. */
 export function YearField({ id, label, value, onChange, onBlur, problem }: Props) {

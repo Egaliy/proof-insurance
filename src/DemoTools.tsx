@@ -1,6 +1,6 @@
 import { CreditCard, Eye, RotateCcw, ShieldCheck, SlidersHorizontal, Tag, Users, WandSparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type Dispatch } from 'react'
-import { FORM_STEPS, SAMPLE } from './answers'
+import { FORM_STEPS, exampleFor } from './answers'
 import type { Action, RequestKind, State } from './machine'
 
 const FAILS: { kind: RequestKind; Icon: LucideIcon; label: string; when: string }[] = [
@@ -23,7 +23,7 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
   }, [open])
 
   const fillAll = () => {
-    dispatch({ type: 'answer', patch: SAMPLE })
+    dispatch({ type: 'answer', patch: exampleFor(state.answers.trade) })
     // The last step stays open: its button asks for the price.
     FORM_STEPS.slice(0, -1).forEach(step => dispatch({ type: 'submitStep', step }))
     setOpen(false)

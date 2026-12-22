@@ -1,8 +1,8 @@
 // The payment form is the card itself. Focus walks from field to field on its own.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Problem } from './answers'
-import { TEST_CARD, type Card, type Refusal } from './machine'
-import { Autofill, TextField, showFilled } from './ui'
+import { TEST_CARD, TEST_NUMBERS, type Card, type Refusal } from './machine'
+import { Autofill, Fold, TextField, showFilled } from './ui'
 import { Eight, Lines, Wordmark } from './look'
 
 const digitsOf = (v: string) => v.replace(/\D/g, '')
@@ -68,6 +68,8 @@ export function CardForm({ card, set, all, busy, name, refusal, onFill }: { refu
   const found = cardProblems(card), [asked, setAsked] = useState<Set<string>>(new Set()), id = (f: keyof Card) => ({ number: 'cardNumber', expiry: 'cardExpiry', cvc: 'cardCvc', name: 'cardName' })[f]
   // A mistyped number shows with its last digit. Before that there is nothing to check.
   const typed = digitsOf(card.number), wrong = typed.length === 16 && !addsUp(typed), cards = useRef<HTMLDivElement>(null)
+  // The other cards come with Autofill. Someone who types a card by hand has no use for them.
+  const [more, setMore] = useState(typed in TEST_NUMBERS)
   // A refusal shakes the card a little and puts you where the answer is.
   useEffect(() => {
     if (!refusal || refusal === 'system') return
@@ -113,12 +115,12 @@ export function CardForm({ card, set, all, busy, name, refusal, onFill }: { refu
         </div>
       </div>
       <div className="demo-note">
-        <p><strong>No money moves.</strong> Use a test card, never a real one. Pick one to see how it ends.</p>
-        <Autofill disabled={busy} fill={() => pick({})} />
+        <p><strong>No money moves.</strong> {more ? 'Pick another test card to see how it ends.' : 'Autofill puts in a test card. Never use a real one.'}</p>
+        <Autofill disabled={busy} fill={() => { pick({}); setMore(true) }} />
       </div>
-      <div className="try" role="group" aria-label="Test cards">
+      <Fold open={more}><div className="try" role="group" aria-label="Test cards">
         {TRY.map(t => { const c = { ...TEST_CARD, ...t.card }; return <button key={t.name} type="button" disabled={busy} aria-pressed={c.number === card.number && c.cvc === card.cvc} onClick={() => pick(t.card)}><b>{t.name}</b><span>{t.ends}</span></button> })}
-      </div>
+      </div></Fold>
     </div>
   )
 }

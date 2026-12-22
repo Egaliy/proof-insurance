@@ -17,7 +17,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; } @media (prefers-redu
 .t-tries { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; } .t-tries button { min-height: 42px; padding: 8px 17px; border-radius: 21px; background: #e9e6dc; color: var(--text); font-size: 15px; font-weight: 650; letter-spacing: -.01em; text-align: left; font-variant-numeric: tabular-nums; transition: background-color .3s, color .3s, transform .25s var(--ease); } .t-tries button:hover { background: #dedacd; } .t-tries button:active { transform: scale(.96); } .t-tries [aria-pressed=true], .t-tries [aria-pressed=true]:hover { background: var(--text); color: #fff; } .t-yellow .t-tries button:not([aria-pressed=true]) { background: #fff8; } .t-yellow .t-tries button:not([aria-pressed=true]):hover { background: #fffc; }
 .t-note { max-width: 46ch; color: var(--soft); font-size: 15px; text-wrap: pretty; }
 
-.t-draw { display: grid; justify-items: center; gap: 44px; cursor: ew-resize; touch-action: pan-y; } .t-draw .eight { width: min(84%, 940px); color: var(--yellow); } .t-draw .track { color: #262521; opacity: 1; } .t-draw input { width: min(420px, 80%); accent-color: var(--yellow); cursor: pointer; }
+.t-draw { display: grid; justify-items: center; gap: 44px; cursor: ew-resize; touch-action: pan-y; } .t-draw .eight { width: min(84%, 940px); color: var(--yellow); } .t-draw .track { color: #262521; opacity: 1; }
 
 .t-paper { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); gap: 32px clamp(32px, 7vw, 120px); align-items: center; } .tour .policy { display: block; } .tour .policy-in { position: static; min-height: 560px; margin: 0; }
 

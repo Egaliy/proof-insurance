@@ -11,18 +11,25 @@ const make = (tag: string, parent: HTMLElement, text = '') => { const e = docume
  */
 export class Wheels {
   private box?: HTMLElement; private row!: HTMLElement; private wheels: Wheel[] = []; private commas: { el: HTMLElement; wide: number; full: number }[] = []
-  private left = 0; private digit = 0; private comma = 0; private value = 0; private frame = 0; private last = 0
-  constructor(private host: HTMLElement, private prefix = '', private commasOn = false, private pull = 13) {}
+  private left = 0; private sign?: HTMLElement; private signWide = 0; private digit = 0; private comma = 0; private value = 0; private frame = 0; private last = 0
+  constructor(private host: HTMLElement, private prefix = '', private commasOn = false, private pull = 13, /** The host is as wide as the wheels, so words after it move along. */ private fit = false) {}
 
   private open(from: number) {
     this.box = make('span', this.host); this.box.className = 'wheels'; this.box.setAttribute('aria-hidden', 'true')
     this.row = make('span', this.box); this.wheels = []; this.commas = []
-    if (this.prefix) make('span', this.row, this.prefix)
-    const probe = make('span', this.row, '0000000000'); this.digit = probe.getBoundingClientRect().width / 10 / this.scale()
-    probe.textContent = ',,,,,,,,,,'; this.comma = probe.getBoundingClientRect().width / 10 / this.scale(); probe.remove()
+    this.sign = this.prefix ? make('span', this.row, this.prefix) : undefined
+    this.measure()
     this.host.dataset.rolling = ''
     this.value = from; this.left = NaN
     this.aim(from, true)
+  }
+  /** How wide a digit is now. The number may change its size while it turns. */
+  private measure() {
+    const before = this.digit
+    const probe = make('span', this.row, '0000000000'); this.digit = probe.getBoundingClientRect().width / 10 / this.scale()
+    probe.textContent = ',,,,,,,,,,'; this.comma = probe.getBoundingClientRect().width / 10 / this.scale(); probe.remove()
+    this.signWide = this.sign ? this.sign.getBoundingClientRect().width / this.scale() : 0
+    if (before && before !== this.digit) for (const w of [...this.wheels, ...this.commas]) w.wide *= this.digit / before
   }
   private scale() { return this.host.offsetWidth ? this.host.getBoundingClientRect().width / this.host.offsetWidth : 1 }
   private aim(n: number, at_once = false) {
@@ -48,7 +55,7 @@ export class Wheels {
   /** Turns to `n`. `from` is only used when the wheels were at rest. */
   turn(from: number, n: number) {
     const rest = !this.box
-    if (rest) this.open(from)
+    if (rest) this.open(from); else this.measure()
     this.aim(n)
     // The first turn is drawn at once. Without it the number would show for one frame at the left edge.
     if (rest) { this.last = performance.now(); this.tick(this.last) }
@@ -65,12 +72,13 @@ export class Wheels {
       w.el.style.width = `${w.wide}px`; w.el.style.opacity = String(Math.min(1, w.wide / this.digit))
     }
     for (const c of this.commas) { c.wide = near(c.wide, c.full, .1); c.el.style.width = `${c.wide}px`; c.el.style.opacity = String(Math.min(1, c.wide / this.comma)) }
+    if (this.fit) this.host.style.width = `${[...this.wheels, ...this.commas].reduce((sum, w) => sum + w.wide, this.signWide)}px`
     // The number may get wider or narrower. The wheels glide to where the real text now stands.
     const real = (this.host.firstElementChild!.getBoundingClientRect().left - this.host.getBoundingClientRect().left) / this.scale() + (this.prefix ? 0 : 1)
     this.left = Number.isNaN(this.left) ? real : near(this.left, real, .3)
     this.row.style.transform = `translateX(${this.left}px)`
     if (busy) this.frame = requestAnimationFrame(this.tick); else this.stop()
   }
-  stop() { cancelAnimationFrame(this.frame); this.box?.remove(); this.box = undefined; delete this.host.dataset.rolling }
+  stop() { cancelAnimationFrame(this.frame); this.box?.remove(); this.box = undefined; if (this.fit) this.host.style.width = ''; delete this.host.dataset.rolling }
   get turning() { return !!this.box }
 }

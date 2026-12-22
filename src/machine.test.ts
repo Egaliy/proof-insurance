@@ -1,5 +1,6 @@
+import { TRADES } from './trades'
 import { describe, expect, it } from 'vitest'
-import { SAMPLE, coverDates, isoOf, problemsIn, withTypical, priceFor } from './answers'
+import { SAMPLE, STEP_FIELDS, exampleFor, coverDates, isoOf, problemsIn, withTypical, priceFor } from './answers'
 import { maskDate } from './dates'
 import { addsUp } from './pay'
 import { TEST_CARD, allowed, currentQuote, initial, isAccepted, isStale, nextUnfinished, parse, reducer, resume, serialise, type Action, type State } from './machine'
@@ -54,6 +55,14 @@ describe('quoting', () => {
     expect(currentQuote(settle(run(other, get)))).toMatchObject({ monthly: 82 })
     const broken = run(ready, { type: 'answer', patch: { employees: '2.5' } }, get)
     expect(broken).toMatchObject({ screen: 'questions', request: null, quotes: [], answers: { employees: '2.5' } })
+  })
+  it('fills in an example for every trade and keeps the trade', () => {
+    for (const t of TRADES) {
+      const a = exampleFor(t.id)
+      expect(a.trade).toBe(t.id)
+      for (const step of ['details', 'cover', 'questions'] as const) expect([t.id, problemsIn(step, a), STEP_FIELDS[step].every(f => a[f] !== '')]).toEqual([t.id, {}, true])
+      if (t.id !== 'retail') expect(a.businessName + a.email).not.toMatch(/baker/i)
+    }
   })
   it('leaves the choice of cover to the visitor', () => expect(withTypical({ ...SAMPLE, liability: false, equipment: false })).toMatchObject({ liability: false, equipment: false }))
   it('an edit with a broken count leaves the quote alone', () => {

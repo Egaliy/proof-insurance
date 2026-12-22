@@ -6,7 +6,7 @@
 .site-head { position: relative; z-index: 6; } .site-head > .wide { display: flex; align-items: center; gap: 36px; height: 76px; }
 .site-foot :focus-visible { outline-color: var(--yellow); }
 .site-head .logo { display: flex; align-items: center; min-height: 44px; } .wordmark { display: block; height: 34px; width: auto; }
-.site-head nav { display: flex; gap: 4px; } .site-head :is(nav, .call, .burger) { font-size: 15.5px; font-weight: 600; } .site-head :is(nav button, .call, .burger) { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; transition: background .18s; } .site-head :is(nav button, .call, .burger):is(:hover, [aria-expanded=true]) { background: #16161610; }
+.site-head nav { display: flex; gap: 4px; } .site-head :is(nav, .call, .burger) { font-size: 15.5px; font-weight: 600; } .site-head :is(nav button, .call, .burger) { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; transition: background .18s; } .site-head :is(.call, .burger):is(:hover, [aria-expanded=true]) { background: #16161610; }
 .site-head > .wide:first-child svg { width: 17px; height: 17px; } .site-head nav svg { transition: rotate .25s var(--ease); } .site-head nav [aria-expanded=true] svg { rotate: 180deg; } .call { margin-left: auto; margin-right: -14px; font-variant-numeric: tabular-nums; } .burger { display: none !important; }
 
 @keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
