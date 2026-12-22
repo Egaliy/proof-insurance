@@ -1,0 +1,47 @@
+/* Pictures only: step marks, waiting picture, payment tray and the scene. */
+.buns { display: flex; align-items: flex-end; gap: 6px; height: 24px; }
+.buns span { width: 28px; height: 9px; border-radius: 9px 9px 5px 5px; background: var(--step-empty); transition: height .9s var(--ease), border-radius .9s, background .5s; }
+.buns .now { height: 15px; border-radius: 16px 16px 5px 5px; background: var(--highlight); box-shadow: 0 0 0 2.5px var(--text); }
+.buns .risen { height: 22px; border-radius: 18px 18px 5px 5px; background: var(--action); }
+.dough { display: block; width: 260px; margin: 0 0 18px -8px; overflow: visible; }
+.dome { transform-origin: 160px 150px; }
+.rising .dome { animation: prove var(--ms) cubic-bezier(.4, .1, .4, 1) both; }
+.flat .dome { transform: scale(1.02, .62); }
+@keyframes prove { 0% { transform: scale(.86, .4); } 30% { transform: scale(.98, .56); } 45% { transform: scale(.95, .7); } 65% { transform: scale(1.03, .82); } 80% { transform: scale(.99, .96); } 92% { transform: scale(1.02, 1.05); } to { transform: none; } }
+.tray { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-top: 16px; padding: 14px; border-radius: 22px; background: var(--accent); }
+.tray span { display: grid; place-items: center; padding: 15px 0 11px; border-radius: 40px 40px 10px 10px; background: var(--surface); font-weight: 700; font-size: 16px; animation: puff .7s calc(var(--i) * 60ms) var(--ease) backwards; }
+.tray .first { background: var(--action); color: var(--on-strong); }
+@keyframes puff { from { transform: scale(.8, .3); opacity: 0; } }
+/* The shop */
+.scene { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--highlight); transition: background 1.8s; }
+.scene svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.scene text { font-family: 'Figtree Variable', sans-serif; } .scene .display { font-family: var(--display); }
+.legend { position: absolute; left: 0; right: 0; bottom: 22px; display: flex; justify-content: center; align-items: center; gap: 10px; color: var(--on-strong); font-size: 16px; font-weight: 600; }
+.swatch { width: 24px; height: 18px; border: 4px solid #7f8dff; border-radius: 6px; }
+.legend, .fade { opacity: 0; transition: opacity .8s .5s; } .legend[data-here=true], .fade[data-here=true] { opacity: 1; }
+.pop { transform: scale(0); transform-box: fill-box; transform-origin: 50% 100%; transition: transform .7s calc(var(--order, 0) * 110ms) cubic-bezier(.3, 1.4, .5, 1); }
+.pop[data-here=true] { transform: none; }
+.walk { transform: translateX(var(--from)); visibility: hidden; transition: transform 1.9s calc(var(--order) * 420ms) cubic-bezier(.35, .1, .3, 1), visibility 0s 2.4s; }
+.walk[data-here=true] { transform: none; visibility: visible; transition: transform 1.9s calc(var(--order) * 420ms) cubic-bezier(.35, .1, .3, 1), visibility 0s; }
+.bob { animation: bob .46s calc(var(--order) * 420ms) 4 ease-in-out; }
+@keyframes bob { 50% { transform: translateY(-9px) rotate(1.5deg); } }
+.outline > *, path.outline { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 1.4s .6s ease-in-out, opacity .1s .6s; }
+.outline[data-here=true] > *, path.outline[data-here=true] { stroke-dashoffset: 0; opacity: 1; }
+.tag-hang { transform: translateY(-900px); transition: transform 1.2s .2s cubic-bezier(.3, 1.3, .5, 1); } .tag-hang[data-here=true] { transform: none; }
+.tag-swing { transform-origin: 0 -58px; animation: swing 5s ease-in-out infinite; } @keyframes swing { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+.tag-turn.turning { animation: flip 1s ease-in-out; } @keyframes flip { 50% { transform: scaleX(0); } }
+.sign-name { transition: filter 1.5s 1s; } .glass, .room { transition: fill 1.5s .6s; }
+.evening .scene { background: #4a2a8c; }
+.evening .sign-name { filter: drop-shadow(0 0 7px #ffd84d) drop-shadow(0 0 20px #ffb800); }
+.evening .glass { fill: var(--highlight); } .evening .room { fill: #fff3c4; }
+
+@media (max-width: 999px) {
+  .scene { order: -1; position: relative; height: clamp(190px, 27vh, 300px); }
+  .scene svg { height: calc(100% - 26px); }
+  .scene { background: linear-gradient(var(--highlight) 70%, var(--text) 0); } .evening .scene { background: linear-gradient(#4a2a8c 70%, var(--text) 0); }
+  .legend { bottom: 5px; font-size: 14px; }
+}
+@media (max-width: 560px) {
+  .buns span { width: 20px; }
+  .tray { grid-template-columns: repeat(4, 1fr); }
+}

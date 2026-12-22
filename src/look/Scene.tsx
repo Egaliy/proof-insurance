@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { addressText, wholeNumber } from './answers'
-import { currentQuote, isStale, type State } from './machine'
+import { addressText, wholeNumber } from '../answers'
+import { currentQuote, isStale, type State } from '../machine'
 
 const INK = '#3A0B2E', CHERRY = '#C8103E', BUTTER = '#FFD84D', PINK = '#FF9CC2', BLUE = '#2338D9', PALE = '#FFE4EE'
 const line = { stroke: INK, strokeWidth: 5, strokeLinejoin: 'round', strokeLinecap: 'round' } as const

@@ -3,6 +3,7 @@ import { FORM_STEPS, SECTION_TITLES, STEP_FIELDS, TERMS, addressText, activityTe
 import { TEST_CARD, currentQuote, isAccepted, isStale, previousQuote, type Action, type Card, type State } from './machine'
 import { Employees, Excluded, StepForm } from './forms'
 import { Actions, Heading, Icon, Note, TextField, focusFirstProblem } from './ui'
+import { PaymentPicture, Waiting } from './look'
 import { WAIT } from './useJourney'
 
 interface P { state: State; dispatch: Dispatch<Action> }
@@ -68,22 +69,6 @@ export function CheckScreen({ state, dispatch }: P) {
 
 // ---- Working out the price ----
 
-export function Dough({ state, ms }: { state: 'rising' | 'flat'; ms?: number }) {
-  return (
-    <svg className={`dough ${state}`} style={{ '--ms': `${ms ?? 0}ms` } as React.CSSProperties} viewBox="0 0 320 230" aria-hidden="true">
-      <g className="dome">
-        <path d="M44 150C44 60 100 22 160 22s116 38 116 128z" fill="#FFF" stroke="#3A0B2E" strokeWidth="6" />
-        <path d="M92 92c10-22 28-34 48-38" fill="none" stroke="#FFD84D" strokeWidth="9" strokeLinecap="round" />
-        {state === 'rising'
-          ? <g fill="#3A0B2E"><circle cx="138" cy="112" r="6" /><circle cx="184" cy="112" r="6" /><path d="M148 124q13 13 26 0" fill="none" stroke="#3A0B2E" strokeWidth="5" strokeLinecap="round" /></g>
-          : <g fill="none" stroke="#3A0B2E" strokeWidth="5" strokeLinecap="round"><path d="M130 112h16M176 112h16M150 132q11-9 22 0" /></g>}
-      </g>
-      <path d="M22 146h276c0 50-42 78-88 78H110c-46 0-88-28-88-78z" fill="#C8103E" stroke="#3A0B2E" strokeWidth="6" strokeLinejoin="round" />
-      <path d="M60 176c8 16 22 24 38 26" fill="none" stroke="#FF9CC2" strokeWidth="8" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 export function RatingScreen({ state, dispatch }: P) {
   const recalc = state.request?.kind === 'recalc'
   const ms = recalc ? WAIT.recalc : WAIT.quote
@@ -101,7 +86,7 @@ export function RatingScreen({ state, dispatch }: P) {
 
   if (state.failed) return (
     <div>
-      <Dough state="flat" />
+      <Waiting state="failed" />
       <Heading note="Something went wrong on our side. All your answers are saved, and no quote was made.">We could not get your price</Heading>
       <Actions>
         <button className="primary" onClick={() => dispatch({ type: 'requestQuote' })}>Try again</button>
@@ -111,7 +96,7 @@ export function RatingScreen({ state, dispatch }: P) {
   )
   return (
     <div>
-      <Dough state="rising" ms={ms} />
+      <Waiting state="working" ms={ms} />
       <Heading note="This takes a few seconds. Your answers are saved.">{recalc ? 'Updating your price' : 'Working out your price'}</Heading>
       <ol className="progress-lines">
         {lines.map((l, i) => <li key={l} className={i < at ? 'past' : i === at ? 'now' : ''}>
@@ -255,14 +240,6 @@ export function EditScreen({ state, dispatch }: P) {
 
 // ---- Review and accept ----
 
-export function Tray({ monthly, paid }: { monthly: number; paid?: boolean }) {
-  return (
-    <div className="tray" aria-hidden="true">
-      {Array.from({ length: TERMS.payments }, (_, i) => <span key={i} className={i ? '' : 'first'} style={{ '--i': i } as React.CSSProperties}>{i ? `£${monthly}` : paid ? 'Paid' : 'Today'}</span>)}
-    </div>
-  )
-}
-
 export function AcceptScreen({ state, dispatch }: P) {
   const quote = currentQuote(state)!
   const [ticked, setTicked] = useState(isAccepted(state))
@@ -278,7 +255,7 @@ export function AcceptScreen({ state, dispatch }: P) {
       <Heading note="Read this before you accept. You have not paid anything yet.">Review and accept</Heading>
       <section className="block">
         <header><h2>Payments</h2></header>
-        <Tray monthly={quote.monthly} />
+        <PaymentPicture monthly={quote.monthly} />
         <p className="plain"><strong>12 equal payments of £{quote.monthly}, £{total} in total.</strong> You pay the first £{quote.monthly} at checkout, then 11 monthly payments of £{quote.monthly}. There are no extra fees.</p>
       </section>
       <section className="block">

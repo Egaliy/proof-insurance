@@ -5,7 +5,7 @@ import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, Form
 import { useJourney } from './useJourney'
 import { useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
-import Scene from './Scene'
+import { Scene, StepMarks } from './look'
 
 const STAGES: { name: string; screens: Screen[] }[] = [
   { name: 'What you do', screens: ['activity'] },
@@ -20,7 +20,6 @@ const BUYING: { name: string; screens: Screen[] }[] = [
   { name: 'Pay', screens: ['checkout'] },
 ]
 
-/** Each step is a piece of dough. It rises when the step is finished. */
 function Progress({ state }: { state: State }) {
   if (state.screen === 'done') return null
   const buying = !!state.quoteId
@@ -29,9 +28,7 @@ function Progress({ state }: { state: State }) {
   const reached = buying ? at : FORM_STEPS.indexOf(nextUnfinished(state) as FormStep)
   return (
     <div className="progress">
-      <div className="buns" aria-hidden="true">
-        {stages.map((s, i) => <span key={s.name} className={`${i === at ? 'now' : ''} ${i < at || (!buying && i !== at && (reached < 0 || i < reached)) ? 'risen' : ''}`} />)}
-      </div>
+      <StepMarks steps={stages.map((_, i) => i === at ? 'now' : i < at || (!buying && (reached < 0 || i < reached)) ? 'done' : 'ahead')} />
       <p>{buying ? 'Buying' : 'Quote'} step {at + 1} of {stages.length}: <strong>{stages[at].name}</strong></p>
     </div>
   )
