@@ -72,11 +72,10 @@ export function CardForm({ card, set, all, busy, name, refusal, onFill, broken, 
   const typed = digitsOf(card.number), wrong = typed.length === 16 && !addsUp(typed), cards = useRef<HTMLDivElement>(null)
   // The other cards come with Autofill. Someone who types a card by hand has no use for them.
   const [more, setMore] = useState(typed in TEST_NUMBERS)
-  // A refusal shakes the card a little and puts you where the answer is.
+  // A refusal shakes the card a little.
   useEffect(() => {
     if (!refusal || refusal === 'system') return
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) cards.current?.animate([0, -9, 8, -5, 3, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 520, easing: 'ease-out' })
-    const field = document.querySelector<HTMLInputElement>(refusal === 'code' ? '#cardCvc' : '#cardNumber'); field?.focus({ preventScroll: true }); field?.select()
   }, [refusal])
   const pick = (c: Partial<Card>, breaks = false) => { setBroken(breaks); const full = { ...TEST_CARD, name, ...c }; showFilled(cardProblems(full).number ? '#cardNumber' : 'main .primary'); set(full); onFill() }
   const show = (f: keyof Card, id: string) => all || asked.has(id) || (left.has(id) && card[f]) || (f === 'number' && wrong) ? found[f] : undefined

@@ -1,9 +1,12 @@
 // The whole journey as one explicit state machine. The reducer is pure:
 // timers and storage live outside it, so every rule here can be tested.
 import { placesFor, type Premises } from './work'
-import { EMPTY, FORM_STEPS, isGiven, priceFor, wholeNumber, ROWS, allComplete, isComplete, PREMISES, tidy, withTypical, type Answers, type FormStep, type Row } from './answers'
+import { EMPTY, FORM_STEPS, isGiven, priceFor, wholeNumber, ROWS, allComplete, isComplete, PREMISES, tidy, withStart, type Answers, type FormStep, type Row } from './answers'
 
-export type Screen = FormStep | 'rating' | 'quote' | 'edit' | 'checkout' | 'done'
+/** Two ways through. The usual one stops to check the answers before the price. The short one, opened with ?short, shows them next to the price only. */
+export const SHORT = typeof location !== 'undefined' && new URLSearchParams(location.search).has('short')
+
+export type Screen = FormStep | 'check' | 'rating' | 'quote' | 'edit' | 'checkout' | 'done'
 export type RequestKind = 'quote' | 'recalc' | 'payment'
 
 export interface Quote { id: string; key: string; employees: number; monthly: number }
@@ -13,6 +16,7 @@ export interface Policy { quoteId: string; paid: number; cardEnding: string; emp
 export interface State {
   version: 1
   screen: Screen
+  short: boolean
   /** Form steps the visitor has pressed Continue on. */
   submitted: FormStep[]
   answers: Answers
@@ -54,10 +58,10 @@ export function bankSays(c: Card): Refusal | null {
 const NO_CARD: Card = { name: '', number: '', expiry: '', cvc: '' }
 
 export const initial: State = {
-  version: 1, screen: 'details', submitted: [], answers: EMPTY,
+  version: 1, screen: 'details', short: SHORT, submitted: [], answers: EMPTY,
   draft: null, editing: null, quotes: [], quoteId: null, previousId: null, acceptedId: null,
   card: NO_CARD, request: null, failed: null, refusal: null, charges: [], policy: null,
-  failNext: { quote: false, recalc: false, payment: false }, anyTeam: true,
+  failNext: { quote: false, recalc: false, payment: false }, anyTeam: false,
 }
 
 export type Action =
@@ -87,6 +91,9 @@ export const isAccepted = (s: State) => !!s.quoteId && s.acceptedId === s.quoteI
 /** The first step that still needs the visitor, or null when everything is there. */
 export const nextUnfinished = (s: State): FormStep | null => FORM_STEPS.find(f => !s.submitted.includes(f) || !isComplete(f, s.answers, s.anyTeam)) ?? null
 
+/** Where a finished questionnaire waits for its price. */
+export const beforePrice = (s: State): Screen => s.short ? 'questions' : 'check'
+
 /** A new kind of business may not work where the old one did. Then that question is asked again. */
 const fitting = (s: State, a: Answers): Answers =>
   s.screen === 'details' && !s.draft && a.trade && a.trade !== s.answers.trade && a.premises && !placesFor(a.trade).includes(a.premises) ? { ...a, premises: '' } : a
@@ -102,8 +109,8 @@ export function allowed(s: State, target: Screen): Screen {
     if (target === 'checkout') return isAccepted(s) ? 'checkout' : 'quote'
     return 'quote'
   }
-  const next = nextUnfinished(s) ?? 'questions'
-  return isForm(target) && FORM_STEPS.indexOf(target) <= FORM_STEPS.indexOf(next) ? target : next
+  const next = nextUnfinished(s)
+  return isForm(target) && (!next || FORM_STEPS.indexOf(target) <= FORM_STEPS.indexOf(next)) ? target : next ?? beforePrice(s)
 }
 
 export function reducer(s: State, a: Action): State {
@@ -119,7 +126,8 @@ export function reducer(s: State, a: Action): State {
     // A price for another team size cannot stay when only two are left. The count is asked again.
     if (!a.on && quote && !(given(quote.employees) && given(s.answers.employees)))
       return { ...s, anyTeam: false, screen: 'questions', quoteId: null, previousId: null, acceptedId: null, draft: null, editing: null, failed: null, refusal: null }
-    return { ...s, anyTeam: a.on }
+    const next = { ...s, anyTeam: a.on }
+    return next.screen === 'check' ? { ...next, screen: nextUnfinished(next) ?? 'check' } : next
   }
 
   switch (a.type) {
@@ -131,12 +139,13 @@ export function reducer(s: State, a: Action): State {
     case 'submitStep': {
       if (currentQuote(s) || !isComplete(a.step, s.answers, s.anyTeam)) return s
       const next: State = {
-        // The first time through, the next steps open with typical answers.
-        ...s, answers: a.step === 'details' && (!s.submitted.includes('details') || !s.answers.premises) ? withTypical(tidy(s.answers)) : tidy(s.answers),
+        ...s, answers: a.step === 'details' ? withStart(tidy(s.answers)) : tidy(s.answers),
         submitted: s.submitted.includes(a.step) ? s.submitted : [...s.submitted, a.step],
       }
       const following = FORM_STEPS[FORM_STEPS.indexOf(a.step) + 1]
-      return following ? { ...next, screen: following } : reducer(next, { type: 'requestQuote' })
+      if (s.short) return following ? { ...next, screen: following } : reducer(next, { type: 'requestQuote' })
+      // Someone who came back to change one answer returns to the check, unless the change opened another question.
+      return { ...next, screen: following && s.submitted.length < FORM_STEPS.length ? following : nextUnfinished(next) ?? 'check' }
     }
 
     case 'go': {
@@ -216,7 +225,7 @@ function settle(s: State, key: string): State {
 
 // ---- Saving in this browser ----
 
-export const STORAGE_KEY = 'proof-demo-v2'
+export const STORAGE_KEY = SHORT ? 'proof-demo-v3-short' : 'proof-demo-v3'
 
 export function serialise(s: State): string {
   // Never keep anything that is not a published test card.
@@ -230,8 +239,8 @@ function known(a: Partial<Answers>): Answers {
   return { ...all, premises: all.premises in PREMISES ? all.premises : '' }
 }
 /** Pages that are gone, and where their visitors belong now. */
-const MOVED: Record<string, Screen> = { activity: 'details', check: 'questions', noprice: 'questions', accept: 'quote' }
-const SCREENS: Screen[] = [...FORM_STEPS, 'rating', 'quote', 'edit', 'checkout', 'done']
+const MOVED: Record<string, Screen> = { activity: 'details', ...(SHORT && { check: 'questions' as const }), noprice: 'questions', accept: 'quote' }
+const SCREENS: Screen[] = [...FORM_STEPS, 'check', 'rating', 'quote', 'edit', 'checkout', 'done']
 const isThing = (v: unknown): v is object => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 export function parse(raw: string | null): State | null {
@@ -242,9 +251,9 @@ export function parse(raw: string | null): State | null {
     const screen = s.request?.kind === 'recalc' ? 'quote' : MOVED[s.screen] ?? s.screen
     const quote = s.quotes.find(q => q.id === s.quoteId)
     // A page that needs a quote or a policy cannot open without one.
-    if (!SCREENS.includes(screen) || (screen === 'done' && !(s.policy && quote)) || ((screen === 'quote' || screen === 'edit' || screen === 'checkout') && !quote)) return { ...initial, answers: known(s.answers), anyTeam: s.anyTeam ?? true, screen: 'details' }
+    if (!SCREENS.includes(screen) || (screen === 'done' && !(s.policy && quote)) || ((screen === 'quote' || screen === 'edit' || screen === 'checkout') && !quote)) return { ...initial, answers: known(s.answers), anyTeam: s.anyTeam ?? false, screen: 'details' }
     return {
-      ...initial, ...s, anyTeam: s.anyTeam ?? true, screen,
+      ...initial, ...s, short: SHORT, anyTeam: s.anyTeam ?? false, screen,
       editing: s.editing && (s.editing in ROWS ? s.editing : 'employees'),
       submitted: Array.isArray(s.submitted) ? s.submitted.filter(x => FORM_STEPS.includes(x)) : [],
       answers: known(s.answers), draft: isThing(s.draft) ? known(s.draft) : null,
@@ -256,8 +265,8 @@ export function parse(raw: string | null): State | null {
 /** On return, an unfinished questionnaire opens at the next unfinished step. */
 export function resume(s: State): State {
   if (s.request || s.policy || currentQuote(s)) return s
-  if (s.screen === 'rating') return { ...s, screen: 'questions', failed: null }
-  return { ...s, screen: nextUnfinished(s) ?? 'questions' }
+  if (s.screen === 'rating') return { ...s, screen: beforePrice(s), failed: null }
+  return { ...s, screen: nextUnfinished(s) ?? beforePrice(s) }
 }
 
 export const hasProgress = (s: State) => JSON.stringify(s.answers) !== JSON.stringify(EMPTY)

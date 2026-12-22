@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import type { Screen } from './machine'
 import { calm } from './ui'
 
-const ORDER: Record<Screen, number> = { details: 0, cover: 1, questions: 2, rating: 3, quote: 4, edit: 4, checkout: 5, done: 6 }
+const ORDER: Record<Screen, number> = { details: 0, cover: 1, questions: 2, check: 2.5, rating: 3, quote: 4, edit: 4, checkout: 5, done: 6 }
 const EASE = 'cubic-bezier(.2, .8, .2, 1)', TURN = 'cubic-bezier(.7, 0, .15, 1)'
 /** The page that has just left, and a still copy of it. */
 let left: { el: HTMLElement; screen: Screen; button?: DOMRect; copy: HTMLElement } | null = null

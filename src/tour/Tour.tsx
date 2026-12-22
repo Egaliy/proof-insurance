@@ -85,23 +85,21 @@ function Morphing({ text }: { text: string }) {
   return <span key={text.replace(/[\d,]+/g, '0')}>{text.split(' ').map((w, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{/^£[\d,]+$/.test(w) ? <Price value={wholeNumber(w.slice(1))!} /> : w} </span>)}</span>
 }
 
-const EXAMPLE = 'An example price. This demo was given £65 for 2 people and £82 for 4, and works out the rest from those.'
 function Sum() {
   const [a, setA] = useState<Answers>({ ...SAMPLE, employees: '4' }), hero = useTilt<HTMLElement>()
-  const n = wholeNumber(a.employees), known = n !== null && n <= 9999, last = useRef(4)
+  const n = wholeNumber(a.employees), known = n !== null && isGiven(n), last = useRef(4)
   if (known) last.current = n
   const price = priceFor(last.current)
   return <div className="t-sum">
     <section className="card hero leans" ref={hero} data-long={price > 999 || undefined} aria-label="Example price">
       <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span>
       <Soft className="hero-in"><p className="amount"><Price value={price} /> <small>a month</small></p>
-        {/* The longer text always keeps its place, so the page under the card never moves. */}
-        <div className="t-steady"><p className="reason" aria-hidden="true">{EXAMPLE}</p><p className="reason" key={String(isGiven(last.current))}>{isGiven(last.current) ? `${people(last.current)}, paid monthly for 12 months, with no extra fees.` : EXAMPLE}</p></div></Soft>
+        <p className="reason">{people(last.current)}, paid monthly for 12 months, with no extra fees.</p></Soft>
       <Solid />
     </section>
     <div>
-      <div className="card"><Employees any a={a} set={p => setA(x => ({ ...x, ...p }))} {...quiet} /></div>
-      <Tries label="Team sizes to try">{['0', '2', '4', '20', '150'].map(s => <Try key={s} on={a.employees === s} go={() => setA(x => ({ ...x, employees: s }))}>{s === '0' ? 'Just me' : s}</Try>)}</Tries>
+      <div className="card"><Employees a={a} set={p => setA(x => ({ ...x, ...p }))} {...quiet} /></div>
+      <Tries label="Team sizes to try">{['2', '4'].map(s => <Try key={s} on={a.employees === s} go={() => setA(x => ({ ...x, employees: s }))}>{s} employees</Try>)}</Tries>
     </div>
   </div>
 }
@@ -196,6 +194,13 @@ function Scenes() {
   return <ol className="t-scenes">{SCENES.map(s => <li key={s.id} data-bad={s.bad || undefined}><a href="./index.html" target="_blank" rel="noopener" onClick={() => put(s)} onAuxClick={() => put(s)}><i aria-hidden="true">{s.bad ? <Icon name="cross" /> : null}</i><strong>{s.title}</strong><span>{s.text}</span><ArrowRight aria-hidden="true" /></a></li>)}</ol>
 }
 
+const THOUGHTS = [
+  ['What we noticed', 'The hard moment is the second price. An owner finds a wrong answer, corrects it, and has to pay more. If the page only shows the new number, it feels like a trick.', 'The wrong answer is also easy to miss. Nobody rereads a form they have just filled in.'],
+  ['What we decided', 'A price always says how many people it is based on, and the change is one press away. After a change the old price, the difference and the one reason stand together.', 'The answers are read once before the price, and they stay next to it afterwards. If any answer changes, the acceptance is gone.', 'Facts about the business are never guessed for the owner.'],
+  ['What it cost', 'The check is one more page before the price. There is a second way without it, where the answers first appear next to the price.', 'The big price card gives Proof its face, and takes most of the first screen on a phone. So the number of people stands right on it.', 'There are prices for 2 and 4 people only. The number rolls back to one of them, because an invented price would be worse than none.'],
+  ['What comes next', 'Watch real owners use it, above all when the price changes. Nobody outside the project has tried it yet.', 'Go through it with people who use a screen reader every day.', 'Prices for every team size, and a person to call when there is no price.'],
+]
+
 export default function Tour() {
   return <div className="tour">
     <header className="t-hero"><Lines plain run />
@@ -214,7 +219,7 @@ export default function Tour() {
       <Part id="jokes" className="t-yellow" title="Unusual numbers get an answer" text="Normal answers get a useful fact. Strange ones get a joke. There is never a joke next to a mistake, a price or a payment.">
         <Jokes />
       </Part>
-      <Part id="price" title="A price you can play with" text="Drag the ruler, hold the plus, or type. The digits turn like wheels, and the card leans towards you.">
+      <Part id="price" title="A price you can play with" text="Hold the plus or drag the ruler as far as you like. There are only prices for 2 and 4 people, so the number rolls back to one of them. The digits turn like wheels, and the card leans towards you.">
         <Sum />
       </Part>
       <Part id="buttons" title="Every button moves in its own way" text="Each movement says something: ready, busy, done, not now.">
@@ -231,6 +236,10 @@ export default function Tour() {
       </Part>
       <Part id="scenes" title="Walk into any moment" text="Every state of the quote, good and bad. Pick one and it opens in a new tab, ready to try. It replaces the quote you have open in this browser.">
         <Scenes />
+      </Part>
+      <Part id="thinking" title="What we were thinking" text="The choices behind the quote, what they cost, and what is still missing.">
+        <div className="t-think">{THOUGHTS.map(([title, ...lines]) => <section className="card" key={title}><h3>{title}</h3>{lines.map(l => <p key={l}>{l}</p>)}</section>)}</div>
+        <a className="t-other" href="./?short">Try the second way<ArrowRight aria-hidden="true" /></a>
       </Part>
       <Part id="scratch" className="t-yellow t-scratch" title="It started with an empty page" text="">
         <div><p className="t-big"><span>No moodboard.</span> <span>No template.</span> <span>Just two letters o.</span></p>

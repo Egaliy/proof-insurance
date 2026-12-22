@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { FORM_STEPS, pounds, wholeNumber, allComplete, isComplete, type FormStep } from './answers'
-import { allowed, currentQuote, isAccepted, isStale, nextUnfinished, previousQuote, reducer, type Action, type Screen, type State } from './machine'
-import { CheckoutScreen, DoneScreen, FormScreen, QuoteScreen, RatingScreen } from './screens'
+import { SHORT, allowed, currentQuote, isAccepted, isStale, nextUnfinished, previousQuote, reducer, type Action, type Screen, type State } from './machine'
+import { CheckScreen, CheckoutScreen, DoneScreen, FormScreen, QuoteScreen, RatingScreen } from './screens'
 import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
@@ -15,6 +15,7 @@ const STAGES: { name: string; screens: Screen[] }[] = [
   { name: 'Your business', screens: ['details'] },
   { name: 'Your cover', screens: ['cover'] },
   { name: 'How you work', screens: ['questions'] },
+  ...(SHORT ? [] : [{ name: 'Check', screens: ['check'] as Screen[] }]),
   { name: 'Your price', screens: ['quote', 'rating', 'edit'] },
   { name: 'Payment', screens: ['checkout'] },
 ]
@@ -43,6 +44,8 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
       if (!el) return
       const top = el.getBoundingClientRect().top
       el.toggleAttribute('data-stuck', scrollY > 0 && top <= 0)
+      // On a phone they step aside once, instead of being laid out again with every pixel.
+      if (innerWidth <= 860) return void el.toggleAttribute('data-near', scrollY > 0 && top <= 44)
       // The steps make room for the logo exactly as fast as the page moves.
       const t = scrollY > 0 ? Math.max(0, Math.min(1, (74 - top) / 46)) : 0
       el.style.setProperty('--room', String(t * t * (3 - 2 * t)))
@@ -62,10 +65,12 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
     if (state.request || i === at) return null
     const target = stages[i].screens[0], enter: Action = { type: 'go', screen: target }
     if (target === 'checkout') return quoted && !state.draft && isAccepted(state) ? [enter] : null
+    // The check comes before the price. After it the answers stand next to the price.
+    if (target === 'check' && quoted) return null
     // With a price every step stays open. What was changed there is saved on the way back.
     if (quoted) return target !== 'quote' ? [enter] : !state.draft ? [enter] : sound ? [{ type: 'saveEdit' }] : null
     const send: Action[] = here ? [{ type: 'submitStep', step: here }] : []
-    if (target === 'quote') return nextUnfinished(ahead) ? null : [...send, { type: 'requestQuote' }]
+    if (target === 'quote') return nextUnfinished(ahead) || !(state.short || state.screen === 'check') ? null : [...send, { type: 'requestQuote' }]
     return i < at ? [enter] : allowed(ahead, target) === target ? [...send, enter] : null
   }
   return (
@@ -117,6 +122,7 @@ export default function App() {
           )}
           <Slide key={view} screen={screen}>
             {isForm && <FormScreen step={screen as FormStep} {...p} />}
+            {screen === 'check' && <CheckScreen {...p} />}
             {screen === 'rating' && <RatingScreen {...p} />}
             {(screen === 'quote' || screen === 'edit') && <QuoteScreen {...p} />}
             {screen === 'checkout' && <CheckoutScreen {...p} />}

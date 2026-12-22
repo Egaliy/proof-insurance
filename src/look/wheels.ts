@@ -18,6 +18,8 @@ export class Wheels {
     this.box = make('span', this.host); this.box.className = 'wheels'; this.box.setAttribute('aria-hidden', 'true')
     this.row = make('span', this.box); this.wheels = []; this.commas = []
     this.sign = this.prefix ? make('span', this.row, this.prefix) : undefined
+    // A field keeps one pixel free before its text.
+    if (this.sign && this.host.querySelector('input')) this.sign.style.marginRight = '1px'
     this.measure()
     this.host.dataset.rolling = ''
     this.value = from; this.left = NaN
@@ -27,7 +29,7 @@ export class Wheels {
   private measure() {
     const before = this.digit
     const probe = make('span', this.row, '0000000000'); this.digit = probe.getBoundingClientRect().width / 10 / this.scale()
-    probe.textContent = ',,,,,,,,,,'; this.comma = probe.getBoundingClientRect().width / 10 / this.scale(); probe.remove()
+    probe.textContent = '0,0,0,0,0,0,0,0,0,0,'; this.comma = probe.getBoundingClientRect().width / 10 / this.scale() - this.digit; probe.remove() // Between digits, because a comma stands closer there.
     this.signWide = this.sign ? this.sign.getBoundingClientRect().width / this.scale() : 0
     if (before && before !== this.digit) for (const w of [...this.wheels, ...this.commas]) w.wide *= this.digit / before
   }
@@ -78,8 +80,10 @@ export class Wheels {
     for (const c of this.commas) { c.wide = near(c.wide, c.full, .1); c.el.style.width = `${c.wide}px`; c.el.style.opacity = String(Math.min(1, c.wide / this.comma)) }
     if (this.fit) this.host.style.width = `${[...this.wheels, ...this.commas].reduce((sum, w) => sum + w.wide, this.signWide)}px`
     // The number may get wider or narrower. The wheels glide to where the real text now stands.
-    const real = (this.host.firstElementChild!.getBoundingClientRect().left - this.host.getBoundingClientRect().left) / this.scale() + (this.prefix ? 0 : 1)
-    this.left = Number.isNaN(this.left) ? real : near(this.left, real, .3)
+    const first = this.host.firstElementChild!.getBoundingClientRect(), start = (first.left - this.host.getBoundingClientRect().left) / this.scale()
+    // Without a sign the first child is the field itself, wider than its number, and the number stands in its middle.
+    if (this.prefix) this.left = Number.isNaN(this.left) ? start : near(this.left, start, .05)
+    else this.left = start + (first.width / this.scale() - [...this.wheels, ...this.commas].reduce((sum, w) => sum + w.wide, 0)) / 2
     this.row.style.transform = `translateX(${this.left}px)`
     if (busy) this.frame = requestAnimationFrame(this.tick); else this.stop()
   }

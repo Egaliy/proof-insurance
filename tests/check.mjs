@@ -1,0 +1,27 @@
+// The way with the check, from the first question to the receipt. node tests/check.mjs [width] [height] [engine] [shots]
+import { chromium, firefox, webkit } from 'playwright-core'
+const [W = 1440, H = 900, E = 'chrome', S] = process.argv.slice(2), phone = +W < 861
+let bad = 0; const errs = [], ok = (v, m, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', m, v ? '' : x) }
+const b = E === 'webkit' ? await webkit.launch({ executablePath: process.env.WEBKIT }) : E === 'firefox' ? await firefox.launch({ executablePath: process.env.FIREFOX }) : await chromium.launch({ channel: 'chrome' })
+const p = await b.newPage({ viewport: { width: +W, height: +H }, ...(phone && E !== 'firefox' && { isMobile: true, hasTouch: true }) }); p.on('pageerror', e => errs.push(String(e)))
+const B = n => p.locator('main').getByRole('button', { name: n }), h = t => p.locator('main h1', { hasText: t }).waitFor({ timeout: 12000 }), snap = async n => { if (S) { await p.waitForTimeout(700); await p.screenshot({ path: `${S}/check-${E}-${W}-${n}.png` }) } }
+const st = () => p.evaluate(() => JSON.parse(localStorage['proof-demo-v3'])), go = async n => { const e = B(n).last(); await e.evaluate(x => x.click()); await p.waitForTimeout(700) }
+await p.goto('http://localhost:5190/')
+await p.getByRole('option', { name: 'Retail bakery' }).click(); await p.waitForTimeout(700); await go('Autofill'); await go('Continue'); await h('What should we cover')
+await snap('cover'); await go('Autofill'); await go('Continue'); await h('How do you work')
+ok(await p.locator('main #employees').inputValue() === '', 'nobody answers for the owner'); await go('Autofill'); await p.waitForTimeout(1500); await go('Check my answers'); await h('Is everything right')
+const text = await p.locator('.check').innerText(); ok(['Willow Bakery', '24 Willow Lane', 'Alex Morgan', '£1 million', '£15,000', '£180,000', '2023', 'None', '7 December 2026'].every(t => text.includes(t)) && !/£65/.test(text), 'every answer is there, and no price yet', text); ok(!(await st()).quotes.length, 'nothing was sent'); await snap('check')
+ok(await B(/^Change/).count() === 3, 'each part can be changed'); await p.reload(); await h('Is everything right'); ok(true, 'a reload comes back here')
+await go(/^Change your cover/); await h('What should we cover'); await p.locator('#equipmentAmount').fill('20000'); await go('Save and check'); await h('Is everything right'); ok((await p.locator('.check').innerText()).includes('£20,000'), 'one change, and back to the check')
+await go(/^Change your cover/); await p.locator('#equipmentAmount').fill('15000'); await go('Save and check'); await h('Is everything right'); await p.goBack(); await p.waitForTimeout(600); await p.goForward(); await h('Is everything right'); ok(true, 'the browser buttons know the page')
+await B('Get my price').evaluate(e => { e.click(); e.click() }); await h('Your price is ready'); ok((await p.locator('.hero').innerText()).includes('Based on 2 employees'), 'the price says its count'); ok((await st()).quotes.length === 1, 'one quote'); await snap('price')
+await p.locator('.based button').evaluate(e => e.click()); await p.waitForTimeout(700); await p.locator('#employees').fill('4'); await go('Save and update'); await h('new price'); const card = await p.locator('.hero').innerText(); ok(card.includes('£82') && card.includes('£65') && card.includes('£17') && card.includes('from 2 to 4'), 'the new price, the old one and the reason on one card', card); await p.waitForTimeout(700); await snap('changed')
+await p.locator('#agree').evaluate(e => e.click()); await go('Accept and go'); await h('Pay £82'); await go('Autofill'); await p.locator('.try button', { hasText: 'Wrong code' }).evaluate(e => e.click()); await p.waitForTimeout(900); await go(/^Pay £82/); await p.locator('.banner.bad').waitFor(); await p.waitForTimeout(1000)
+const [top, end, bar] = await p.evaluate(() => [document.querySelector('.banner.bad').getBoundingClientRect().top, document.querySelector('.banner.bad').getBoundingClientRect().bottom, document.querySelector('main .actions').getBoundingClientRect().top]); ok(top > 90 && end <= bar + 2, 'the refusal stands between the cards and the button', [top, end, bar]); await snap('refused')
+await p.locator('.try button', { hasText: 'Pays' }).evaluate(e => e.click()); await p.waitForTimeout(900); await go(/^Pay £82/); await h('is covered'); const s = await st(); ok(s.charges.length === 1 && s.charges[0].amount === 82, 'paid once, £82'); await snap('done')
+if (phone) {
+  await p.evaluate(() => { localStorage.clear() }); await p.goto('http://localhost:5190/'); await p.getByRole('option', { name: 'Retail bakery' }).click(); await p.waitForTimeout(900)
+  const dock = await p.locator('.fill-dock').boundingBox(); ok(Math.abs(dock.x + dock.width / 2 - W / 2) < 2 && dock.y > H - 140, 'Autofill waits at the bottom, in the middle', JSON.stringify(dock)); await snap('dock')
+  const still = await p.evaluate(async () => { const n = document.querySelector('.progress'); let writes = 0; const m = new MutationObserver(r => { writes += r.length }); m.observe(n, { attributes: true, subtree: true }); for (let y = 0; y < 500; y += 10) { scrollTo(0, y); await new Promise(requestAnimationFrame) } m.disconnect(); return writes }); ok(still <= 6, 'the steps are not touched while the page scrolls', still)
+}
+ok(!errs.length, 'no page errors', errs.join()); console.log('BAD', bad); await b.close()

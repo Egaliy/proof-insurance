@@ -71,14 +71,8 @@ export const STEP_CARDS: Record<FormStep, Field[][]> = {
   questions: [['premises'], ['turnover', 'employees', 'tradingSince'], ['claims', 'startDate']],
 }
 
-/** An ordinary small business needs to change nothing. The cover and past claims stay open: those the visitor has to say. */
-export function withTypical(a: Answers): Answers {
-  return { ...a, premises: a.premises || placesFor(a.trade)[0], turnover: a.turnover || SAMPLE.turnover, employees: a.employees || SAMPLE.employees,
-    tradingSince: a.tradingSince || SAMPLE.tradingSince, startDate: a.startDate || TODAY }
-}
-
-/** Answers that still are what we put in. An insurer has to ask about these again: the visitor signs for them. */
-export const stillTypical = (row: Row, a: Answers) => (row === 'turnover' || row === 'employees' || row === 'tradingSince') && a[row] === SAMPLE[row]
+/** Cover starts today unless somebody says otherwise. Facts about the business are never guessed: the owner answers for them. */
+export const withStart = (a: Answers): Answers => ({ ...a, startDate: a.startDate || TODAY })
 
 /** One line of the price page. Each opens on its own, right where it stands. */
 export type Row = 'trade' | 'businessName' | 'address' | 'contact' | 'cover' | 'premises' | 'turnover' | 'employees' | 'tradingSince' | 'claims' | 'startDate'

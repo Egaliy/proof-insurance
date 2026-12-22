@@ -57,7 +57,11 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; } @media (prefers-redu
 @media (max-width: 720px) { .t-scenes a { align-content: start; } .t-scenes li:not(:last-child)::before { top: 31px; } }
 
 /* Nothing under a moving part may jump: the longest text keeps its place. */
-.t-steady { display: grid; } .t-steady > * { grid-area: 1 / 1; } .t-steady > [aria-hidden] { visibility: hidden; animation: none !important; }
 .t-keys li button { min-width: 86px; }
 .t-phone { display: none; } @media (max-width: 720px), (hover: none) { .t-desk { display: none; } .t-phone { display: inline; } }
 @media (max-width: 720px) { .t-jokes .hint, .t-sum .hint { min-height: 2.9em; } }
+
+.t-think { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .t-think .card { padding: clamp(24px, 3vw, 44px); border-radius: 32px; } .t-think h3 { margin-bottom: 18px; font-size: clamp(26px, 2.6vw, 38px); font-weight: 800; letter-spacing: -.05em; line-height: 1; } .t-think p { max-width: 52ch; color: var(--soft); font-size: 17px; line-height: 1.5; text-wrap: pretty; } .t-think p + p { margin-top: 12px; }
+@media (max-width: 720px) { .t-think { grid-template-columns: minmax(0, 1fr); } }
+
+.t-other { display: inline-flex; align-items: center; gap: 9px; margin-top: 28px; padding: 15px 24px; border-radius: 28px; background: var(--text); color: #fff; font-size: 17px; font-weight: 700; text-decoration: none; transition: background .3s; } .t-other:hover { background: #33312c; } .t-other svg { width: 19px; height: 19px; transition: transform .3s var(--ease); } .t-other:hover svg { transform: translateX(4px); }

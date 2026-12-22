@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
-import { STORAGE_KEY, allowed, hasProgress, initial, parse, reducer, resume, serialise, type Screen, type State } from './machine'
+import { STORAGE_KEY, allowed, beforePrice, hasProgress, initial, parse, reducer, resume, serialise, type Screen, type State } from './machine'
 
 export const WAIT = { quote: 3000, recalc: 2200, payment: 2200 }
 
@@ -51,12 +51,12 @@ export function useJourney() {
       const asked = (e.state as { screen?: Screen } | null)?.screen
       if (!asked) return
       if (s.request) { // stay with the running request
-        mark('push', { screen: s.request.kind === 'payment' ? 'checkout' : s.request.kind === 'recalc' ? 'quote' : 'questions' })
+        mark('push', { screen: s.request.kind === 'payment' ? 'checkout' : s.request.kind === 'recalc' ? 'quote' : beforePrice(s) })
         return
       }
       if (s.screen === 'rating') {
-        mark('push', { screen: 'questions' })
-        dispatch({ type: 'go', screen: 'questions' })
+        mark('push', { screen: beforePrice(s) })
+        dispatch({ type: 'go', screen: beforePrice(s) })
         return
       }
       mark('replace', { screen: allowed(s, asked) })

@@ -146,6 +146,8 @@ export function TextField({ id, label, value, onChange, hint, problem, onBlur, t
 
 interface NumberProps {
   id: string; label: string; value: string; onChange: (v: string) => void; onBlur?: () => void
+  /** Some numbers have no price. A press or a drag may run past, then the number rolls back to the one this gives. `up` is the way it was going. */
+  rollsTo?: (n: number, up: boolean) => number
   problem?: Problem; hint?: ReactNode; prefix?: string
   /** How far one press goes. Presses land on round numbers. */
   step: number; min?: number; max?: number
@@ -166,8 +168,11 @@ interface NumberProps {
   onFix?: OnFix
 }
 /** Type it, press plus and minus, hold them, use the arrow keys, or drag. */
-export function NumberField({ id, label, value, onChange, onBlur, problem, hint, prefix, step, min = 0, max = Infinity, first, commas, slider, less, more, quick, onFix, digits, loose, ends }: NumberProps) {
+export function NumberField({ id, label, value: saved, onChange, rollsTo, onBlur, problem, hint, prefix, step, min = 0, max = Infinity, first, commas, slider, less, more, quick, onFix, digits, loose, ends }: NumberProps) {
   const input = useRef<HTMLInputElement>(null)
+  // The form is given the number it will roll back to at once. The far one is only shown, so it can never be sent.
+  const [past, setPast] = useState<{ shown: string; to: string } | null>(null), back = useRef(0), far = useRef(false), dragging = useRef(false)
+  const value = past && past.to === saved ? past.shown : saved
   const latest = useRef(value); latest.current = value
   const caret = useRef<number | null>(null)
   // The number that is already there gives way to the first digit typed.
@@ -178,11 +183,22 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
   const [glide, setGlide] = useState<number | null>(null), glideFrame = useRef(0), seen = useRef(0), motion = useRef({ x: 0, v: 0, to: 0, end: 0, count: false, on: false, last: 0 })
   const halt = () => { cancelAnimationFrame(glideFrame.current); motion.current.on = false; setGlide(null) }
   const still = () => { halt(); wheels.current?.stop() }
-  const jump = (v: string, way: 'step' | 'count' = 'step') => { turning.current = { from: latest.current, way }; latest.current = v; onChange(v) }
+  const jump = (v: string, way: 'step' | 'count' = 'step') => { const was = latest.current; turning.current = { from: was, way }; latest.current = v; give(v, was) }
   const show = (v: number) => commas ? v.toLocaleString('en-GB') : String(v)
+  const roll = (wait: number) => { clearTimeout(back.current); back.current = window.setTimeout(() => {
+    if (dragging.current || !far.current) return
+    turning.current = { from: latest.current, way: 'count' }; far.current = false; setPast(null)
+  }, wait) }
+  const give = (v: string, was: string) => {
+    const n = wholeNumber(v), to = rollsTo && n !== null ? show(rollsTo(n, n >= (wholeNumber(was) ?? 0))) : v
+    clearTimeout(back.current); far.current = to !== v; setPast(to === v ? null : { shown: v, to })
+    if (to !== saved) onChange(to)
+    if (to !== v) roll(420)
+  }
+  const drop = () => { if (!dragging.current) return; dragging.current = false; roll(140) }
 
   const hold = useRef(0), held = useRef(false)
-  useEffect(() => () => { clearTimeout(hold.current); cancelAnimationFrame(glideFrame.current); wheels.current?.stop() }, [])
+  useEffect(() => () => { clearTimeout(hold.current); clearTimeout(back.current); cancelAnimationFrame(glideFrame.current); wheels.current?.stop() }, [])
   /** With Shift one press is ten. */
   const move = (dir: 1 | -1, far = false) => {
     const by = far ? step * 10 : step
@@ -200,7 +216,7 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
   }
 
   const type = (el: HTMLInputElement) => {
-    still()
+    still(); clearTimeout(back.current); far.current = false; setPast(null)
     // Letters and endless numbers never get in.
     const raw = [...el.value].filter(c => (loose ? /[\d,.\-−]/ : /[\d,]/).test(c)).join('')
     if (raw !== el.value.replace(/[£\s]/g, '') || raw.replace(/\D/g, '').length > digits) refuse(el)
@@ -268,7 +284,8 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
       {slider && <div className={`ruler ${n === null ? 'empty' : ''}`}>
         <Ruler count={Math.min(41, (slider.max - slider.min) / slider.step + 1)} at={n === null ? null : (drawn - slider.min) / (slider.max - slider.min)} />
         <input className="slider" type="range" aria-label={`${label}, slider`} aria-valuetext={`${prefix ?? ''}${show(at)}`} min={slider.min} max={slider.max} step={glide === null ? slider.step : 'any'} value={drawn}
-          onChange={e => { halt(); turning.current = { from: latest.current, way: 'drag' }; const v = show(Math.round(+e.target.value / slider.step) * slider.step); latest.current = v; onChange(v) }} />
+          onPointerDown={() => { dragging.current = true }} onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop} onTouchEnd={drop} onBlur={drop}
+          onChange={e => { halt(); const was = latest.current, v = show(Math.round(+e.target.value / slider.step) * slider.step); turning.current = { from: was, way: 'drag' }; latest.current = v; give(v, was) }} />
       </div>}
       {ends && <p className="ends" aria-hidden="true"><span>{ends[0]}</span><span>{ends[1]}</span></p>}
       {quick && <div className="quick">{quick.map(q => <button type="button" key={q} aria-pressed={n === q} onClick={() => { if (n !== q) jump(show(q), 'count'); onBlur?.() }}>{prefix}{show(q)}</button>)}</div>}
@@ -415,7 +432,7 @@ export function useScreenFocus(screen: string) {
     const form = document.querySelector('main form.asks')
     if (!withKeys()) return
     if (form) stand(stopsIn(form).find(i => i.closest('.cards') && !i.value) ?? stopsIn(form)[0])
-    else document.querySelector<HTMLElement>('main .stopped .primary')?.focus({ preventScroll: true })
+    else document.querySelector<HTMLElement>('main :is(.stopped, .check) .primary')?.focus({ preventScroll: true })
   }, [screen])
 }
 

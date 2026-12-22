@@ -6,7 +6,8 @@ const run = (s: State, ...a: Action[]) => a.reduce(reducer, s)
 const settle = (s: State) => s.request ? reducer(s, { type: 'settled', key: s.request.key }) : s
 const four: Partial<Answers> = { employees: '4' }
 
-const asked = run(initial, { type: 'answer', patch: SAMPLE }, { type: 'submitStep', step: 'details' }, { type: 'answer', patch: SAMPLE }, { type: 'submitStep', step: 'cover' }, { type: 'submitStep', step: 'questions' })
+const ready = run(initial, { type: 'answer', patch: SAMPLE }, { type: 'submitStep', step: 'details' }, { type: 'submitStep', step: 'cover' }, { type: 'submitStep', step: 'questions' })
+const asked = run(initial, { type: 'answer', patch: SAMPLE }, { type: 'submitStep', step: 'details' }, { type: 'answer', patch: SAMPLE }, { type: 'submitStep', step: 'cover' }, { type: 'submitStep', step: 'questions' }, { type: 'requestQuote' })
 const priced = settle(asked)
 const editing = run(priced, { type: 'openEdit', row: 'employees' }, { type: 'answer', patch: four })
 const changing = run(editing, { type: 'saveEdit' })
@@ -19,6 +20,7 @@ const paid = run(card({}), { type: 'pay' })
 export interface Scene { id: string; title: string; text: string; state: State; bad?: boolean }
 export const SCENES: Scene[] = [
   { id: 'start', title: 'The first question', text: 'Press Enter with nothing typed. It tells you what is missing and stays calm about it.', state: initial },
+  { id: 'check', title: 'One look before the price', text: 'Every answer on one page, and a way back into each part.', state: ready },
   { id: 'wait', title: 'Waiting for the price', text: 'One line draws an eight. That is the whole loading screen.', state: asked },
   { id: 'quote-fails', title: 'The price does not come', text: 'The eight stops halfway. Your answers stay, and one press tries again.', state: fail(asked, 'quote'), bad: true },
   { id: 'price', title: 'Your price, £65', text: 'The price, the cover and every answer behind it, on one page.', state: priced },
@@ -26,7 +28,7 @@ export const SCENES: Scene[] = [
   { id: 'update-fails', title: 'The new price does not come', text: 'The old price is marked as out of date, and nobody can pay it by accident.', state: fail(changing, 'recalc'), bad: true },
   { id: 'changed', title: 'Why it is £82 now', text: 'The old price, the new price, the £17 between them and the one reason for it.', state: changed },
   { id: 'refused', title: 'The bank says no', text: 'The card shakes its head. You have not been charged, and your quote is still accepted.', state: run(card({ number: '4000 0000 0000 0002' }), { type: 'pay' }), bad: true },
-  { id: 'code', title: 'The wrong security code', text: 'It takes you straight to the three digits that are wrong.', state: run(card({ cvc: '321' }), { type: 'pay' }), bad: true },
+  { id: 'code', title: 'The wrong security code', text: 'One press takes you to the three digits that are wrong.', state: run(card({ cvc: '321' }), { type: 'pay' }), bad: true },
   { id: 'our-fault', title: 'Something breaks on our side', text: 'We say it was us. The card details stay, so trying again is one press.', state: run(fail(card({}), 'payment'), { type: 'pay' }), bad: true },
   { id: 'closing', title: 'You reload while paying', text: 'Reload as often as you like. It is still one payment and one policy.', state: paid },
   { id: 'done', title: 'Covered', text: 'The policy, the receipt and a reference to copy.', state: settle(paid) },

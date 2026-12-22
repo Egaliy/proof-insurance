@@ -102,7 +102,15 @@ const OPEN = [
 
 /** The background: the line on a walk, with the eight in it unless it is `plain`. `run` keeps it moving, `ways` shows the whole path under it. It uses the ink and the ground of its place. */
 export function Lines({ ways, plain, run }: { ways?: boolean; plain?: boolean; run?: boolean }) {
-  return <svg className={`lines ${ways ? 'ways' : ''} ${run ? 'runs' : ''}`} viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  const el = useRef<SVGSVGElement>(null)
+  // It only moves while someone can see it.
+  useEffect(() => {
+    if (!run) return
+    const seen = new IntersectionObserver(([e]) => el.current?.toggleAttribute('data-off', !e.isIntersecting))
+    seen.observe(el.current!)
+    return () => seen.disconnect()
+  }, [run])
+  return <svg ref={el} className={`lines ${ways ? 'ways' : ''} ${run ? 'runs' : ''}`} viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     {(ways ? OPEN : PATTERN).map((d, i) => <g key={d} className="line" style={{ '--i': i } as object}><path className="ground" d={d} />{ways && <path className="way" d={d} />}<path className="run" d={d} pathLength={1} /></g>)}
     {!plain && <g transform="translate(600 450) rotate(-32) scale(1.5) translate(-96.5 0)" style={{ '--i': 2 } as object}><g className="line"><path className="ground" d={LINE} /></g><Loops /></g>}
   </svg>

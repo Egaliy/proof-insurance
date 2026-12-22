@@ -1,4 +1,4 @@
-import { CreditCard, Eye, RefreshCw, RotateCcw, ShieldCheck, SlidersHorizontal, Tag, Users, WandSparkles, type LucideIcon } from 'lucide-react'
+import { CreditCard, Eye, RefreshCw, RotateCcw, Route, ShieldCheck, SlidersHorizontal, Tag, Users, WandSparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { FORM_STEPS, exampleFor } from './answers'
 import type { Action, RequestKind, State } from './machine'
@@ -23,8 +23,8 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
 
   const fillAll = () => {
     dispatch({ type: 'answer', patch: exampleFor(state.answers.trade) })
-    // The last step stays open: its button asks for the price.
-    FORM_STEPS.slice(0, -1).forEach(step => dispatch({ type: 'submitStep', step }))
+    // It ends right before the price.
+    FORM_STEPS.slice(0, state.short ? -1 : undefined).forEach(step => dispatch({ type: 'submitStep', step }))
     setOpen(false)
   }
   return (
@@ -34,12 +34,13 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
         <section id="demo-panel" className="demo-panel" aria-label="Demo tools for reviewers">
           <p>For reviewers. Customers would not see this.</p>
           <a className="secondary" href="./tour.html" target="_blank" rel="noopener"><Eye aria-hidden="true" />What you may have missed</a>
+          <a className="secondary" href={state.short ? './' : '?short'}><Route aria-hidden="true" />{state.short ? 'The way with a check' : 'Another way, without the check'}</a>
           {!state.quoteId && !state.request && <button className="secondary" onClick={fillAll}><WandSparkles aria-hidden="true" />Autofill all steps</button>}
           <label className="flip">
             <input type="checkbox" role="switch" checked={state.anyTeam} disabled={!!state.request || !!state.policy} onChange={e => dispatch({ type: 'anyTeam', on: e.target.checked })} />
             <span className="track" aria-hidden="true" />
             <Users className="demo-icon" aria-hidden="true" />
-            <span><strong>Any team size</strong><small>Turn it off to allow only 2 or 4 employees, the two prices in the assignment.</small></span>
+            <span><strong>Any team size</strong><small>Off, there are only the two prices from the assignment, for 2 and 4. On, other sizes get an example price.</small></span>
           </label>
           <fieldset>
             <legend>See it break</legend>

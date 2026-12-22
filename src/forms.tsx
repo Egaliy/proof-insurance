@@ -275,8 +275,9 @@ export function Excluded() {
 export function Employees({ a, set, problems, touch, any }: FormProps) {
   const n = wholeNumber(a.employees)
   const rest = { value: a.employees, onChange: (employees: string) => set({ employees }), problem: problems.employees, onFix: set, onBlur: () => a.employees && touch('employees') }
-  if (!any) return <NumberField id="employees" label="Employees" hint="Affects your price. Count full and part time." step={2} first={2} min={2} max={4} digits={4} loose
-    quick={[2, 4]} less="Fewer employees" more="More employees" {...rest} />
+  // Only two prices were given. The number can be pushed anywhere on the ruler, and rolls back to the nearest of the two.
+  if (!any) return <NumberField id="employees" label="Employees" hint="Affects your price. There are prices for 2 and 4 people so far." step={1} first={2} max={20} digits={4} loose
+    rollsTo={(n, up) => n < 3 ? 2 : n > 3 ? 4 : up ? 4 : 2} slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', '20']} less="Fewer employees" more="More employees" {...rest} />
   return <NumberField id="employees" label="Employees" hint={n === 0 ? 'Just you? That counts too.' : n && n >= 100 ? 'That is a lot of names to remember.' : 'Affects your price. Count full and part time.'} step={1} first={1} max={9999} digits={4} loose
     slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', n && n > 20 ? `${n.toLocaleString('en-GB')}, off the scale` : '20']} less="One fewer employee" more="One more employee" {...rest} />
 }
