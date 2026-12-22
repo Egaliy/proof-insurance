@@ -35,8 +35,14 @@ describe('quoting', () => {
     expect(failed).toMatchObject({ failed: 'quote', quotes: [], answers: ready.answers })
     expect(settle(run(failed, { type: 'requestQuote' })).quotes).toHaveLength(1)
   })
+  it('opens a draft saved before the products question was removed', () => {
+    const old = JSON.parse(serialise(quoted)); old.answers.products = ['bread']
+    const s = parse(JSON.stringify(old))!
+    expect(s.answers).toEqual(quoted.answers)
+    expect(currentQuote(s)).toMatchObject({ monthly: 65 })
+  })
   it('resumes at the next unfinished step, even after going back', () => {
-    const s = run(initial, { type: 'answer', patch: { trade: 'retail', products: ['bread'] } }, { type: 'submitStep', step: 'activity' }, { type: 'go', screen: 'activity' })
+    const s = run(initial, { type: 'answer', patch: { trade: 'retail' } }, { type: 'submitStep', step: 'activity' }, { type: 'go', screen: 'activity' })
     expect(resume(parse(serialise(s))!).screen).toBe('details')
     expect(nextUnfinished(ready)).toBe('check')
   })

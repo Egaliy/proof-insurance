@@ -197,12 +197,15 @@ export function serialise(s: State): string {
   return JSON.stringify({ ...s, card: isTest ? s.card : { ...NO_CARD, name: s.card.name } })
 }
 
+/** Drafts saved by an older version may hold questions that are gone. Only the current ones are read. */
+const known = (a: Partial<Answers>) => Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, a[k as keyof Answers] ?? v])) as unknown as Answers
+
 export function parse(raw: string | null): State | null {
   if (!raw) return null
   try {
     const s = JSON.parse(raw) as State
     if (s.version !== 1 || typeof s.answers !== 'object' || !Array.isArray(s.quotes)) return null
-    return { ...initial, ...s, answers: { ...EMPTY, ...s.answers } }
+    return { ...initial, ...s, answers: known(s.answers), draft: s.draft && known(s.draft) }
   } catch { return null }
 }
 

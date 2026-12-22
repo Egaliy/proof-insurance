@@ -3,7 +3,7 @@ import { FORM_STEPS, type FormStep } from './answers'
 import { allowed, type Action, type Screen, type State } from './machine'
 import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, FormScreen, QuoteScreen, RatingScreen } from './screens'
 import { useJourney } from './useJourney'
-import { useScreenFocus } from './ui'
+import { Blur, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
 import './look'
 
@@ -11,7 +11,7 @@ const STAGES: { name: string; screens: Screen[] }[] = [
   { name: 'What you do', screens: ['activity'] },
   { name: 'Your business', screens: ['details'] },
   { name: 'Your cover', screens: ['cover'] },
-  { name: 'About the shop', screens: ['questions'] },
+  { name: 'More details', screens: ['questions'] },
   { name: 'Check', screens: ['check', 'rating'] },
 ]
 const BUYING: { name: string; screens: Screen[] }[] = [
@@ -21,13 +21,21 @@ const BUYING: { name: string; screens: Screen[] }[] = [
 ]
 
 function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action> }) {
+  // The blur only shows once the page has moved under the steps.
+  const nav = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const look = () => nav.current?.toggleAttribute('data-stuck', scrollY > 0 && nav.current.getBoundingClientRect().top <= 0)
+    look(); addEventListener('scroll', look, { passive: true })
+    return () => removeEventListener('scroll', look)
+  }, [state.screen])
   if (state.screen === 'done') return null
   const buying = !!state.quoteId
   const stages = buying ? BUYING : STAGES
   const at = stages.findIndex(s => s.screens.includes(state.screen))
   const locked = !!state.request || state.screen === 'edit'
   return (
-    <nav className="progress" aria-label="Steps">
+    <nav ref={nav} className="progress" aria-label="Steps">
+      <Blur />
       <p>{buying ? 'Buying' : 'Quote'} step {at + 1} of {stages.length}<span className="sr">: {stages[at].name}</span></p>
       <ol>{stages.map((s, i) => {
         // Any step that is already open can be reached with one click.

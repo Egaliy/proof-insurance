@@ -9,7 +9,9 @@ const p = await ctx.newPage(); p.setDefaultTimeout(9000)
 if(process.env.NOSCENE) await p.route('**/look/Scene.tsx*',r=>r.fulfill({contentType:'text/javascript',body:'export default () => null'}))
 const errs=[]; p.on('console',m=>['error','warning'].includes(m.type())&&errs.push(m.text())); p.on('pageerror',e=>errs.push(String(e)))
 let n=0, bad=0
-const shot=async(name,full)=>{ await p.waitForTimeout(rm||!S?60:(/activity-filled|cover|edit4$|quote82$|done$|questions$|quote65$/.test(name)?2500:500)); if(S) await p.screenshot({path:`${S}${tag}-${String(++n).padStart(2,'0')}-${name}.png`,fullPage:!!full}); const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(o>0){bad++;console.log('OVERFLOW',name,o)} }
+const shot=async(name,full)=>{ await p.waitForTimeout(rm||!S?60:(/activity-filled|cover|edit4$|quote82$|done$|questions$|quote65$/.test(name)?2500:500)); if(S) await p.screenshot({path:`${S}${tag}-${String(++n).padStart(2,'0')}-${name}.png`,fullPage:!!full}); const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(o>0){bad++;console.log('OVERFLOW',name,o)}
+  // The blur belongs to the top and bottom edges. It must never cover the page itself.
+  const tall=await p.evaluate(()=>Math.max(0,...[...document.querySelectorAll('.blur')].map(e=>e.getBoundingClientRect().height))); if(tall>200){bad++;console.log('BLUR COVERS',name,tall)} }
 const ok=(c,m)=>{ console.log(c?'ok  ':'FAIL',m); if(!c)bad++ }
 const h=()=>p.locator('main h1').innerText()
 const waitH=async t=>{ await p.waitForFunction(t=>[...document.querySelectorAll('main h1, .hero > .amount .sr')].some(e=>e.textContent.replace(/\s+/g,' ').includes(t)),t,{timeout:9000}) }
@@ -22,7 +24,7 @@ const fill=async()=>{ await btn('Autofill').click(); await p.waitForFunction(()=
 await p.goto('http://localhost:5190/'); await shot('activity')
 await btn('Continue').click(); ok(await p.locator('.problem').count()===1,'step 1 empty shows an error')
 await p.waitForTimeout(700); ok(await p.evaluate(()=>document.activeElement.name)==='trade','focus on first problem'); await shot('activity-errors')
-await p.getByText('Retail bakery').click(); for(const x of ['Bread','Cakes','Pastries']) await p.getByText(x,{exact:true}).click(); await shot('activity-filled')
+await p.getByText('Retail bakery').click(); ok(await btn('Continue').getAttribute('data-ready')==='true','button wakes up when the step is ready'); await shot('activity-filled')
 await btn('Continue').click(); await waitH('Tell us'); ok(await p.evaluate(()=>document.activeElement.tagName)==='H1','focus moves to heading')
 await p.getByLabel('Business name').fill('Willow Bakery'); await p.getByLabel('Postcode').fill('bristol'); await p.getByLabel('Email').fill('alex@'); await p.getByLabel('Town').click()
 ok(await p.locator('.problem').count()===2,'blur shows postcode and email errors'); await btn('Continue').click(); ok(await p.getByLabel('Business name').inputValue()==='Willow Bakery','other entries kept'); await shot('details-errors')
@@ -34,10 +36,10 @@ await fill(); for(const [v,t] of [['','how many'],['-2','negative'],['2.5','whol
 await shot('questions-limit'); await p.getByLabel('Employees').fill('2'); await shot('questions',1)
 await p.goBack(); await waitH('What should we cover'); ok(await p.locator('.covers :checked').count()===2,'browser back keeps cover'); 
 await p.reload(); await waitH('A few more'); ok(await p.getByLabel('Employees').inputValue()==='2','reload returns to next unfinished step')
-await btn('Continue').click(); await waitH('Check your'); await shot('check',1)
+await btn('Continue').click(); await waitH('Check your'); ok((await p.locator('main').innerText()).includes('Retail bakery selling bread, cakes and pastries'),'activity text in full on check'); await shot('check',1)
 await btn('Edit your business').click(); await waitH('Tell us'); await btn('Save and go back').click(); await waitH('Check your')
 await fail('Fail the next quote'); await btn('Get my price').click(); await p.waitForTimeout(1500); await shot('rating'); await waitH('could not get'); ok((await st()).quotes.length===0,'failed quote: none made'); await shot('quote-failed')
-await btn('Try again').dblclick(); await p.waitForTimeout(900); await p.goBack(); await p.waitForTimeout(200); ok((await h()).includes('Working out'),'back while rating stays'); await p.reload(); await waitH('£65'); await p.waitForTimeout(300); { const q=(await st()).quotes.length; ok(q===1,'double click + reload: one quote, found '+q) }; await shot('quote65',1); await shot('quote65-view')
+await btn('Try again').dblclick(); await p.waitForTimeout(900); await p.goBack(); await p.waitForTimeout(200); ok((await h()).includes('Working out'),'back while rating stays'); await p.reload(); await waitH('£65'); await p.waitForTimeout(300); { const q=(await st()).quotes.length; ok(q===1,'double click + reload: one quote, found '+q) }; ok((await p.locator('main').innerText()).includes('Retail bakery selling bread, cakes and pastries'),'activity text in full on quote'); await shot('quote65',1); await shot('quote65-view')
 await btn('Change number of employees').click(); await waitH('Change your'); await p.getByLabel('Employees').fill('-4'); await btn('Save and update').click(); ok(await p.locator('.problem.error').count()===1,'edit: negative blocked'); await p.getByLabel('Employees').fill('4'); await shot('edit4'); await shot('edit4-full',1)
 await btn('Cancel').click(); await waitH('£65'); let s=await st(); ok(s.answers.employees==='2'&&s.quotes.length===1,'cancel: still 2 and £65')
 await p.goBack(); await waitH('Change your'); ok(await p.getByLabel('Employees').inputValue()==='2','back opens edit with saved 2'); 

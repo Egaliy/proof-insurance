@@ -1,10 +1,43 @@
 // The answers, how they are checked, and how they read back as text.
 
-export type Product = 'bread' | 'cakes' | 'pastries'
+/** Trades the search knows. Only the retail bakery has a price. `find` holds other words people type. */
+export const TRADES: { id: string; label: string; activity?: string; detail?: string; find?: string; common?: boolean }[] = [
+  { id: 'retail', label: 'Retail bakery', activity: 'Retail bakery selling bread, cakes and pastries', detail: 'Makes or sells bread, cakes and pastries', find: 'baker cake shop patisserie', common: true },
+  { id: 'cafe', label: 'Café or restaurant', find: 'cafe coffee shop food takeaway bar pub', common: true },
+  { id: 'salon', label: 'Hair or beauty salon', find: 'hairdresser barber nails spa', common: true },
+  { id: 'florist', label: 'Florist', find: 'flowers plants', common: true },
+  { id: 'shop', label: 'Shop', find: 'store retail clothes gifts books', common: true },
+  { id: 'builder', label: 'Builder', find: 'construction roofer plasterer' },
+  { id: 'plumber', label: 'Plumber', find: 'heating gas' },
+  { id: 'electrician', label: 'Electrician', find: 'wiring' },
+  { id: 'cleaner', label: 'Cleaner', find: 'cleaning window' },
+  { id: 'gardener', label: 'Gardener', find: 'landscaping' },
+  { id: 'garage', label: 'Garage', find: 'car mechanic repair' },
+  { id: 'gym', label: 'Gym or personal trainer', find: 'fitness yoga' },
+  { id: 'pets', label: 'Pet groomer', find: 'dog walker' },
+  { id: 'photo', label: 'Photographer', find: 'video film' },
+  { id: 'accountant', label: 'Accountant', find: 'bookkeeper tax' },
+  { id: 'design', label: 'Designer', find: 'graphic web studio' },
+  { id: 'consultant', label: 'Consultant', find: 'office agency it' },
+  { id: 'other', label: 'Something else', common: true },
+]
+const trade = (id: string) => TRADES.find(t => t.id === id)
+export const tradeLabel = (id: string) => trade(id)?.label ?? ''
+
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+/** Trades where every typed word starts a word of the name or its other names. */
+export function findTrades(typed: string) {
+  const words = plain(typed).split(/\s+/).filter(Boolean)
+  if (!words.length) return TRADES.filter(t => t.common)
+  return TRADES.filter(t => {
+    const names = plain(`${t.label} ${t.find ?? ''}`).split(/\s+/)
+    return t.id !== 'other' && words.every(w => names.some(n => n.startsWith(w)))
+  })
+}
 
 export interface Answers {
-  trade: '' | 'retail' | 'cafe' | 'salon' | 'other'
-  products: Product[]
+  /** An id from TRADES, or empty. */
+  trade: string
   businessName: string
   street: string
   town: string
@@ -27,14 +60,14 @@ export type FormStep = 'activity' | 'details' | 'cover' | 'questions'
 export const FORM_STEPS: FormStep[] = ['activity', 'details', 'cover', 'questions']
 
 export const EMPTY: Answers = {
-  trade: '', products: [],
+  trade: '',
   businessName: '', street: '', town: '', postcode: '', contactName: '', email: '',
   liability: false, equipment: false, equipmentAmount: '15,000',
   premises: '', tradingSince: '', turnover: '', employees: '', claims: '', startDate: '',
 }
 
 export const SAMPLE: Answers = {
-  trade: 'retail', products: ['bread', 'cakes', 'pastries'],
+  trade: 'retail',
   businessName: 'Willow Bakery', street: '24 Willow Lane', town: 'Bristol', postcode: 'BS1 4QA',
   contactName: 'Alex Morgan', email: 'alex@willowbakery.example',
   liability: true, equipment: true, equipmentAmount: '15,000',
@@ -43,18 +76,20 @@ export const SAMPLE: Answers = {
 }
 
 export const STEP_FIELDS: Record<FormStep, (keyof Answers)[]> = {
-  activity: ['trade', 'products'],
+  activity: ['trade'],
   details: ['businessName', 'street', 'town', 'postcode', 'contactName', 'email'],
   cover: ['liability', 'equipment', 'equipmentAmount'],
   questions: ['premises', 'tradingSince', 'turnover', 'employees', 'claims', 'startDate'],
 }
 
 /** `error`: the answer is missing or wrong. `limit`: the answer is fine, but this demo has no price for it. */
-export interface Problem { kind: 'error' | 'limit'; text: string }
+export interface Problem { kind: 'error' | 'limit'; text: string; fix?: Fix[] }
+/** One press that puts in an answer that works. */
+export interface Fix { label: string; patch: Partial<Answers> }
 export type Problems = Partial<Record<Field, Problem>>
 
 const error = (text: string): Problem => ({ kind: 'error', text })
-const limit = (text: string): Problem => ({ kind: 'limit', text })
+const limit = (text: string, ...fix: Fix[]): Problem => ({ kind: 'limit', text, fix })
 
 /** Whole numbers only, commas and a pound sign allowed. Anything else is null. */
 export function wholeNumber(raw: string): number | null {
@@ -74,15 +109,14 @@ function checkEmployees(raw: string): Problem | undefined {
   if (/^\d*[.,]\d+$/.test(s) && wholeNumber(s) === null) return error('Enter a whole number. Count a part-time person as 1.')
   const n = wholeNumber(s)
   if (n === null) return error('Enter a whole number using digits, like 2.')
-  if (!(n in PRICES)) return limit(`This demo only has prices for 2 or 4 employees, so it cannot price ${n}. Enter 2 or 4 to carry on.`)
+  if (!(n in PRICES)) return limit(`This demo only has prices for 2 or 4 employees, so it cannot price ${n}. Choose one to carry on.`, { label: 'Use 2', patch: { employees: '2' } }, { label: 'Use 4', patch: { employees: '4' } })
 }
 
 export function problemsIn(step: FormStep, a: Answers): Problems {
   const p: Problems = {}
   if (step === 'activity') {
-    if (!a.trade) p.trade = error('Choose the option closest to your business.')
-    else if (a.trade !== 'retail') p.trade = limit('This demo only has prices for a retail bakery. Choose that to carry on.')
-    if (a.trade === 'retail' && !a.products.length) p.products = error('Choose at least one thing you sell.')
+    if (!a.trade) p.trade = error('Type your trade, or pick the closest one.')
+    else if (a.trade !== 'retail') p.trade = limit('This demo only has prices for a retail bakery.', { label: 'Use Retail bakery', patch: { trade: 'retail' } })
   }
   if (step === 'details') {
     if (!a.businessName.trim()) p.businessName = error('Enter the name of your business.')
@@ -96,17 +130,17 @@ export function problemsIn(step: FormStep, a: Answers): Problems {
   }
   if (step === 'cover') {
     if (!a.liability && !a.equipment) p.coverChoice = error('Choose the cover you need.')
-    else if (!a.liability || !a.equipment) p.coverChoice = limit('This demo only has a price for both covers together. Choose both to carry on.')
+    else if (!a.liability || !a.equipment) p.coverChoice = limit('This demo only has a price for both covers together.', { label: 'Choose both', patch: { liability: true, equipment: true } })
     if (a.equipment) {
       const n = wholeNumber(a.equipmentAmount)
       if (!a.equipmentAmount.trim()) p.equipmentAmount = error('Enter how much equipment cover you need.')
       else if (n === null || n === 0) p.equipmentAmount = error('Enter an amount in whole pounds, like 15,000.')
-      else if (n !== 15000) p.equipmentAmount = limit('This demo only has a price for £15,000 of equipment cover. Enter 15,000 to carry on.')
+      else if (n !== 15000) p.equipmentAmount = limit('This demo only has a price for £15,000 of equipment cover.', { label: 'Use £15,000', patch: { equipmentAmount: '15,000' } })
     }
   }
   if (step === 'questions') {
     if (!a.premises) p.premises = error('Choose the option that describes your premises.')
-    else if (a.premises !== 'leased') p.premises = limit('This demo only has prices for one leased shop. Choose that to carry on.')
+    else if (a.premises !== 'leased') p.premises = limit('This demo only has prices for one leased shop.', { label: 'Use One leased shop', patch: { premises: 'leased' } })
     const year = a.tradingSince.trim()
     if (!year) p.tradingSince = error('Enter the year you started trading.')
     else if (!/^\d{4}$/.test(year) || +year < 1800) p.tradingSince = error('Enter a year with four digits, like 2023.')
@@ -116,9 +150,9 @@ export function problemsIn(step: FormStep, a: Answers): Problems {
     const e = checkEmployees(a.employees)
     if (e) p.employees = e
     if (!a.claims) p.claims = error('Choose whether you have made a claim.')
-    else if (a.claims !== 'none') p.claims = limit('This demo only has prices for a business with no past claims. Choose that to carry on.')
+    else if (a.claims !== 'none') p.claims = limit('This demo only has prices for a business with no past claims.', { label: 'Use None', patch: { claims: 'none' } })
     if (!a.startDate) p.startDate = error('Enter the date you want cover to start.')
-    else if (a.startDate !== '2026-12-07') p.startDate = limit('This demo can only start cover on 7 December 2026. Choose that date to carry on.')
+    else if (a.startDate !== '2026-12-07') p.startDate = limit('This demo can only start cover on 7 December 2026.', { label: 'Use 7 December', patch: { startDate: '2026-12-07' } })
   }
   return p
 }
@@ -132,7 +166,6 @@ export function tidy(a: Answers): Answers {
   const pc = a.postcode.trim().toUpperCase().replace(/\s+/g, '')
   return {
     ...a,
-    products: (['bread', 'cakes', 'pastries'] as Product[]).filter(p => a.products.includes(p)),
     businessName: a.businessName.trim(), street: a.street.trim(), town: a.town.trim(),
     postcode: pc.length > 4 ? `${pc.slice(0, -3)} ${pc.slice(-3)}` : pc,
     contactName: a.contactName.trim(), email: a.email.trim(),
@@ -144,14 +177,8 @@ export function tidy(a: Answers): Answers {
 
 export const listWords = (w: string[]) => w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w.at(-1)}`
 export const people = (n: number | string) => `${n} ${String(n) === '1' ? 'employee' : 'employees'}`
-const TRADES = { '': '', retail: 'Retail bakery', cafe: 'Café or restaurant', salon: 'Hair or beauty salon', other: 'Something else' }
 
-export function activityText(a: Answers) {
-  const t = TRADES[a.trade]
-  if (a.trade !== 'retail') return t
-  const products = listWords((['bread', 'cakes', 'pastries'] as Product[]).filter(p => a.products.includes(p)))
-  return products ? `${t} selling ${products}` : t
-}
+export const activityText = (a: Answers) => trade(a.trade)?.activity ?? tradeLabel(a.trade)
 export const addressText = (a: Answers) => [a.street, a.town, a.postcode].filter(Boolean).join(', ')
 export function dateText(iso: string) {
   const [y, m, d] = iso.split('-').map(Number)
@@ -160,7 +187,7 @@ export function dateText(iso: string) {
 }
 
 export const SECTION_TITLES: Record<FormStep, string> = {
-  activity: 'What you do', details: 'Your business', cover: 'Your cover', questions: 'About the shop',
+  activity: 'What you do', details: 'Your business', cover: 'Your cover', questions: 'About the business',
 }
 
 export function summary(step: FormStep, a: Answers): [label: string, value: string][] {

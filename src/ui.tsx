@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Info, Minus, Plus, X, type LucideIcon } from 'lucide-react'
-import { wholeNumber, type Problem } from './answers'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Info, Minus, Plus, UserRound, X, type LucideIcon } from 'lucide-react'
+import { wholeNumber, type Answers, type Problem } from './answers'
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -19,35 +19,71 @@ export function Heading({ children, note }: { children: ReactNode; note?: ReactN
   )
 }
 
-export function Note({ id, problem }: { id: string; problem?: Problem }) {
+export type OnFix = (patch: Partial<Answers>) => void
+
+export function Note({ id, problem, onFix }: { id: string; problem?: Problem; onFix?: OnFix }) {
+  const fix = (patch: Partial<Answers>) => {
+    onFix!(patch)
+    requestAnimationFrame(() => document.querySelector<HTMLElement>('main .primary')?.focus({ preventScroll: true }))
+  }
   return (
     <div id={id} aria-live="polite">
       {problem && (
-        <p className={`problem ${problem.kind}`}>
+        <div className={`problem ${problem.kind}`}>
           <Icon name={problem.kind === 'error' ? 'alert' : 'info'} />
-          <span><span className="sr">{problem.kind === 'error' ? 'Error: ' : 'Demo limit: '}</span>{problem.text}</span>
-        </p>
+          <div><span className="sr">{problem.kind === 'error' ? 'Error: ' : 'Demo limit: '}</span>{problem.text}
+            {onFix && !!problem.fix?.length && <span className="fixes">{problem.fix.map(f => <button type="button" key={f.label} onClick={() => fix(f.patch)}>{f.label}</button>)}</span>}</div>
+        </div>
       )}
     </div>
   )
 }
 
+export interface Suggestion { key: string; label: string; detail?: string; pick: () => void }
 interface TextProps {
   id: string; label: string; value: string; onChange: (v: string) => void
   hint?: ReactNode; problem?: Problem; onBlur?: () => void
-  type?: string; inputMode?: 'text' | 'numeric' | 'email'; autoComplete?: string; disabled?: boolean; min?: string; placeholder?: string
+  type?: string; inputMode?: 'text' | 'numeric' | 'email'; autoComplete?: string; disabled?: boolean; min?: string
   /** Shows a tick at the end of the field. */
   valid?: boolean
+  /** Offered under the field while it has focus. */
+  suggest?: Suggestion[]
+  /** The rest of a fixed pattern, shown faintly after the typed text. */
+  rest?: string
 }
-export function TextField({ id, label, value, onChange, hint, problem, onBlur, type = 'text', inputMode, autoComplete, disabled, min, valid }: TextProps) {
+export function TextField({ id, label, value, onChange, hint, problem, onBlur, type = 'text', inputMode, autoComplete, disabled, min, valid, suggest = [], rest }: TextProps) {
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+  const list = open ? suggest : []
+  const pick = (s: Suggestion) => { setOpen(false); setActive(-1); s.pick() }
+  const keys = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') { setOpen(false); setActive(-1) }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && suggest.length) {
+      e.preventDefault(); setOpen(true)
+      setActive(i => (i + (e.key === 'ArrowDown' ? 1 : i < 0 ? 0 : -1) + suggest.length) % suggest.length)
+    }
+    if (e.key === 'Enter' && list[active]) { e.preventDefault(); pick(list[active]) }
+  }
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className={`control ${problem ? problem.kind : ''}`}>
         <input id={id} name={id} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value} disabled={disabled} min={min}
           aria-invalid={!!problem} aria-describedby={`${hint ? `${id}-hint ` : ''}${id}-note`}
-          onChange={e => onChange(e.target.value)} onBlur={onBlur} />
+          {...(suggest.length || list.length ? { role: 'combobox', 'aria-expanded': !!list.length, 'aria-controls': `${id}-list`, 'aria-autocomplete': 'list' as const, 'aria-activedescendant': list[active] ? `${id}-${active}` : undefined } : {})}
+          onFocus={() => setOpen(true)} onKeyDown={keys}
+          onChange={e => { onChange(e.target.value); setOpen(true); setActive(-1) }} onBlur={() => { setOpen(false); onBlur?.() }} />
+        {rest && <span className="rest" aria-hidden="true"><span>{value}</span>{rest}</span>}
         {valid && !problem && <span className="ok"><Icon name="check" /></span>}
+        {!!list.length && (
+          <div className="menu" id={`${id}-list`} role="listbox" aria-label={`Suggestions for ${label}`}>
+            {list.map((s, i) => (
+              <div key={s.key} id={`${id}-${i}`} role="option" aria-selected={i === active} className={i === active ? 'active' : ''} onMouseDown={e => e.preventDefault()} onClick={() => pick(s)}>
+                <strong>{s.label}</strong>{s.detail && <small>{s.detail}</small>}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       {hint && !problem && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <Note id={`${id}-note`} problem={problem} />
@@ -66,15 +102,26 @@ interface NumberProps {
   commas?: boolean
   slider?: { min: number; max: number; step: number }
   less: string; more: string
+  /** Common answers, one press each. */
+  quick?: number[]
+  onFix?: OnFix; children?: ReactNode
 }
 /** Type it, press plus and minus, hold them, use the arrow keys, or drag. */
-export function NumberField({ id, label, value, onChange, onBlur, problem, hint, prefix, step, min = 0, max = Infinity, first, commas, slider, less, more }: NumberProps) {
+export function NumberField({ id, label, value, onChange, onBlur, problem, hint, prefix, step, min = 0, max = Infinity, first, commas, slider, less, more, quick, onFix, children }: NumberProps) {
   const input = useRef<HTMLInputElement>(null)
   const latest = useRef(value); latest.current = value
   const caret = useRef<number | null>(null)
   const [settling, setSettling] = useState(false)
   const settle = useRef(0), hold = useRef(0), held = useRef(false)
   const n = wholeNumber(value)
+  // Digits roll when the number changes by a press. Typing and dragging stay instant.
+  const rolling = useRef<{ from: string; dir: number } | null>(null), stopRoll = useRef<() => void>(null), rolledAt = useRef(0)
+  const jump = (v: string, dir: number) => {
+    stopRoll.current?.()
+    if (performance.now() - rolledAt.current > 160) rolling.current = { from: latest.current, dir }
+    rolledAt.current = performance.now()
+    latest.current = v; pause(); onChange(v)
+  }
   const show = (v: number) => commas ? v.toLocaleString('en-GB') : String(v)
 
   // Passing through 3 on the way to 4 should not flash a message.
@@ -83,8 +130,7 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
     const now = wholeNumber(latest.current)
     const next = now === null ? first : dir > 0 ? (Math.floor(now / step) + 1) * step : (Math.ceil(now / step) - 1) * step
     const v = show(Math.min(max, Math.max(min, next)))
-    latest.current = v
-    pause(); onChange(v)
+    if (v !== latest.current) jump(v, dir)
   }
   const stop = () => clearTimeout(hold.current)
   const press = (dir: 1 | -1) => {
@@ -96,12 +142,17 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
   useEffect(() => () => { clearTimeout(settle.current); clearTimeout(hold.current) }, [])
 
   const type = (el: HTMLInputElement) => {
+    stopRoll.current?.()
     const raw = el.value
     // Anything that is not a plain number stays exactly as typed, so it can be corrected.
     if (!commas || !/^[\d,]+$/.test(raw) || !raw.replaceAll(',', '')) return onChange(raw)
     caret.current = raw.slice(0, el.selectionStart ?? raw.length).replaceAll(',', '').length
     onChange(Number(raw.replaceAll(',', '').slice(0, 12)).toLocaleString('en-GB'))
   }
+  useLayoutEffect(() => {
+    const how = rolling.current; rolling.current = null
+    if (how?.from && input.current && !calm()) stopRoll.current = roll(input.current, how.from, how.dir)
+  }, [value])
   useLayoutEffect(() => {
     if (caret.current === null || !input.current) return
     let at = 0, digits = caret.current
@@ -134,18 +185,43 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
         </span>
         {button(1)}
       </div>
-      {slider && <input className="slider" type="range" aria-label={`${label}, slider`} aria-valuetext={`${prefix ?? ''}${show(at)}`} min={slider.min} max={slider.max} step={slider.step} value={at}
-        style={{ '--at': (at - slider.min) / (slider.max - slider.min) } as CSSProperties} onChange={e => { pause(); onChange(show(+e.target.value)) }} />}
+      {children}
+      {slider && <div className="ruler">
+        <Ruler at={n === null ? null : (at - slider.min) / (slider.max - slider.min)} />
+        <input className="slider" type="range" aria-label={`${label}, slider`} aria-valuetext={`${prefix ?? ''}${show(at)}`} min={slider.min} max={slider.max} step={slider.step} value={at}
+          onChange={e => { stopRoll.current?.(); pause(); onChange(show(+e.target.value)) }} />
+      </div>}
+      {quick && <div className="quick">{quick.map(q => <button type="button" key={q} aria-pressed={n === q} onClick={() => { if (n !== q) jump(show(q), q > (n ?? 0) ? 1 : -1); onBlur?.() }}>{prefix}{show(q)}</button>)}</div>}
       {hint && !shown && <p className="hint" id={`${id}-hint`}>{hint}</p>}
-      <Note id={`${id}-note`} problem={shown} />
+      <Note id={`${id}-note`} problem={shown} onFix={onFix} />
+    </div>
+  )
+}
+
+/** Bars that fill up to the number and rise around it. */
+function Ruler({ at }: { at: number | null }) {
+  const count = 41
+  return <span className="bars" aria-hidden="true">{Array.from({ length: count }, (_, i) => {
+    const far = at === null ? 99 : Math.abs(i - at * (count - 1))
+    return <i key={i} className={at !== null && i <= at * (count - 1) + .01 ? 'on' : ''} style={{ transform: `scaleY(${(.32 + .68 * Math.exp(-(far ** 2) / 9)).toFixed(3)})` }} />
+  })}</span>
+}
+
+/** The team as people. Press one to set the number. The field above says the same to screen readers. */
+export function Team({ value, onPick }: { value: string; onPick: (v: string) => void }) {
+  const n = wholeNumber(value) ?? 0
+  return (
+    <div className="team" aria-hidden="true">
+      {Array.from({ length: 10 }, (_, i) => <button type="button" key={i} tabIndex={-1} className={i < n ? 'on' : ''} onClick={() => onPick(String(i + 1))}><UserRound /></button>)}
+      <span className={n > 10 ? 'more on' : 'more'}>{n > 10 ? `+${n - 10}` : ''}</span>
     </div>
   )
 }
 
 interface Option<T> { value: T; label: string; detail?: string; icon?: LucideIcon }
 /** One choice out of a few. `tiles` for big targets with icons, `switch` for two short answers. */
-export function Choices<T extends string>({ id, legend, look = 'tiles', options, value, onChange, problem, children }: {
-  id: string; legend: string; look?: 'tiles' | 'switch'; value: T | ''; onChange: (v: T) => void; problem?: Problem; options: Option<T>[]; children?: ReactNode
+export function Choices<T extends string>({ id, legend, look = 'tiles', options, value, onChange, problem, onFix, children }: {
+  id: string; legend: string; look?: 'tiles' | 'switch'; value: T | ''; onChange: (v: T) => void; problem?: Problem; onFix?: OnFix; options: Option<T>[]; children?: ReactNode
 }) {
   return (
     <fieldset className="field" aria-describedby={`${id}-note`}>
@@ -161,7 +237,7 @@ export function Choices<T extends string>({ id, legend, look = 'tiles', options,
         ))}
       </div>
       {children}
-      <Note id={`${id}-note`} problem={problem} />
+      <Note id={`${id}-note`} problem={problem} onFix={onFix} />
     </fieldset>
   )
 }
@@ -185,7 +261,38 @@ export function Price({ value, from }: { value: number; from?: number }) {
 }
 
 export function Actions({ children }: { children: ReactNode }) {
-  return <div className="actions">{children}</div>
+  return <div className="actions"><Blur />{children}</div>
+}
+
+/** Blur that grows towards the edge of the window. Each layer is stronger and shorter than the one before. */
+export function Blur() {
+  return <span className="blur" aria-hidden="true"><i /><i /><i /><i /><i /></span>
+}
+
+/**
+ * The main button. Grey with the number of answers left until the step is ready, then it wakes up.
+ * It can still be pressed while grey: that shows what is missing, which a disabled button cannot do.
+ */
+export function Primary({ found = {}, ready = !Object.keys(found).length, busy, children }: { found?: Partial<Record<string, Problem>>; ready?: boolean; busy?: boolean; children: ReactNode }) {
+  const el = useRef<HTMLButtonElement>(null)
+  const was = useRef(ready)
+  useEffect(() => {
+    if (ready && !was.current && el.current && !el.current.closest('[data-filling]')) wake(el.current)
+    was.current = ready
+  }, [ready])
+  const left = Object.values(found).filter(p => p?.kind === 'error').length
+  return (
+    <button ref={el} className="primary" data-ready={ready} aria-disabled={busy}>
+      {children}
+      {!busy && <span className="end">{!ready && left > 0 ? <span className="left">{left} left</span> : ready && <Icon name="right" />}</span>}
+    </button>
+  )
+}
+
+function wake(button: Element) {
+  if (calm()) return
+  button.animate([{ transform: 'scale(.97)' }, { transform: 'scale(1.035)', offset: .45 }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.3, .7, .3, 1)' })
+  button.querySelector('.end')?.animate([{ transform: 'translateX(-10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 120, fill: 'backwards', easing: 'cubic-bezier(.2, .8, .3, 1)' })
 }
 
 /** Every screen starts at the top with focus on its heading, except the very first load. */
@@ -206,13 +313,83 @@ export function focusFirstProblem() {
   })
 }
 
-/** After an autofill: a light passes down the filled fields, and Enter is ready to continue. */
-export function showFilled() {
+/** A copy of the field's text, exactly on top of it, that can be animated letter by letter. */
+function ghostOf(control: HTMLElement, input: HTMLInputElement) {
+  control.querySelector('.ghost')?.remove()
+  const box = control.getBoundingClientRect(), r = input.getBoundingClientRect(), look = getComputedStyle(input)
+  const ghost = document.createElement('span')
+  ghost.className = 'ghost'; ghost.setAttribute('aria-hidden', 'true')
+  Object.assign(ghost.style, {
+    left: `${r.left - box.left - control.clientLeft}px`, top: `${r.top - box.top - control.clientTop}px`, width: `${r.width}px`, height: `${r.height}px`,
+    fontFamily: look.fontFamily, fontSize: look.fontSize, fontWeight: look.fontWeight, lineHeight: look.lineHeight, letterSpacing: look.letterSpacing, fontVariantNumeric: look.fontVariantNumeric, padding: look.padding, justifyContent: look.textAlign === 'center' ? 'center' : 'start',
+  })
+  return ghost
+}
+
+/** Changed digits slide out and the new ones slide in. Returns a way to stop early. */
+function roll(input: HTMLInputElement, from: string, dir: number) {
+  const control = input.closest<HTMLElement>('.control')!, to = input.value, ghost = ghostOf(control, input)
+  ;[...to].forEach((c, i) => {
+    const old = from[from.length - (to.length - i)], s = document.createElement('b')
+    s.textContent = c
+    ghost.append(s)
+    if (old === c) return
+    const wait = (to.length - 1 - i) * 18
+    s.animate([{ transform: `translateY(${dir * 75}%)`, opacity: 0, filter: 'blur(3px)' }, { transform: 'none', opacity: 1, filter: 'none' }], { duration: 260, delay: wait, fill: 'backwards', easing: 'cubic-bezier(.2, .8, .3, 1)' })
+  })
+  control.append(ghost); control.dataset.typing = ''
+  const stop = () => { clearTimeout(timer); if (ghost.isConnected) { ghost.remove(); delete control.dataset.typing } }
+  const timer = setTimeout(stop, 260 + to.length * 18)
+  return stop
+}
+
+/** Letters appear one by one over the real field, which already holds the full answer. Returns how long it takes. */
+function typeIn(control: HTMLElement, input: HTMLInputElement, delay: number) {
+  const step = Math.min(38, 620 / input.value.length), time = step * input.value.length + 300
+  const ghost = ghostOf(control, input)
+  ;[...input.value].forEach((c, i) => {
+    const s = document.createElement('span')
+    s.textContent = c
+    s.style.setProperty('--d', `${delay + i * step}ms`); s.style.setProperty('--step', `${step}ms`)
+    ghost.append(s)
+  })
+  control.append(ghost); control.dataset.typing = ''
+  control.querySelector('.value > span')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay, fill: 'backwards' })
+  const glow = control.animate([{}, { borderColor: '#3b5bfd', boxShadow: '0 0 0 4px #3b5bfd26', background: '#fff', offset: .2 }, { borderColor: '#3b5bfd', boxShadow: '0 0 0 4px #3b5bfd26', background: '#fff', offset: .7 }, {}], { duration: time + 250, delay })
+  const end = () => { ghost.remove(); delete control.dataset.typing; glow.cancel(); clearTimeout(timer); control.removeEventListener('focusin', end); control.removeEventListener('pointerdown', end) }
+  const timer = setTimeout(end, delay + time)
+  // Someone who starts editing sees the real field at once.
+  control.addEventListener('focusin', end); control.addEventListener('pointerdown', end)
+  return time
+}
+
+const CHOSEN = 'main .tiles label:has(:checked), main .tiles [aria-selected=true], main .switch label:has(:checked)'
+
+/** Call right before an autofill changes the answers. Plays only what changed, top to bottom, then wakes the main button. */
+export function showFilled(focus = 'main .primary') {
+  const form = document.querySelector<HTMLElement>('main form')
+  if (!form) return
+  const before = new Map([...form.querySelectorAll<HTMLInputElement>('.control input')].map(i => [i.id, i.value]))
+  const chosen = new Set(document.querySelectorAll(CHOSEN))
+  form.dataset.filling = ''
   requestAnimationFrame(() => {
-    if (!calm()) document.querySelectorAll('main .control, main .tiles :checked, main .switch :checked').forEach((el, i) => {
-      const target = el.matches('input') ? el.parentElement! : el
-      target.animate([{ boxShadow: '0 0 0 0 #3b5bfd00', transform: 'scale(.985)' }, { boxShadow: '0 0 0 5px #3b5bfd33', transform: 'none', offset: .4 }, { boxShadow: '0 0 0 9px #3b5bfd00' }], { duration: 750, delay: i * 65, easing: 'ease-out' })
+    const button = form.querySelector<HTMLElement>('.primary')
+    let at = 0, last = 0
+    if (!calm()) form.querySelectorAll<HTMLElement>(`.control, ${CHOSEN}`).forEach(el => {
+      if (!el.matches('.control')) {
+        if (chosen.has(el)) return
+        const start = { delay: at, fill: 'backwards', easing: 'cubic-bezier(.2, .8, .3, 1)' } as const
+        el.animate([{ backgroundColor: '#f4f4f7', borderColor: '#d6d6df', boxShadow: '0 0 0 0 #3b5bfd00' }, { boxShadow: '0 0 0 5px #3b5bfd26', offset: .4 }, {}], { duration: 480, ...start })
+        el.querySelector('.ok')?.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.15)', offset: .6 }, { transform: 'none' }], { duration: 420, ...start })
+        last = Math.max(last, at + 420); at += 130
+        return
+      }
+      const input = el.querySelector<HTMLInputElement>('input')
+      if (!input?.value || input.type === 'date' || before.get(input.id) === input.value) return
+      const time = typeIn(el, input, at)
+      last = Math.max(last, at + time); at += time * .32
     })
-    document.querySelector<HTMLElement>('main .primary')?.focus({ preventScroll: true })
+    document.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true })
+    setTimeout(() => { delete form.dataset.filling; if (last && button?.dataset.ready === 'true') wake(button) }, last)
   })
 }

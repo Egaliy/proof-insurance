@@ -3,7 +3,7 @@ import { Copy, WandSparkles } from 'lucide-react'
 import { FORM_STEPS, SAMPLE, SECTION_TITLES, STEP_FIELDS, TERMS, addressText, activityText, people, problemsIn, summary, type Answers, type Field, type FormStep, type Problem, type Problems } from './answers'
 import { TEST_CARD, currentQuote, isAccepted, isStale, previousQuote, type Action, type Card, type State } from './machine'
 import { Employees, Excluded, StepForm } from './forms'
-import { Actions, Heading, Icon, Note, Price, TextField, focusFirstProblem, showFilled } from './ui'
+import { Actions, Primary, Heading, Icon, Note, Price, TextField, focusFirstProblem, showFilled } from './ui'
 import { Waiting } from './look'
 import { WAIT } from './useJourney'
 
@@ -37,8 +37,8 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
   const submit = (e: FormEvent) => { e.preventDefault(); if (check()) dispatch({ type: 'submitStep', step }) }
   // For this demo: puts in the Willow Bakery answers for this step.
   const fill = () => {
-    dispatch({ type: 'answer', patch: Object.fromEntries(STEP_FIELDS[step].map(f => [f, SAMPLE[f]])) as Partial<Answers> })
     showFilled()
+    dispatch({ type: 'answer', patch: Object.fromEntries(STEP_FIELDS[step].map(f => [f, SAMPLE[f]])) as Partial<Answers> })
   }
   return (
     <form onSubmit={submit} noValidate>
@@ -48,7 +48,7 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
       </div>
       <StepForm step={step} a={state.answers} set={patch => dispatch({ type: 'answer', patch })} problems={shown} found={found} touch={touch} />
       <Actions>
-        <button className="primary">{state.fromCheck ? 'Save and go back to check' : 'Continue'}<Icon name="right" /></button>
+        <Primary found={found}>{state.fromCheck ? 'Save and go back' : 'Continue'}</Primary>
         {i > 0 && !state.fromCheck && <button type="button" className="quiet" onClick={() => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] })}>Back</button>}
       </Actions>
     </form>
@@ -126,7 +126,7 @@ function CoverDetails() {
       <h2>What is covered</h2>
       <ul className="terms">
         {row('Public liability', `Up to ${TERMS.liabilityLimit}`, 'If a customer or passer-by is hurt, or their things are damaged, because of your business.')}
-        {row('Business equipment', '£15,000 of cover', 'For the things you use to run the shop, like your oven and mixer.')}
+        {row('Business equipment', '£15,000 of cover', 'For the things you use to do your work, like tools, machines or an oven.')}
         <li><span className="yes"><Icon name="info" /></span><div><h3>What you pay on an equipment claim</h3><p>This is called the excess. If a £1,000 mixer is covered by a claim, you pay £250 and we pay £750.</p></div><b>The first {TERMS.excess}</b></li>
       </ul>
       <Excluded />
@@ -283,7 +283,7 @@ export function AcceptScreen({ state, dispatch }: P) {
         <Note id="agree-note" problem={problem} />
       </div>
       <Actions>
-        <button className="primary">Accept and go to payment<Icon name="right" /></button>
+        <Primary ready={ticked}>Accept and go to payment</Primary>
         <button type="button" className="quiet" onClick={() => dispatch({ type: 'go', screen: 'quote' })}>Back</button>
       </Actions>
     </form>
@@ -337,7 +337,7 @@ export function CheckoutScreen({ state, dispatch }: P) {
       <div className="test-card">
         <div><strong>Demo checkout. No money moves.</strong>
           <p>Do not enter a real card. Test card: <span className="nowrap">4242 4242 4242 4242</span>, <span className="nowrap">expiry 12 / 30</span>, <span className="nowrap">code 123</span>.</p></div>
-        <button type="button" className="autofill" disabled={busy} onClick={() => { set({ ...TEST_CARD, name: state.answers.contactName }); setAll(false); showFilled() }}><WandSparkles aria-hidden="true" />Autofill</button>
+        <button type="button" className="autofill" disabled={busy} onClick={() => { showFilled(); set({ ...TEST_CARD, name: state.answers.contactName }); setAll(false) }}><WandSparkles aria-hidden="true" />Autofill</button>
       </div>
       <div className="card">
       <TextField id="cardName" label="Name on card" autoComplete="off" value={card.name} onChange={name => set({ name })} problem={shown.name} valid={!found.name} disabled={busy} />
@@ -350,7 +350,7 @@ export function CheckoutScreen({ state, dispatch }: P) {
       <div className="card"><Summary rows={[['Due today', `£${quote.monthly}`], ['Then', `11 monthly payments of £${quote.monthly}`], ['Total', `£${quote.monthly * 12}, no extra fees`], ['Receipt for', state.answers.email]]} /></div>
       <p className="sr" role="status">{busy ? 'Processing your test payment' : ''}</p>
       <Actions>
-        <button className="primary" aria-disabled={busy}>{busy ? <><span className="spinner" aria-hidden="true" />Processing payment</> : state.failed === 'payment' ? `Try again, pay £${quote.monthly}` : `Pay £${quote.monthly} test payment`}</button>
+        <Primary found={found} busy={busy}>{busy ? <><span className="spinner" aria-hidden="true" />Processing payment</> : state.failed === 'payment' ? `Try again, pay £${quote.monthly}` : `Pay £${quote.monthly} test payment`}</Primary>
         {!busy && <button type="button" className="quiet" onClick={() => dispatch({ type: 'go', screen: 'accept' })}>Back</button>}
       </Actions>
     </form>
@@ -372,6 +372,7 @@ export function DoneScreen({ state, dispatch }: P) {
         <header><h2 id="policy-title">Demo policy</h2><span className="tag active"><Icon name="check" />Active</span></header>
         <Summary rows={[
           ['Policy reference', TERMS.reference],
+          ['Business activity', activityText(a)],
           ['Cover dates', `${TERMS.start} to ${TERMS.end}`],
           ['Employees', String(p.employees)],
           ['Agreed price', `£${p.monthly} a month`],
