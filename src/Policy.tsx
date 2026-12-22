@@ -1,21 +1,24 @@
 // The policy, next to the form. The line of the brand moves over it.
+import type { CSSProperties } from 'react'
 import { activityText, addressText, coverDates, people, TERMS, wholeNumber, pounds } from './answers'
 import { currentQuote, isAccepted, isStale, type State } from './machine'
 import { Lines } from './look'
+import { Written, sizeFor } from './look/written'
 
 export function Policy({ state }: { state: State }) {
   const a = state.draft ?? state.answers, quote = currentQuote(state), stale = isStale(state)
+  const name = a.businessName.trim().replace(/\s+/g, ' ')
   const paying = state.screen === 'checkout'
   const count = a.employees.trim(), n = wholeNumber(count)
   const changed = !!quote && n !== null && n !== quote.employees
   // Answers that are not in yet show as a quiet line, so the paper never jumps.
-  const row = (name: string, value: string | false) => <div key={name} className={value ? '' : 'blank'}><dt>{name}</dt><dd key={value || ''}>{value || <span className="sr">not answered yet</span>}</dd></div>
+  const row = (name: string, value: string | false) => <div key={name} className={value ? '' : 'blank'}><dt>{name}</dt><dd>{value ? <Written text={value} /> : <span className="sr">not answered yet</span>}</dd></div>
   return (
     <aside className="policy" data-priced={!!quote || undefined} aria-label="Your policy so far">
       <div className="policy-in">
         <div className="poster"><Lines plain run /><p className="policy-top"><span>{paying ? 'You are buying' : 'Your policy'}</span><span>{isAccepted(state) ? 'Accepted' : quote ? 'Quote ready' : 'Draft'}</span></p>
         </div><div className="policy-body">
-        <p className="policy-name">{a.businessName.trim() || 'Your business'}</p>
+        <p className="policy-name" data-empty={!name || undefined} style={{ '--size': sizeFor(name || 'Your business') } as CSSProperties}>{name ? <Written text={name} caret /> : 'Your business'}</p>
         <p className="policy-what">{a.trade ? activityText(a) : 'It fills in as you answer.'}</p>
         <dl>
           {row('Address', addressText(a))}
