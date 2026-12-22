@@ -4,7 +4,7 @@ import { FORM_STEPS, SAMPLE, SECTION_TITLES, STEP_FIELDS, TERMS, addressText, ac
 import { TEST_CARD, currentQuote, isAccepted, isStale, previousQuote, type Action, type Card, type State } from './machine'
 import { Employees, Excluded, StepForm } from './forms'
 import { Actions, Primary, Heading, Icon, Note, Price, TextField, focusFirstProblem, showFilled } from './ui'
-import { Waiting } from './look'
+import { Loops, Tangle, Waiting } from './look'
 import { WAIT } from './useJourney'
 
 interface P { state: State; dispatch: Dispatch<Action> }
@@ -101,8 +101,8 @@ export function RatingScreen({ state, dispatch }: P) {
   )
   return (
     <div>
-            <Heading note="This takes a few seconds. Your answers are saved.">{recalc ? 'Updating your price' : 'Working out your price'}</Heading>
-      <Waiting ms={ms} />
+      <Heading note="This takes a few seconds. Your answers are saved.">{recalc ? 'Updating your price' : 'Working out your price'}</Heading>
+      <Waiting ms={ms} people={Number(n)} />
       <ol className="progress-lines">
         {lines.map((l, i) => <li key={l} className={i < at ? 'past' : i === at ? 'now' : ''}>
           <span className="mark" aria-hidden="true">{i < at && <Icon name="check" />}</span>{l}<span className="sr">{i < at ? ', done' : i === at ? ', in progress' : ', waiting'}</span></li>)}
@@ -153,6 +153,7 @@ export function QuoteScreen({ state, dispatch }: P) {
   return <>
     <Heading note={changed ? undefined : `For ${answers.businessName}, ${addressText(answers)}`}>{changed ? 'Your new price is ready' : 'Your price is ready'}</Heading>
     <section className="card hero">
+      <Loops n={quote.employees} ms={1100} />
       <p className="amount"><Price value={quote.monthly} from={changed?.monthly} /> <small>a month</small></p>
       {changed ? <>
         <p className="was"><span>Before</span> <strong>£{changed.monthly} a month</strong> <span className="delta">{gap > 0 ? '+' : '−'}£{Math.abs(gap)}</span></p>
@@ -363,8 +364,11 @@ export function DoneScreen({ state, dispatch }: P) {
   const copy = () => { navigator.clipboard?.writeText(TERMS.reference).then(() => setCopied(true), () => {}) }
   const a = state.answers
   return <>
-    <span className="success"><Icon name="check" /></span>
-    <Heading note={`Thank you, ${a.contactName}. Your demo policy is active and the first payment went through.`}>{a.businessName} is covered</Heading>
+    <div className="covered">
+      <Tangle />
+      <span className="success"><Icon name="check" /></span>
+      <Heading note={`Thank you, ${a.contactName}. Your demo policy is active and the first payment went through.`}>{a.businessName} is covered</Heading>
+    </div>
     <div className="receipt-slot">
       <article className="receipt card" aria-labelledby="policy-title">
         <header><h2 id="policy-title">Demo policy</h2><span className="tag active"><Icon name="check" />Active</span></header>

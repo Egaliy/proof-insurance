@@ -1,0 +1,64 @@
+/* Proof on top of the plain form. The layout and the behaviour stay as they were. */
+
+/* The line */
+.loops, .wordmark, .page-line svg, .tangle { fill: none; stroke: currentColor; stroke-width: 30; overflow: visible; }
+.wordmark { display: block; width: 92px; height: auto; } .loops { display: block; height: 72px; width: auto; } .loops text { fill: currentColor; stroke: none; font-weight: 800; }
+.draws { stroke-dasharray: 1; animation: draw var(--ms) cubic-bezier(.45, .1, .35, 1) both; } @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.crosses { animation: show .12s linear both; } @keyframes show { from { opacity: 0; } }
+.page-line { position: fixed; inset: 0; z-index: -1; display: flex; justify-content: space-between; color: var(--yellow); pointer-events: none; } .app { isolation: isolate; }
+.page-line svg { width: calc(50vw - 372px); height: 100vh; stroke-width: 44; overflow: hidden; } .page-line path { stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: var(--left); transition: stroke-dashoffset 1.1s cubic-bezier(.4, .1, .2, 1); }
+@media (max-width: 1159px) { .page-line { display: none; } }
+/* The blur stays over the form, so the line beside it is never washed out. */
+@media (min-width: 1160px) { .blur { left: -24px; width: auto; right: -24px; margin: 0; } .actions .blur { left: 0; right: 0; } }
+
+/* Type */
+h1 { font-weight: 750; letter-spacing: -.034em; font-size: clamp(30px, 5.4vw, 37px); line-height: 1.08; } h2 { font-weight: 700; } .field > label, legend { font-weight: 650; }
+
+/* One line runs through the steps, with a bright end where you are */
+.progress ol { gap: 0; } .progress li > * { padding-top: 18px; } .progress li > *::before { height: 6px; border-radius: 0; background-image: linear-gradient(90deg, var(--text) 50%, #dad7cd 50%); }
+.progress li:first-child > *::before { border-radius: 6px 0 0 6px; } .progress li:last-child > *::before { border-radius: 0 6px 6px 0; }
+.progress li { position: relative; } .progress .now::after { content: ''; position: absolute; z-index: 1; right: -1px; top: -6px; width: 18px; height: 18px; border: 5px solid var(--text); border-radius: 50%; background: var(--yellow); animation: pop .45s .25s var(--ease) both; }
+.progress ol { padding-top: 6px; } .progress .now::after { top: -6px; }
+
+/* Surfaces and fields */
+.card { box-shadow: none; border-radius: 22px; } .control { border-width: 1.5px; border-radius: 14px; } .tiles :where(label, .pick) { border-width: 1.5px; }
+.control:focus-within:not(:has(button:focus)) { box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 4px var(--focus-soft); } .control.error:focus-within { box-shadow: 0 0 0 4px #b3261e1f; }
+.tile-icon { stroke-width: 2.2; color: var(--text); } .tiles .ok { background: var(--text); color: var(--yellow); }
+.step { box-shadow: 0 0 0 1.5px var(--edge); } .step:hover:not(:disabled) { box-shadow: none; }
+
+/* Chosen: the line goes round it */
+.tiles :is(label:has(:checked), [aria-selected=true]) { background: var(--card); border-color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
+.tiles label:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--text), 0 0 0 5px var(--focus-soft); }
+.tiles.popular .pick:hover { background: var(--yellow); border-color: var(--yellow); }
+.covers .tile-icon { box-sizing: content-box; padding: 10px; border-radius: 13px; background: var(--field-hover); transition: background .25s; } .covers :checked ~ .tile-icon, .tiles.one .tile-icon { background: var(--yellow); }
+.tiles.one .tile-icon { box-sizing: content-box; padding: 10px; border-radius: 13px; } .covers label { gap: 16px; } .covers .ok { box-shadow: none; }
+.switch label:has(:checked), .quick [aria-pressed=true] { background: var(--yellow); box-shadow: none; } mark { box-shadow: inset 0 -.42em var(--yellow); }
+/* Not covered: outside the line, so it has none */
+.excluded { border: 0; background: #e6e4dc; padding: 18px; border-radius: 20px; } .excluded .no { background: var(--card); } .card .excluded { background: var(--field); }
+
+/* Ruler */
+.bars i { width: 4px; } .ruler .slider::-webkit-slider-thumb { width: 26px; border-width: 6px; background: var(--yellow) padding-box; box-shadow: inset 0 0 0 3px var(--text); border: 0; height: 40px; margin-top: 6px; border-radius: 13px; } .ruler .slider::-moz-range-thumb { width: 24px; height: 40px; border-radius: 12px; background: var(--yellow); border: 3px solid var(--text); }
+.ruler.empty .slider::-webkit-slider-thumb { background-color: var(--card); box-shadow: inset 0 0 0 3px var(--stone); } .ruler.empty .slider::-moz-range-thumb { background-color: var(--card); border-color: var(--stone); }
+.ruler .slider:focus-visible::-webkit-slider-thumb { box-shadow: inset 0 0 0 3px var(--text), 0 0 0 5px var(--focus-soft); }
+
+/* Buttons */
+.primary { border-radius: 27px; padding: 0 26px; box-shadow: none; } .primary .end, .primary > .icon:last-child { color: var(--yellow); } .primary[data-ready=false] .end { color: inherit; } .secondary, .quiet { border-radius: 23px; } .secondary { box-shadow: 0 0 0 1.5px var(--edge); }
+.autofill, .heading-row .autofill { background: var(--yellow); color: var(--text); } .autofill:hover, .heading-row .autofill:hover { background: #ffe14a; }
+:focus-visible { outline-color: var(--text); box-shadow: 0 0 0 5px var(--focus-soft); } h1:focus-visible, input:focus-visible { box-shadow: none; }
+.crest { color: var(--yellow); }
+
+/* The price: the only large yellow surface */
+.hero { position: relative; overflow: hidden; background: var(--yellow); padding: 26px; } .hero > .amount { font-weight: 800; font-size: clamp(76px, 17vw, 112px); letter-spacing: -.055em; } .hero .amount small, .hero .was, .hero .reason { color: #3a3300; } .hero .amount small { font-weight: 600; }
+.hero > .loops { position: absolute; right: 26px; top: 30px; height: 62px; } .hero .basis { background: var(--card); } .hero .delta { background: var(--text); color: var(--yellow); } .hero .secondary { box-shadow: 0 0 0 1.5px var(--text); }
+.drawing { display: grid; place-items: center start; margin: 12px 0 28px; } .drawing .loops { height: 104px; max-width: 100%; }
+
+/* Accepted: the line closes round the promise */
+.accept { transition: box-shadow .3s; } .accept:has(:checked) { box-shadow: inset 0 0 0 3px var(--text); } .agree input { accent-color: var(--text); }
+.test-card { background: var(--pick); } .banner { box-shadow: none; }
+
+/* Covered */
+.covered { position: relative; overflow: hidden; margin-bottom: 14px; padding: 28px 28px 30px; border-radius: 26px; background: var(--text); color: #fff; } .covered > :not(.tangle) { position: relative; } .covered .heading { margin: 92px 0 0; max-width: 370px; } .covered .lead { color: #d8d5ca; } .covered :is(h1, .h1) { font-size: clamp(36px, 7vw, 52px); }
+.covered .success { position: absolute; margin: 0; background: var(--yellow); color: var(--text); } .tangle { position: absolute; top: 0; right: 0; width: 236px; height: 180px; color: var(--yellow); stroke-width: 34; } [data-screen=done] .top { margin-bottom: 22px; }
+@media (max-width: 620px) { .hero > .loops { position: static; height: 44px; margin-bottom: 18px; } .covered .heading { margin-top: 128px; } .tangle { width: 200px; height: 142px; } .drawing .loops { height: 76px; } }
+@media (prefers-reduced-motion: reduce) { .page-line path { transition: none; } }
+@media print { .page-line, .covered { display: none !important; } }

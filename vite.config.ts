@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-export default defineConfig({ plugins: [react()], base: './' })
+// Two pages: the journey, and the design system built from the same components.
+export default defineConfig({ plugins: [react()], base: './', build: { rollupOptions: { input: ['index.html', 'system.html'] } } })

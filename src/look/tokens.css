@@ -1,9 +1,11 @@
-/* Every colour and typeface the interface uses. Colour only means something: blue is focus and choice, red is a mistake, green is done. */
+/* Every colour and typeface the interface uses.
+   Yellow is what you chose. A black line is what is covered. Red is a mistake, green is done. */
 :root {
-  --text: #17171c; --soft: #5f5f6b; --page: #f5f5f8; --card: #fff;
-  --field: #f4f4f7; --field-hover: #ededf2; --line: #e8e8ee; --edge: #d6d6df;
-  --focus: #3b5bfd; --focus-soft: #3b5bfd26; --pick: #f0f3ff;
-  --bad: #c4232f; --bad-soft: #fff4f4; --good: #127a4b; --good-soft: #e5f5ec;
+  --yellow: #ffd500; --stone: #b8b4a5;
+  --text: #111; --soft: #5b5950; --page: #f1f0ec; --page-0: #f1f0ec00; --card: #fff;
+  --field: #f7f6f3; --field-hover: #efeee9; --line: #e6e4dd; --edge: #cfccc1;
+  --focus: #111; --focus-soft: #ffd500a6; --pick: #fff3b0; --pick-hover: #ffe974;
+  --bad: #b3261e; --bad-soft: #fff3f1; --good: #0b6b3a; --good-soft: #e2f3e8;
   --font: 'Figtree Variable', system-ui, sans-serif;
   --ease: cubic-bezier(.2, .8, .3, 1);
 }
