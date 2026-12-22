@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react'
-import { FORM_STEPS, SAMPLE, STEP_FIELDS, type Answers, type FormStep } from './answers'
+import { FORM_STEPS, SAMPLE } from './answers'
 import type { Action, RequestKind, State } from './machine'
 
 const FAILS: { kind: RequestKind; label: string; when: string }[] = [
@@ -21,11 +21,10 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
     return () => { removeEventListener('keydown', key); removeEventListener('pointerdown', away) }
   }, [open])
 
-  const step = (FORM_STEPS as string[]).includes(state.screen) ? state.screen as FormStep : null
-  const fill = () => {
-    if (!step) return
-    dispatch({ type: 'answer', patch: Object.fromEntries(STEP_FIELDS[step].map(f => [f, SAMPLE[f]])) as Partial<Answers> })
-    setOpen(false); button.current?.focus()
+  const fillAll = () => {
+    dispatch({ type: 'answer', patch: SAMPLE })
+    FORM_STEPS.forEach(step => dispatch({ type: 'submitStep', step }))
+    setOpen(false)
   }
   return (
     <div className="demo" ref={root}>
@@ -33,11 +32,11 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
       {open && (
         <section id="demo-panel" className="demo-panel" aria-label="Demo tools for reviewers">
           <p>For reviewers. Customers would not see this.</p>
-          {step && <button className="secondary" onClick={fill}>Fill this step with Willow Bakery</button>}
+          {!state.quoteId && !state.request && <button className="secondary" onClick={fillAll}>Autofill all steps</button>}
           <fieldset>
             <legend>Try a failure</legend>
             {FAILS.map(f => (
-              <label key={f.kind} className="switch">
+              <label key={f.kind} className="flip">
                 <input type="checkbox" role="switch" checked={state.failNext[f.kind]} onChange={e => dispatch({ type: 'failNext', kind: f.kind, on: e.target.checked })} />
                 <span className="track" aria-hidden="true" />
                 <span><strong>{f.label}</strong><small>{f.when}</small></span>

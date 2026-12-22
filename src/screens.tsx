@@ -1,8 +1,9 @@
 import { useEffect, useState, type Dispatch, type FormEvent } from 'react'
-import { FORM_STEPS, SECTION_TITLES, STEP_FIELDS, TERMS, addressText, activityText, people, problemsIn, summary, type Answers, type Field, type FormStep, type Problem, type Problems } from './answers'
+import { Copy, WandSparkles } from 'lucide-react'
+import { FORM_STEPS, SAMPLE, SECTION_TITLES, STEP_FIELDS, TERMS, addressText, activityText, people, problemsIn, summary, type Answers, type Field, type FormStep, type Problem, type Problems } from './answers'
 import { TEST_CARD, currentQuote, isAccepted, isStale, previousQuote, type Action, type Card, type State } from './machine'
 import { Employees, Excluded, StepForm } from './forms'
-import { Actions, Heading, Icon, Note, TextField, focusFirstProblem } from './ui'
+import { Actions, Heading, Icon, Note, Price, TextField, focusFirstProblem, showFilled } from './ui'
 import { Waiting } from './look'
 import { WAIT } from './useJourney'
 
@@ -15,7 +16,7 @@ function useProblems(step: FormStep, a: Answers) {
   const found = problemsIn(step, a)
   const shown = Object.fromEntries(Object.entries(found).filter(([f]) => all || touched.has(f as Field))) as Problems
   return {
-    shown, touch: (f: Field) => setTouched(t => new Set(t).add(f)),
+    shown, found, touch: (f: Field) => setTouched(t => new Set(t).add(f)),
     /** True when everything is fine. Otherwise shows every problem and moves to the first. */
     check: () => { if (!Object.keys(found).length) return true; setAll(true); focusFirstProblem(); return false },
   }
@@ -31,15 +32,23 @@ const STEP_COPY: Record<FormStep, [title: string, note: string]> = {
 }
 
 export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
-  const { shown, touch, check } = useProblems(step, state.answers)
+  const { shown, found, touch, check } = useProblems(step, state.answers)
   const i = FORM_STEPS.indexOf(step)
   const submit = (e: FormEvent) => { e.preventDefault(); if (check()) dispatch({ type: 'submitStep', step }) }
+  // For this demo: puts in the Willow Bakery answers for this step.
+  const fill = () => {
+    dispatch({ type: 'answer', patch: Object.fromEntries(STEP_FIELDS[step].map(f => [f, SAMPLE[f]])) as Partial<Answers> })
+    showFilled()
+  }
   return (
     <form onSubmit={submit} noValidate>
-      <Heading note={STEP_COPY[step][1]}>{STEP_COPY[step][0]}</Heading>
-      <StepForm step={step} a={state.answers} set={patch => dispatch({ type: 'answer', patch })} problems={shown} touch={touch} />
+      <div className="heading-row">
+        <Heading note={STEP_COPY[step][1]}>{STEP_COPY[step][0]}</Heading>
+        <button type="button" className="autofill" onClick={fill}><WandSparkles aria-hidden="true" />Autofill</button>
+      </div>
+      <StepForm step={step} a={state.answers} set={patch => dispatch({ type: 'answer', patch })} problems={shown} found={found} touch={touch} />
       <Actions>
-        <button className="primary">{state.fromCheck ? 'Save and go back to check' : 'Continue'}</button>
+        <button className="primary">{state.fromCheck ? 'Save and go back to check' : 'Continue'}<Icon name="right" /></button>
         {i > 0 && !state.fromCheck && <button type="button" className="quiet" onClick={() => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] })}>Back</button>}
       </Actions>
     </form>
@@ -47,21 +56,21 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
 }
 
 function Summary({ rows }: { rows: [string, string][] }) {
-  return <dl className="rows">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+  return <dl className="rows">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v.includes('@') ? <>{v.split('@')[0]}<wbr />@{v.split('@')[1]}</> : v}</dd></div>)}</dl>
 }
 
 export function CheckScreen({ state, dispatch }: P) {
   return <>
     <Heading note="Read them through. You can change anything before we work out your price.">Check your answers</Heading>
     {FORM_STEPS.map(step => (
-      <section className="block" key={step}>
+      <section className="card" key={step}>
         <header><h2>{SECTION_TITLES[step]}</h2>
           <button className="quiet" onClick={() => dispatch({ type: 'go', screen: step })}>Edit<span className="sr"> {SECTION_TITLES[step].toLowerCase()}</span></button></header>
         <Summary rows={summary(step, state.answers)} />
       </section>
     ))}
     <Actions>
-      <button className="primary" onClick={() => dispatch({ type: 'requestQuote' })}>Get my price</button>
+      <button className="primary" onClick={() => dispatch({ type: 'requestQuote' })}>Get my price<Icon name="right" /></button>
       <button className="quiet" onClick={() => dispatch({ type: 'go', screen: 'questions' })}>Back</button>
     </Actions>
   </>
@@ -109,17 +118,17 @@ export function RatingScreen({ state, dispatch }: P) {
 // ---- The quote ----
 
 function CoverDetails() {
+  const row = (title: string, figure: string, text: string) => (
+    <li><span className="yes"><Icon name="check" /></span><div><h3>{title}</h3><p>{text}</p></div><b>{figure}</b></li>
+  )
   return (
-    <section className="block">
+    <section className="card">
       <h2>What is covered</h2>
-      <div className="terms">
-        <div><h3>Public liability</h3><p className="figure">Up to {TERMS.liabilityLimit}</p>
-          <p>If a customer or passer-by is hurt, or their things are damaged, because of your business.</p></div>
-        <div><h3>Business equipment</h3><p className="figure">£15,000 of cover</p>
-          <p>For the things you use to run the shop, like your oven and mixer.</p></div>
-        <div><h3>What you pay on an equipment claim</h3><p className="figure">The first {TERMS.excess}</p>
-          <p>This is called the excess. If a £1,000 mixer is covered by a claim, you pay £250 and we pay £750.</p></div>
-      </div>
+      <ul className="terms">
+        {row('Public liability', `Up to ${TERMS.liabilityLimit}`, 'If a customer or passer-by is hurt, or their things are damaged, because of your business.')}
+        {row('Business equipment', '£15,000 of cover', 'For the things you use to run the shop, like your oven and mixer.')}
+        <li><span className="yes"><Icon name="info" /></span><div><h3>What you pay on an equipment claim</h3><p>This is called the excess. If a £1,000 mixer is covered by a claim, you pay £250 and we pay £750.</p></div><b>The first {TERMS.excess}</b></li>
+      </ul>
       <Excluded />
     </section>
   )
@@ -146,31 +155,25 @@ export function QuoteScreen({ state, dispatch }: P) {
   const changed = before && before.employees !== quote.employees ? before : null
   const gap = changed ? quote.monthly - changed.monthly : 0
   return <>
-    {changed ? <>
-      <Heading>Your new price is £{quote.monthly} a month</Heading>
-      <div className="compare">
-        <div className="price old"><span className="tag">Before</span><p className="amount">£{changed.monthly} <small>a month</small></p><p>For {people(changed.employees)}</p></div>
-        <div className="price new"><span className="tag">Now</span><p className="amount">£{quote.monthly} <small>a month</small></p><p>For {people(quote.employees)}</p></div>
+    <Heading note={changed ? undefined : `For ${answers.businessName}, ${addressText(answers)}`}>{changed ? 'Your new price is ready' : 'Your price is ready'}</Heading>
+    <section className="card hero">
+      <p className="amount"><Price value={quote.monthly} from={changed?.monthly} /> <small>a month</small></p>
+      {changed ? <>
+        <p className="was"><span>Before</span> <strong>£{changed.monthly} a month</strong> <span className="delta">{gap > 0 ? '+' : '−'}£{Math.abs(gap)}</span></p>
+        <p className="reason"><strong>You changed employees from {changed.employees} to {quote.employees}.</strong> That is the only reason the price went {gap > 0 ? 'up' : 'down'} by £{Math.abs(gap)} a month. Your cover is exactly the same.</p>
+      </> : <p className="reason">{before ? `Your answers are updated. The price is still £${quote.monthly} a month.` : 'Paid monthly for 12 months, with no extra fees.'}</p>}
+      <div className="basis">
+        <div><h2>{people(quote.employees)}</h2><p>{changed ? 'Your price is now based on this.' : 'Your price is based on this. Is it still right?'}</p></div>
+        <button className="secondary" onClick={() => dispatch({ type: 'openEdit', section: 'employees' })}>Change<span className="sr"> number of employees</span></button>
       </div>
-      <div className="reason">
-        <p><strong>You changed employees from {changed.employees} to {quote.employees}.</strong> That is the only reason the price went {gap > 0 ? 'up' : 'down'} by £{Math.abs(gap)} a month. Your cover is exactly the same.</p>
-      </div>
-    </> : <>
-      <Heading note={`For ${answers.businessName}, ${addressText(answers)}`}><span className="big">£{quote.monthly}</span> a month</Heading>
-      {before && <p className="plain">Your answers are updated. The price is still £{quote.monthly} a month.</p>}
-    </>}
-
-    <section className="basis">
-      <div><h2>{people(quote.employees)}</h2><p>{changed ? 'Your price is now based on this number.' : 'Your price is based on this number. Is it still right?'}</p></div>
-      <button className="secondary" onClick={() => dispatch({ type: 'openEdit', section: 'employees' })}>Change<span className="sr"> number of employees</span></button>
     </section>
     <CoverDetails />
-    <section className="block">
+    <section className="card">
       <header><h2>Your other answers</h2><button className="quiet" onClick={() => dispatch({ type: 'openEdit', section: 'questions' })}>Edit<span className="sr"> your other answers</span></button></header>
       <Summary rows={[['Business activity', activityText(answers)], ...summary('questions', answers).filter(([k]) => k !== 'Employees')]} />
     </section>
     <Actions>
-      <button className="primary" onClick={() => dispatch({ type: 'go', screen: 'accept' })}>Continue with £{quote.monthly} a month</button>
+      <button className="primary" onClick={() => dispatch({ type: 'go', screen: 'accept' })}>Continue with £{quote.monthly} a month<Icon name="right" /></button>
     </Actions>
   </>
 }
@@ -214,17 +217,17 @@ export function EditScreen({ state, dispatch }: P) {
   return (
     <form onSubmit={save} noValidate>
       <Heading note={stale ? 'Your last price is out of date. Save to get a new one.' : `Your £${quote.monthly} quote stays as it is until you save.`}>Change your answers</Heading>
-      <section className="block edit-count">
-        <Employees {...form} problems={show(found.questions)} hint={`Your quote has ${quote.employees}. Count everyone you employ, full or part time.`} />
-        {countChanged && !found.questions.employees && <p className="changed"><Icon name="info" /><span>Changing {saved.employees} to {draft.employees.trim()}. We will work out a new price when you save.</span></p>}
+      <section className="card edit-count">
+        <Employees {...form} found={found.questions} problems={show(found.questions)} hint={`Your quote has ${quote.employees}. Count everyone, full or part time.`} />
+        {countChanged && !found.questions.employees && <p className="changed reveal"><strong>{saved.employees}</strong><Icon name="right" /><span className="sr">changes to</span><strong>{draft.employees.trim()}</strong><span>We will work out a new price when you save.</span></p>}
       </section>
       <h2 className="group-title">Your other answers stay the same</h2>
       {FORM_STEPS.map(step => (
-        <section className="block" key={step} id={`edit-${step}`}>
+        <section className="card" key={step} id={`edit-${step}`}>
           <header><h3>{SECTION_TITLES[step]}{others.includes(step) && <span className="tag">Changed</span>}</h3>
             {!open.has(step) && <button type="button" className="quiet" onClick={() => setOpen(o => new Set(o).add(step))}>Edit<span className="sr"> {SECTION_TITLES[step].toLowerCase()}</span></button>}</header>
           {open.has(step)
-            ? <StepForm step={step} hideEmployees {...form} problems={show(found[step])} />
+            ? <StepForm step={step} hideEmployees {...form} found={found[step]} problems={show(found[step])} />
             : <Summary rows={summary(step, draft).filter(([k]) => k !== 'Employees')} />}
         </section>
       ))}
@@ -251,11 +254,15 @@ export function AcceptScreen({ state, dispatch }: P) {
   return (
     <form onSubmit={submit} noValidate>
       <Heading note="Read this before you accept. You have not paid anything yet.">Review and accept</Heading>
-      <section className="block">
+      <section className="card">
         <header><h2>Payments</h2></header>
-        <p className="plain"><strong>12 equal payments of £{quote.monthly}, £{total} in total.</strong> You pay the first £{quote.monthly} at checkout, then 11 monthly payments of £{quote.monthly}. There are no extra fees.</p>
+        <ol className="schedule">
+          <li><span>At checkout</span><b>£{quote.monthly}</b></li>
+          <li><span>Then 11 monthly payments</span><b>£{quote.monthly} each</b></li>
+          <li><span>Total for 12 equal payments, no extra fees</span><b>£{total}</b></li>
+        </ol>
       </section>
-      <section className="block">
+      <section className="card">
         <header><h2>Cover</h2><button type="button" className="quiet" onClick={() => dispatch({ type: 'openEdit', section: 'employees' })}>Edit<span className="sr"> your answers</span></button></header>
         <Summary rows={[
           ['Business', `${state.answers.businessName}, ${addressText(state.answers)}`],
@@ -267,18 +274,17 @@ export function AcceptScreen({ state, dispatch }: P) {
           ['Not covered', 'Stock spoilage'],
         ]} />
       </section>
-      <div className="field accept">
+      <div className="field card accept">
         <label className="agree">
           <input type="checkbox" checked={ticked} aria-invalid={!!problem} aria-describedby="agree-note" onChange={e => { setTicked(e.target.checked); setProblem(undefined) }} />
-          <span className="mark" aria-hidden="true"><Icon name="check" /></span>
           <span>I accept this quote: £{quote.monthly} a month for {people(quote.employees)}, with the cover shown above.</span>
         </label>
         <p className="hint">If you change an answer later, you will need to accept again.</p>
         <Note id="agree-note" problem={problem} />
       </div>
       <Actions>
-        <button className="primary">Accept and go to payment</button>
-        <button type="button" className="quiet" onClick={() => dispatch({ type: 'go', screen: 'quote' })}>Back to quote</button>
+        <button className="primary">Accept and go to payment<Icon name="right" /></button>
+        <button type="button" className="quiet" onClick={() => dispatch({ type: 'go', screen: 'quote' })}>Back</button>
       </Actions>
     </form>
   )
@@ -317,6 +323,8 @@ export function CheckoutScreen({ state, dispatch }: P) {
     dispatch({ type: 'pay' })
   }
   const groups = (v: string) => v.replace(/\D/g, '').slice(0, 16).replace(/(.{4})(?=.)/g, '$1 ')
+  // 1230 becomes 12 / 30. Deleting is left alone.
+  const slash = (v: string, was: string) => { const d = v.replace(/\D/g, '').slice(0, 4); return v.length < was.length ? v : d.length > 2 ? `${d.slice(0, 2)} / ${d.slice(2)}` : d }
   return (
     <form onSubmit={submit} noValidate aria-busy={busy}>
       <Heading note={`First of 12 payments. It starts your cover on ${TERMS.start}.`}>Pay £{quote.monthly} today</Heading>
@@ -327,18 +335,19 @@ export function CheckoutScreen({ state, dispatch }: P) {
         </div>
       )}
       <div className="test-card">
-        <div><h2>This is a demo checkout</h2>
-          <p>No money moves. Do not enter a real card. Use this test card:</p>
-          <p className="test-details"><strong>4242 4242 4242 4242</strong><span>Expiry 12 / 30</span><span>Security code 123</span></p></div>
-        <button type="button" className="secondary" disabled={busy} onClick={() => { set({ ...TEST_CARD, name: state.answers.contactName }); setAll(false) }}>Fill in test card</button>
+        <div><strong>Demo checkout. No money moves.</strong>
+          <p>Do not enter a real card. Test card: <span className="nowrap">4242 4242 4242 4242</span>, <span className="nowrap">expiry 12 / 30</span>, <span className="nowrap">code 123</span>.</p></div>
+        <button type="button" className="autofill" disabled={busy} onClick={() => { set({ ...TEST_CARD, name: state.answers.contactName }); setAll(false); showFilled() }}><WandSparkles aria-hidden="true" />Autofill</button>
       </div>
-      <TextField id="cardName" label="Name on card" autoComplete="off" value={card.name} onChange={name => set({ name })} problem={shown.name} disabled={busy} />
-      <TextField id="cardNumber" label="Test card number" autoComplete="off" inputMode="numeric" value={card.number} onChange={v => set({ number: groups(v) })} problem={shown.number} disabled={busy} />
+      <div className="card">
+      <TextField id="cardName" label="Name on card" autoComplete="off" value={card.name} onChange={name => set({ name })} problem={shown.name} valid={!found.name} disabled={busy} />
+      <TextField id="cardNumber" label="Test card number" autoComplete="off" inputMode="numeric" value={card.number} onChange={v => set({ number: groups(v) })} problem={shown.number} valid={!found.number} disabled={busy} />
       <div className="pair">
-        <TextField id="cardExpiry" label="Expiry date" autoComplete="off" value={card.expiry} onChange={expiry => set({ expiry })} problem={shown.expiry} disabled={busy} />
-        <TextField id="cardCvc" label="Security code" autoComplete="off" inputMode="numeric" value={card.cvc} onChange={cvc => set({ cvc })} problem={shown.cvc} disabled={busy} />
+        <TextField id="cardExpiry" label="Expiry date" autoComplete="off" value={card.expiry} onChange={v => set({ expiry: slash(v, card.expiry) })} inputMode="numeric" valid={!found.expiry} problem={shown.expiry} disabled={busy} />
+        <TextField id="cardCvc" label="Security code" autoComplete="off" inputMode="numeric" value={card.cvc} onChange={v => set({ cvc: v.slice(0, 4) })} problem={shown.cvc} disabled={busy} valid={!found.cvc} />
       </div>
-      <Summary rows={[['Due today', `£${quote.monthly}`], ['Then', `11 monthly payments of £${quote.monthly}`], ['Total', `£${quote.monthly * 12}, no extra fees`], ['Receipt for', state.answers.email]]} />
+      </div>
+      <div className="card"><Summary rows={[['Due today', `£${quote.monthly}`], ['Then', `11 monthly payments of £${quote.monthly}`], ['Total', `£${quote.monthly * 12}, no extra fees`], ['Receipt for', state.answers.email]]} /></div>
       <p className="sr" role="status">{busy ? 'Processing your test payment' : ''}</p>
       <Actions>
         <button className="primary" aria-disabled={busy}>{busy ? <><span className="spinner" aria-hidden="true" />Processing payment</> : state.failed === 'payment' ? `Try again, pay £${quote.monthly}` : `Pay £${quote.monthly} test payment`}</button>
@@ -352,11 +361,14 @@ export function CheckoutScreen({ state, dispatch }: P) {
 
 export function DoneScreen({ state, dispatch }: P) {
   const p = state.policy!
+  const [copied, setCopied] = useState(false)
+  const copy = () => { navigator.clipboard?.writeText(TERMS.reference).then(() => setCopied(true), () => {}) }
   const a = state.answers
   return <>
+    <span className="success"><Icon name="check" /></span>
     <Heading note={`Thank you, ${a.contactName}. Your demo policy is active and the first payment went through.`}>{a.businessName} is covered</Heading>
     <div className="receipt-slot">
-      <article className="receipt" aria-labelledby="policy-title">
+      <article className="receipt card" aria-labelledby="policy-title">
         <header><h2 id="policy-title">Demo policy</h2><span className="tag active"><Icon name="check" />Active</span></header>
         <Summary rows={[
           ['Policy reference', TERMS.reference],
@@ -379,6 +391,7 @@ export function DoneScreen({ state, dispatch }: P) {
     <p className="plain">This is a demo. No real policy exists, no money was taken and no email was sent.</p>
     <Actions>
       <button className="secondary" onClick={() => print()}>Print receipt</button>
+      <button className="secondary" onClick={copy}><Copy aria-hidden="true" />{copied ? 'Copied' : 'Copy reference'}</button>
       <button className="quiet" onClick={() => dispatch({ type: 'reset' })}>Start a new demo</button>
     </Actions>
   </>

@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { FORM_STEPS, type FormStep } from './answers'
-import { nextUnfinished, type Action, type Screen, type State } from './machine'
+import { allowed, type Action, type Screen, type State } from './machine'
 import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, FormScreen, QuoteScreen, RatingScreen } from './screens'
 import { useJourney } from './useJourney'
 import { useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
-import { StepMarks } from './look'
+import './look'
 
 const STAGES: { name: string; screens: Screen[] }[] = [
   { name: 'What you do', screens: ['activity'] },
   { name: 'Your business', screens: ['details'] },
   { name: 'Your cover', screens: ['cover'] },
   { name: 'About the shop', screens: ['questions'] },
-  { name: 'Check answers', screens: ['check', 'rating'] },
+  { name: 'Check', screens: ['check', 'rating'] },
 ]
 const BUYING: { name: string; screens: Screen[] }[] = [
   { name: 'Your quote', screens: ['quote', 'edit', 'rating'] },
@@ -20,17 +20,25 @@ const BUYING: { name: string; screens: Screen[] }[] = [
   { name: 'Pay', screens: ['checkout'] },
 ]
 
-function Progress({ state }: { state: State }) {
+function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action> }) {
   if (state.screen === 'done') return null
   const buying = !!state.quoteId
   const stages = buying ? BUYING : STAGES
   const at = stages.findIndex(s => s.screens.includes(state.screen))
-  const reached = buying ? at : FORM_STEPS.indexOf(nextUnfinished(state) as FormStep)
+  const locked = !!state.request || state.screen === 'edit'
   return (
-    <div className="progress">
-      <StepMarks steps={stages.map((_, i) => i === at ? 'now' : i < at || (!buying && (reached < 0 || i < reached)) ? 'done' : 'ahead')} />
-      <p>{buying ? 'Buying' : 'Quote'} step {at + 1} of {stages.length}: <strong>{stages[at].name}</strong></p>
-    </div>
+    <nav className="progress" aria-label="Steps">
+      <p>{buying ? 'Buying' : 'Quote'} step {at + 1} of {stages.length}<span className="sr">: {stages[at].name}</span></p>
+      <ol>{stages.map((s, i) => {
+        // Any step that is already open can be reached with one click.
+        const target = s.screens[0]
+        const open = !locked && i !== at && allowed(state, target) === target
+        const look = i === at ? 'now' : i < at ? 'done' : ''
+        return <li key={s.name} className={look} aria-current={i === at ? 'step' : undefined}>
+          {open ? <button onClick={() => dispatch({ type: 'go', screen: target })}><span className="sr">Go to </span>{s.name}</button> : <span>{s.name}</span>}
+        </li>
+      })}</ol>
+    </nav>
   )
 }
 
@@ -54,7 +62,7 @@ export default function App() {
           <DemoTools {...p} />
         </header>
         <main>
-          <Progress state={state} />
+          <Progress {...p} />
           {resumed && screen !== 'done' && screen !== 'rating' && (
             <div className="banner" role="status">
               <div><strong>Welcome back</strong><p>We kept your answers and brought you to where you left off.</p></div>

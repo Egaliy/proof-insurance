@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import { STORAGE_KEY, allowed, hasProgress, initial, parse, reducer, resume, serialise, type Screen, type State } from './machine'
 
 export const WAIT = { quote: 3000, recalc: 2700, payment: 2200 }
@@ -12,7 +12,8 @@ export function useJourney() {
   const latest = useRef(state)
   latest.current = state
 
-  useEffect(() => { write(serialise(state)) }, [state])
+  // Saved before the screen changes, so closing the tab right after paying loses nothing.
+  useLayoutEffect(() => { write(serialise(state)) }, [state])
 
   // Another tab of the same browser: follow it, so two tabs cannot disagree.
   useEffect(() => {
