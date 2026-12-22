@@ -28,7 +28,7 @@ await L('Email').fill('alex@gmial.com'); await B('alex@gmail.com').click(); ok(a
 ok(await ready()==='true','ready'); await B(/^Continue/).click(); await p.waitForTimeout(500)
 await p.locator('main').getByText('Public liability',{exact:true}).click(); await p.waitForTimeout(400)
 await B('£25,000').click(); await p.waitForTimeout(110); await snap('roll'); await p.waitForTimeout(900); ok(await ready()==='true','any amount and one cover are fine'); await snap('cover')
-await B(/^Continue/).hover(); await p.waitForTimeout(500); ok(await p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.primary'));return c.backgroundImage.includes('51, 51, 61')&&c.color==='rgb(255, 255, 255)'}),'hover keeps the button dark')
+await B(/^Continue/).hover(); await p.waitForTimeout(500); ok(await p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.primary'));return c.backgroundImage.includes('245, 200, 0')&&c.color==='rgb(22, 22, 22)'}),'hover deepens the yellow, the word stays black')
 await B(/^Continue/).click(); await p.waitForTimeout(500)
 await snap('premises'); ok(await p.locator('[name=premises][value=home]').isChecked(),'the usual place is chosen'); await B(/^Continue/).click(); await L('Employees').fill(''); await L('Yearly turnover').fill(''); await L('Employees').pressSequentially('1a2b3x4567'); ok(await L('Employees').inputValue()==='1234','employees: no letters, four digits at most',await L('Employees').inputValue())
 await L('Yearly turnover').pressSequentially('12abc345678901234'); ok(await L('Yearly turnover').inputValue()==='123,456,789','turnover: no letters, nine digits at most',await L('Yearly turnover').inputValue())

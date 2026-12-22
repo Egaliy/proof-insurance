@@ -11,7 +11,7 @@
     "test:journey": "node tests/journey.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "lucide-react": "^1.95.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

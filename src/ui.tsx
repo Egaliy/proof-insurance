@@ -394,7 +394,7 @@ function typeIn(control: HTMLElement, input: HTMLInputElement, delay: number) {
   })
   control.append(ghost); control.dataset.typing = ''
   control.querySelector('.value > span')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay, fill: 'backwards' })
-  const glow = control.animate([{}, { borderColor: '#3b5bfd', boxShadow: '0 0 0 4px #3b5bfd26', background: '#fff', offset: .2 }, { borderColor: '#3b5bfd', boxShadow: '0 0 0 4px #3b5bfd26', background: '#fff', offset: .7 }, {}], { duration: time + 250, delay })
+  const glow = control.animate([{}, { borderColor: '#161616', boxShadow: '0 0 0 4px #ffd60a8c', background: '#fff', offset: .2 }, { borderColor: '#161616', boxShadow: '0 0 0 4px #ffd60a8c', background: '#fff', offset: .7 }, {}], { duration: time + 250, delay })
   const end = () => { ghost.remove(); delete control.dataset.typing; glow.cancel(); clearTimeout(timer); control.removeEventListener('focusin', end); control.removeEventListener('pointerdown', end) }
   const timer = setTimeout(end, delay + time)
   // Someone who starts editing sees the real field at once.
@@ -418,7 +418,7 @@ export function showFilled(focus = 'main .primary') {
       if (!el.matches('.control')) {
         if (chosen.has(el)) return
         const start = { delay: at, fill: 'backwards', easing: 'cubic-bezier(.2, .8, .3, 1)' } as const
-        el.animate([{ backgroundColor: '#f4f4f7', borderColor: '#d6d6df', boxShadow: '0 0 0 0 #3b5bfd00' }, { boxShadow: '0 0 0 5px #3b5bfd26', offset: .4 }, {}], { duration: 480, ...start })
+        el.animate([{ backgroundColor: '#f7f6f2', borderColor: '#dcd9d0', boxShadow: '0 0 0 0 #ffd60a00' }, { boxShadow: '0 0 0 5px #ffd60a8c', offset: .4 }, {}], { duration: 480, ...start })
         el.querySelector('.ok')?.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.15)', offset: .6 }, { transform: 'none' }], { duration: 420, ...start })
         last = Math.max(last, at + 420); at += 130
         return

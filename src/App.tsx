@@ -5,6 +5,7 @@ import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, Form
 import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
+import { SiteFooter, SiteHeader, SitePage } from './Site'
 import './look'
 
 const STAGES: { name: string; screens: Screen[] }[] = [
@@ -70,7 +71,7 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
 
 export default function App() {
   const { state, dispatch: send, resumed, dismissResumed } = useJourney()
-  const [run, setRun] = useState(0)
+  const [run, setRun] = useState(0), [page, setPage] = useState<string | null>(null)
   const dispatch: Dispatch<Action> = a => { send(a); if (a.type === 'reset') { setRun(r => r + 1); dismissResumed() } }
   const p = { state, dispatch }
   const { screen } = state
@@ -82,11 +83,9 @@ export default function App() {
 
   return (
     <PriceNow value={priceNow(state)}><div className="app">
+      <div className="demo-strip"><div className="wide"><p>Design assignment, not real insurance</p><DemoTools {...p} /></div></div>
+      <SiteHeader open={setPage} />
       <div className="column">
-        <header className="top">
-          <p className="logo">Proof</p>
-          <DemoTools {...p} />
-        </header>
         <main>
           <Progress {...p} />
           {resumed && screen !== 'done' && screen !== 'rating' && (
@@ -107,8 +106,9 @@ export default function App() {
             {screen === 'done' && <DoneScreen {...p} />}
           </div>
         </main>
-        <footer className="foot">Design assignment. Proof is not a real insurer, and nothing here is real cover.{state.screen === 'details' && <> Address search uses postcodes.io and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>, and gets only the address you type.</>}</footer>
       </div>
+      <SiteFooter open={setPage}>{screen === 'details' && <> Address search uses postcodes.io and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>, and gets only the address you type.</>}</SiteFooter>
+      <SitePage id={page} close={() => setPage(null)} />
     </div></PriceNow>
   )
 }

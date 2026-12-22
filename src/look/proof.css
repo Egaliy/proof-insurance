@@ -1,0 +1,65 @@
+/* The black and yellow skin. The form keeps its own layout: this only changes colour, type and finish. */
+.app { isolation: isolate; }
+
+/* The steps go on in the black of the site header. The steps stay when the page moves. */
+.progress { color: #fff; }
+.logo { font-size: 25px; font-weight: 800; letter-spacing: -.05em; } .logo:not(:has(small))::after { content: '.'; color: var(--yellow); }
+.demo-button { color: #b9b6ad; border-radius: 20px; } .demo-button:hover, .demo-button[aria-expanded=true] { background: #ffffff1f; color: #fff; } .demo-panel { color: var(--text); border-radius: 24px; }
+.progress { padding: 12px 0 14px; margin-bottom: 44px; } .progress:not([data-stuck]) .blur { display: block; } .progress .blur { height: 100%; background: var(--text); } .progress .blur i, .progress .blur::after { display: none; }
+.progress li > * { padding: 14px 0 0; color: #a5a299; font-weight: 550; } .progress li > *::before { background-image: linear-gradient(90deg, var(--yellow) 50%, #3b3a37 50%); } .progress .now > * { color: #fff; font-weight: 700; } .progress .done > * { color: #d8d5cc; } .progress button:hover { color: var(--yellow); } .progress :focus-visible { outline-color: var(--yellow); }
+
+/* Type: heavy and tight on top, calm below */
+h1 { font-size: clamp(31px, 5.6vw, 36px); line-height: 1.08; font-weight: 800; letter-spacing: -.05em; word-spacing: .04em; } h2 { font-size: 19px; font-weight: 750; letter-spacing: -.025em; } h3 { font-weight: 700; } strong, b { font-weight: 700; } .field > label, legend { font-weight: 700; letter-spacing: -.01em; } .lead { font-size: 16.5px; } .heading-row .autofill { margin-top: 2px; }
+
+/* Cards and fields: fills, hardly any outlines */
+.card { padding: 26px; border-radius: 28px; box-shadow: none; } .card .card { border-radius: 0; } .control { height: 56px; border-color: #d3d0c6; background: var(--card); border-radius: 18px; } .control input { font-weight: 600; border-radius: 18px; } .number { height: 64px; } .search { height: 72px; border-radius: 24px; } .search input { font-weight: 650; }
+.control:focus-within:not(:has(button:focus)) { box-shadow: 0 0 0 4px var(--focus-soft); } .control.error { border-color: var(--bad); } .menu { border-radius: 22px; padding: 8px; } .menu [role=option] { border-radius: 15px; }
+
+/* Choices: yellow when chosen */
+.tiles :where(label, .pick) { border-color: transparent; border-radius: 20px; font-weight: 650; } .tile-icon { color: var(--text); } .tiles.popular .pick { min-height: 112px; } .tiles.popular .pick:hover { background: var(--yellow); }
+.tiles :is(label:has(:checked), [aria-selected=true]) { background: var(--yellow); border-color: transparent; } .tiles .ok { background: var(--text); color: var(--yellow); } .tiles label:has(:focus-visible) { border-color: var(--text); box-shadow: 0 0 0 4px var(--focus-soft); }
+.covers label { padding: 24px 60px 24px 24px; border-radius: 28px; gap: 18px; } .covers .ok, .covers label::after { top: 24px; right: 24px; } .covers .ok { box-shadow: none; } .covers .tile-icon { box-sizing: content-box; padding: 12px; border-radius: 17px; background: var(--field); transition: background .2s, color .2s; } .covers :checked ~ .tile-icon { background: var(--text); color: var(--yellow); } .cover-text strong { font-size: 19px; font-weight: 750; letter-spacing: -.025em; } .covers :checked ~ .cover-text small { color: #403b22; }
+.switch { padding: 5px; border-color: transparent; border-radius: 19px; } .switch label { min-height: 48px; border-radius: 15px; font-weight: 650; } .switch label:has(:checked) { background: var(--text); color: #fff; font-weight: 700; box-shadow: none; } .switch :checked ~ .tile-icon { color: var(--yellow); }
+.search > .chosen { box-sizing: content-box; width: 24px; height: 24px; margin-left: 12px; padding: 12px; border-radius: 16px; background: var(--yellow); color: var(--text); } mark { box-shadow: inset 0 -.42em var(--pick-hover); } .excluded { padding-block: 10px 12px; } .crest { color: var(--yellow); }
+
+/* Numbers and dates */
+.number .value { font-size: 25px; font-weight: 800; letter-spacing: -.03em; } .step { width: 50px; height: 50px; border-radius: 14px; background: var(--field); box-shadow: none; } .bars i { background: #d5d2c8; }
+.ruler .slider::-webkit-slider-thumb { width: 18px; height: 44px; margin-top: 2px; border: 0; border-radius: 9px; background: var(--yellow); box-shadow: 0 0 0 3px var(--card); } .ruler .slider::-moz-range-thumb { width: 18px; height: 44px; border-radius: 9px; background: var(--yellow); box-shadow: 0 0 0 3px var(--card); } .ruler .slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--card), 0 0 0 5px var(--text); } .ruler.empty .slider::-webkit-slider-thumb { background: var(--stone); } .ruler.empty .slider::-moz-range-thumb { background: var(--stone); }
+.quick button { min-height: 44px; border-radius: 22px; font-weight: 650; } .quick [aria-pressed=true], .days [aria-pressed=true] { background: var(--yellow); color: var(--text); font-weight: 750; box-shadow: none; } .days button { border-radius: 22px; } .calendar { padding: 18px; border: 0; border-radius: 22px; background: var(--field); } .month button { border-radius: 22px; } .month button:hover:not(:disabled) { background: var(--field-hover); } .calendar .quick button { background: var(--card); } .calendar .quick [aria-pressed=true] { background: var(--yellow); }
+
+/* Buttons: one yellow pill moves you on */
+.primary { min-height: 60px; padding: 0 30px; border-radius: 30px; background-image: linear-gradient(var(--yellow) 0 0); color: var(--text); font-size: 17.5px; font-weight: 750; letter-spacing: -.02em; box-shadow: none; } .primary:not([data-ready=false], [aria-disabled=true]):hover { --text: #161616; --yellow: var(--yellow-deep); } .primary[data-ready=false], [data-filling] .primary { background-color: #e6e3da; color: #6f6c64; } .primary[aria-disabled=true] { background: var(--pick); color: var(--text); } .spinner { border-color: #16161633; border-top-color: #161616; }
+.secondary { min-height: 48px; padding: 0 20px; border-radius: 24px; font-weight: 700; box-shadow: none; } .secondary:hover { background: var(--text); color: #fff; } .quiet { border-radius: 23px; font-weight: 650; } .actions .secondary { box-shadow: 0 0 0 1px var(--edge); }
+.autofill, .heading-row .autofill { padding: 0 17px 0 14px; background: var(--card); font-weight: 700; } .autofill svg { color: var(--text); } .autofill:hover, .heading-row .autofill:hover { background: var(--text); color: #fff; } .autofill:hover svg { color: var(--yellow); } .fixes button, .typo button { border-radius: 20px; background: var(--yellow); font-weight: 700; } .fixes button:hover, .typo button:hover { background: var(--yellow-deep); }
+:focus-visible { outline-color: var(--text); }
+
+/* The price: the one big yellow surface, on a black base */
+.hero { overflow: hidden; padding: 30px 30px 0; background: var(--yellow); } .hero > .amount { font-size: clamp(88px, 20vw, 136px); font-weight: 800; letter-spacing: -.07em; line-height: .95; } .hero .amount small { font-size: 20px; font-weight: 700; letter-spacing: -.02em; } .hero :is(.amount small, .was, .reason) { color: #403800; } .hero .reason { font-weight: 550; } .hero .delta { background: var(--text); color: var(--yellow); }
+.hero .basis { margin: 28px -30px 0; padding: 22px 24px 24px 30px; border-radius: 0; background: var(--text); color: #fff; } .hero .basis p { color: #b9b6ad; } .hero .secondary { background: #fff; color: var(--text); } .hero .secondary:hover { background: var(--yellow); }
+.price { border-radius: 26px; box-shadow: none; } .price .amount { font-size: 48px; font-weight: 800; letter-spacing: -.06em; } .price.waiting { border-width: 1px; }
+
+/* Waiting, accept, pay */
+.fill-bar { height: 10px; border-radius: 10px; background: #e6e3da; } .fill-bar span { background: var(--yellow); border-radius: 10px; } .accept { transition: background .25s; } .accept:has(:checked) { background: var(--yellow); } .accept:has(:checked) .hint { color: #403800; } .agree input { accent-color: var(--text); } .agree span { font-weight: 650; } .banner { border-radius: 24px; } .banner { box-shadow: none; }
+
+/* Covered: the black bar grows and holds the good news */
+.screen:has(.receipt-slot) { animation: none; } .screen:has(.receipt-slot) > .success { margin: 32px 0 26px; background: var(--yellow); color: var(--text); width: 64px; height: 64px; } .screen:has(.receipt-slot) > .heading { position: relative; margin-bottom: 0; padding-bottom: 118px; color: #fff; } .screen:has(.receipt-slot) > .heading::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: 0; width: 100vw; height: 640px; margin-left: -50vw; background: var(--text); } .screen:has(.receipt-slot) > .heading h1 { font-size: clamp(42px, 8.4vw, 62px); letter-spacing: -.055em; line-height: 1; } .screen:has(.receipt-slot) > .heading .lead { margin-top: 16px; color: #c9c6bd; } .receipt-slot { margin-top: -78px; }
+
+@media (max-width: 700px) { .progress > .price-top { color: #a5a299; } .progress > .price-top b { color: #fff; } }
+@media (max-width: 560px) {
+  .progress { padding: 8px 0 16px; margin-bottom: 28px; } .progress > p { margin-bottom: 0; color: #a5a299; font-weight: 550; } .progress > p .sr { color: #fff; } .progress > .price-top { top: 8px; } .progress ol { margin-top: 10px; } .progress li > * { padding: 4px 0 0; }
+  .card { padding: 20px 18px; border-radius: 24px; } .covers label { padding: 20px 54px 20px 18px; gap: 14px; } .covers .ok, .covers label::after { top: 18px; right: 18px; } .hero { padding: 24px 22px 0; } .hero .basis { margin: 24px -22px 0; padding: 18px 18px 20px 22px; } .calendar { padding: 12px 8px; } .step { width: 46px; } .number { height: 62px; } .primary { min-height: 56px; }
+}
+@media print { .heading::before { display: none; } }
+
+/* The payment card in black and yellow */
+.plastic .face { background: linear-gradient(145deg, #34322c, var(--text) 60%); } .plastic-top b::after { content: '.'; color: var(--yellow); } .plastic [data-on], .plastic .digits .in { color: var(--yellow); } .stage { border-radius: 22px; } .code { color: var(--soft); }
+.progress li > button { color: #d8d5cc; }
+.demo-note .autofill { background: var(--field); } .demo-note .autofill:hover { background: var(--text); }
+@media (max-width: 560px) {
+  .control > .crest { margin-left: 9px; } .control > .crest + input { padding-inline: 7px 0; } .pair:has(.crest) { grid-template-columns: 1.16fr 1fr; gap: 10px; }
+  .switch label:has(.tile-icon) { gap: 7px; padding-inline: 6px; font-size: 15px; white-space: nowrap; } .rows > div { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
+}
+@media (max-width: 359px) { .switch .tile-icon { display: none; } }
+/* On a phone the town needs the room more than the tick does: its sign already says it was recognised. */
+@media (max-width: 560px) { .pair .control:has(.crest) .ok { display: none; } }
+@media (max-width: 359px) { .pair .control .ok { display: none; } .pair .control input { padding-inline: 12px 0; } .rows dd { font-size: 15px; } }
