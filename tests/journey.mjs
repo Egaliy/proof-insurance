@@ -1,3 +1,4 @@
+import { fake } from './fake.mjs'
 // Clicks through the whole journey. Needs the dev server and Chrome.
 // node tests/journey.mjs [width] [height] [name] [reduce]. SHOTS=folder saves screenshots. NOSCENE=1 runs it without the picture.
 import { chromium, webkit } from 'playwright-core'
@@ -22,18 +23,18 @@ const tool=async f=>{ await p.getByRole('button',{name:'Demo tools'}).click(); a
 const fail=l=>tool(()=>p.locator('.flip',{hasText:l}).click())
 // Autofill moves focus to the main button one frame later. Wait for it, or the script types faster than any person could.
 const fill=async()=>{ await btn('Autofill').click(); await p.waitForFunction(()=>document.activeElement?.classList.contains('primary')) }
-await p.route('**/photon.komoot.io/**',r=>r.fulfill({json:{features:[]}})) // tests/address.mjs asks the real service
+await fake(p)
 await p.goto('http://localhost:5190/'); await shot('activity')
 await btn('Continue').click(); ok(await p.locator('.problem').count()===1,'step 1 empty shows an error')
 await p.waitForTimeout(700); ok(await p.evaluate(()=>document.activeElement.name)==='trade','focus on first problem'); await shot('activity-errors')
 await p.getByRole('option',{name:'Retail bakery'}).click(); await p.getByLabel('Business name').waitFor(); ok(await btn('Continue').getAttribute('data-ready')==='false'&&await p.locator('.problem').count()===0,'the first answer opens the details on the same page, no errors yet'); await shot('activity-filled')
 ok(await p.locator('.progress button').count()===0,'later steps are not links')
-await p.getByLabel('Business name').fill('Willow Bakery'); await p.getByLabel('Postcode').fill('bristol'); await p.getByLabel('Email').fill('alex@'); await p.getByLabel('Town').click()
-ok(await p.locator('.problem').count()===2,'blur shows postcode and email errors'); await btn('Continue').click(); ok(await p.locator('.problem').count()===5&&await p.getByLabel('Business name').inputValue()==='Willow Bakery','Continue shows the rest, other entries kept'); await shot('details-errors')
-await fill(); await p.reload(); await waitH('What does'); ok(await p.getByLabel('Email').inputValue()==='alex@willowbakery.example','reload keeps typed answers'); await shot('resumed')
-await btn('Continue').click(); await waitH('What should we cover'); ok(await p.evaluate(()=>document.activeElement.tagName)==='H1','focus moves to heading'); await btn('Continue').click(); ok(await p.locator('.problem').count()===1,'no cover chosen: error'); await p.locator('main').getByText('Public liability',{exact:true}).click()
+ok(await p.locator('[data-card]').count()===2,'one new card at a time'); await p.getByLabel('Business name').fill('Willow Bakery'); await p.getByLabel('Postcode').fill('bristol'); await p.getByLabel('Town').click()
+ok(await p.locator('.problem').count()===1,'blur shows the postcode error'); await p.keyboard.press('Escape'); await btn('Continue').click(); ok(await p.locator('.problem').count()===3&&await p.getByLabel('Business name').inputValue()==='Willow Bakery','Continue shows the rest of this card, other entries kept'); ok(await p.getByLabel('Email').count()===0,'the next card waits'); await shot('details-errors')
+await fill(); ok(await p.locator('.progress button').count()===1,'the next step is a link once this one is ready'); await p.reload(); await waitH('What does'); ok(await p.getByLabel('Email').inputValue()==='alex@willowbakery.example','reload keeps typed answers'); await shot('resumed')
+await btn('Continue').click(); await waitH('What should we cover'); ok(await p.evaluate(()=>document.activeElement.tagName)==='H1','focus moves to heading'); ok(await p.locator('.covers :checked').count()===2,'both covers are chosen already'); for(const t of ['Public liability','Business equipment']) await p.locator('main').getByText(t,{exact:true}).click(); await btn('Continue').click(); ok(await p.locator('.problem').count()===1,'no cover chosen: error'); await p.locator('main').getByText('Public liability',{exact:true}).click()
 await p.locator('main').getByText('Business equipment',{exact:true}).click(); await shot('cover',1)
-await btn('Continue').click(); await waitH('A few more'); await btn('Continue').click(); ok(await p.locator('.problem').count()===6,'step 4 empty shows 6'); 
+await btn('Continue').click(); await waitH('A few more'); await btn('Continue').click(); await p.getByLabel('Employees',{exact:true}).waitFor(); await btn('Continue').click(); await p.getByText('Past insurance claims').waitFor(); await btn('Continue').click(); ok(await p.locator('.problem').count()===1,'only past claims are left to answer')
 await fill(); for(const [v,t] of [['','how many'],['-2','negative'],['2.5','whole number']]){ await p.getByLabel('Employees',{exact:true}).fill(v); await btn('Continue').click(); const x=await p.locator('#employees-note').innerText(); ok(x.includes(t)&&await p.getByLabel('Employees',{exact:true}).inputValue()===v,`count "${v}": ${x.trim().replace(/\n/g,' ')}`) }
 await p.getByLabel('Employees',{exact:true}).fill('15'); await shot('questions-15'); await p.getByLabel('Employees',{exact:true}).fill('2'); await shot('questions',1)
 await p.goBack(); await waitH('What should we cover'); ok(await p.locator('.covers :checked').count()===2,'browser back keeps cover'); 
@@ -51,7 +52,7 @@ await btn('Try again').click(); await p.waitForTimeout(400); await shot('recalcu
 await btn('Continue').click(); await waitH('Review and'); await btn('Accept and').click(); ok(await p.locator('.problem').count()===1,'must tick to accept'); await p.locator('.agree').click(); await shot('accept',1); await btn('Accept and').click(); await waitH('Pay £82')
 await p.goBack(); await waitH('Review and'); await btn('Edit your answers').click(); await waitH('Change your'); await p.getByLabel('Employees',{exact:true}).fill('2'); await btn('Save and').click(); await waitH('£65'); s=await st(); ok(s.acceptedId===null,'later edit cancels acceptance')
 await btn('Change number').click(); await p.getByLabel('Employees',{exact:true}).fill('4'); await btn('Save and').click(); await waitH('£82'); await btn('Continue').click(); await waitH('Review and'); ok(!(await p.locator('.agree input').isChecked()),'must accept again'); await p.locator('.agree').click(); await btn('Accept and').click(); await waitH('Pay £82')
-await btn('Pay £82').click(); ok(await p.locator('.problem').count()===4,'empty card: 4 errors'); await shot('checkout-errors',1)
+await btn('Pay £82').click(); ok(await p.locator('.problem').count()===3,'empty card: 3 errors, the name is known'); await shot('checkout-errors',1)
 await p.getByLabel('Test card number').fill('5555555555554444'); ok((await p.locator('#cardNumber-note').innerText()).includes('Only the test card'),'real card refused')
 await btn('Autofill').click(); await fail('Fail the next payment'); await btn('Pay £82').click(); await p.waitForTimeout(500); await shot('paying'); await p.getByRole('alert').waitFor(); ok(await p.getByLabel('Test card number').inputValue()==='4242 4242 4242 4242','card kept after failure'); await shot('payment-failed',1)
 await btn('Try again').dblclick(); await p.waitForTimeout(300); await p.reload(); await waitH('is covered'); s=await st(); ok(s.charges.length===1&&s.charges[0].amount===82&&s.policy.employees===4,'one charge, one policy, found '+s.charges.length); await p.waitForTimeout(1200); await shot('done'); await shot('done-full',1)

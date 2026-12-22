@@ -1,7 +1,7 @@
 // The whole journey as one explicit state machine. The reducer is pure:
 // timers and storage live outside it, so every rule here can be tested.
 import { placesFor } from './work'
-import { EMPTY, FORM_STEPS, PRICES, allComplete, isComplete, limitsIn, PREMISES, tidy, type Answers, type FormStep } from './answers'
+import { EMPTY, FORM_STEPS, PRICES, allComplete, isComplete, limitsIn, PREMISES, tidy, withTypical, type Answers, type FormStep } from './answers'
 
 export type Screen = FormStep | 'check' | 'rating' | 'noprice' | 'quote' | 'edit' | 'accept' | 'checkout' | 'done'
 export type RequestKind = 'quote' | 'recalc' | 'payment'
@@ -114,7 +114,8 @@ export function reducer(s: State, a: Action): State {
     case 'submitStep': {
       if (currentQuote(s) || !isComplete(a.step, s.answers)) return s
       const next: State = {
-        ...s, answers: tidy(s.answers), fromCheck: false,
+        // The first time through, the next steps open with typical answers.
+        ...s, answers: a.step === 'details' && (!s.submitted.includes('details') || !s.answers.premises) ? withTypical(tidy(s.answers)) : tidy(s.answers), fromCheck: false,
         submitted: s.submitted.includes(a.step) ? s.submitted : [...s.submitted, a.step],
       }
       const following: Screen = FORM_STEPS[FORM_STEPS.indexOf(a.step) + 1] ?? 'check'
@@ -154,7 +155,7 @@ export function reducer(s: State, a: Action): State {
     }
 
     case 'accept':
-      return currentQuote(s) && !isStale(s) ? { ...s, acceptedId: s.quoteId, screen: 'checkout' } : s
+      return currentQuote(s) && !isStale(s) ? { ...s, acceptedId: s.quoteId, screen: 'checkout', card: { ...s.card, name: s.card.name || s.answers.contactName } } : s
 
     case 'card':
       return { ...s, card: { ...s.card, ...a.patch } }

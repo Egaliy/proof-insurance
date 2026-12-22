@@ -1,5 +1,6 @@
 // Everything that saves the visitor work: suggestions, one-tap fixes, number limits, the main button.
 import { createRequire } from 'module'
+import { fake } from './fake.mjs'
 const { chromium, webkit } = createRequire(import.meta.url)('playwright-core')
 const wk=process.env.WEBKIT, S=process.env.SHOTS, w=+process.argv[2]||1280, b=wk?await webkit.launch({executablePath:wk}):await chromium.launch({channel:'chrome'})
 const p=await(await b.newContext({viewport:{width:w,height:w<600?812:860}})).newPage(); p.setDefaultTimeout(7000)
@@ -8,7 +9,7 @@ const errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>m.type()===
 const B=t=>p.locator('main').getByRole('button',{name:t}), L=t=>p.getByLabel(t,{exact:true}), O=t=>p.getByRole('option',{name:t})
 const h=()=>p.locator('main h1').innerText(), snap=async n=>{ if(S) await p.screenshot({path:`${S}/c${w}-${n}.png`}) }
 const ready=()=>B(/^Continue/).getAttribute('data-ready'), focus=()=>p.evaluate(()=>document.activeElement.id||document.activeElement.className)
-await p.route('**/photon.komoot.io/**',r=>r.fulfill({json:{features:[]}})) // tests/address.mjs asks the real service
+await fake(p)
 await p.goto('http://localhost:5190/')
 ok(await ready()==='false','Continue starts grey')
 ok((await B(/^Continue/).innerText()).trim()==='Continue'&&await B(/^Continue/).evaluate(e=>getComputedStyle(e).cursor)==='not-allowed','grey button: just the word and a no-entry cursor')
@@ -16,7 +17,7 @@ await L('Type your business').click(); await p.keyboard.type('cake'); ok((await 
 await p.keyboard.press('Enter'); await p.waitForTimeout(700); ok(await L('Business name').isVisible(),'the details open below'); await snap('open'); ok(await p.evaluate(()=>document.querySelector('#trade').getBoundingClientRect().top>document.querySelector('.progress').getBoundingClientRect().bottom),'the chosen business stays in view'); ok(await focus()==='businessName','typing goes on in the business name',await focus())
 await B('Clear').click(); await L('Type your business').fill('zzz'); ok((await p.getByRole('option').allInnerTexts()).join().startsWith('Zzz'),'unknown business keeps its own words'); await L('Type your business').fill('lighthouse'); ok(await O('Lighthouse keeper').isVisible(),'even a lighthouse keeper is there'); await O('Lighthouse keeper').click()
 await L('Business name').click(); ok(await p.getByRole('option').count()===0,'no guesses about the business name'); await L('Business name').fill('Beam')
-await L('Building and street').click(); ok(await p.getByRole('option').count()===0,'street waits for typing'); await p.keyboard.type('24 wil'); await p.waitForTimeout(250); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(350); await snap('typing')
+await L('Building and street').waitFor(); await L('Building and street').click(); ok(await p.getByRole('option').count()===0,'street waits for typing'); await p.keyboard.type('24 wil'); await p.waitForTimeout(250); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(350); await snap('typing')
 ok(await L('Postcode').inputValue()==='BS1 4QA'&&await L('Town or city').inputValue()==='Bristol','the address fills town and postcode'); ok(await focus()==='contactName','focus goes to the name',await focus()); await p.waitForTimeout(1500); ok(await p.locator('.ghost').count()===0,'letters leave the real field')
 await L('Building and street').fill(''); await L('Town or city').fill(''); await L('Postcode').fill(''); await L('Your name').click(); await L('Town or city').click(); await p.waitForTimeout(250); ok(await p.getByRole('option').count()===10,'town offers ten big cities at once'); await snap('towns')
 await L('Building and street').fill(''); await L('Postcode').fill(''); await L('Town or city').fill('Lee'); await O(/^Leeds/).click(); await L('Postcode').fill(''); await p.waitForTimeout(250); ok((await p.locator('.rest').innerText()).trim().startsWith('LS'),'postcode pattern follows the town',await p.locator('.rest').innerText()); await snap('postcode')
@@ -25,14 +26,13 @@ await L('Building and street').fill('1 High Street'); await L('Your name').fill(
 await p.keyboard.type('alex'); await p.waitForTimeout(250); await snap('email'); await O('alex@gmail.com').click(); ok(await L('Email').inputValue()==='alex@gmail.com','email finished in one press')
 await L('Email').fill('alex@gmial.com'); await B('alex@gmail.com').click(); ok(await L('Email').inputValue()==='alex@gmail.com','typo fixed')
 ok(await ready()==='true','ready'); await B(/^Continue/).click(); await p.waitForTimeout(500)
-await p.locator('main').getByText('Business equipment',{exact:true}).click(); await p.waitForTimeout(400)
+await p.locator('main').getByText('Public liability',{exact:true}).click(); await p.waitForTimeout(400)
 await B('£25,000').click(); await p.waitForTimeout(110); await snap('roll'); await p.waitForTimeout(900); ok(await ready()==='true','any amount and one cover are fine'); await snap('cover')
 await B(/^Continue/).hover(); await p.waitForTimeout(500); ok(await p.evaluate(()=>{const c=getComputedStyle(document.querySelector('.primary'));return c.backgroundImage.includes('51, 51, 61')&&c.color==='rgb(255, 255, 255)'}),'hover keeps the button dark')
 await B(/^Continue/).click(); await p.waitForTimeout(500)
-await L('Employees').pressSequentially('1a2b3x4567'); ok(await L('Employees').inputValue()==='1234','employees: no letters, four digits at most',await L('Employees').inputValue())
+await snap('premises'); ok(await p.locator('[name=premises][value=home]').isChecked(),'the usual place is chosen'); await B(/^Continue/).click(); await L('Employees').fill(''); await L('Yearly turnover').fill(''); await L('Employees').pressSequentially('1a2b3x4567'); ok(await L('Employees').inputValue()==='1234','employees: no letters, four digits at most',await L('Employees').inputValue())
 await L('Yearly turnover').pressSequentially('12abc345678901234'); ok(await L('Yearly turnover').inputValue()==='123,456,789','turnover: no letters, nine digits at most',await L('Yearly turnover').inputValue())
-await p.locator('label:has([name=premises][value=home])').click(); await p.locator('label:has([name=claims][value=some])').click(); await snap('premises')
-await B('2019').click(); ok(await L('Trading since').inputValue()==='2019','a year in one press'); await B('Earlier').click(); await p.keyboard.type('19a87'); ok(await L('Trading since').inputValue()==='1987'&&await B('Earlier').getAttribute('aria-pressed')==='true','or typed',await L('Trading since').inputValue()); await snap('year')
+await L('Trading since').fill('19a87'); ok(await L('Trading since').inputValue()==='1987','a year can be typed',await L('Trading since').inputValue()); await snap('year'); await B(/^Continue/).click(); await p.locator('label:has([name=claims][value=some])').click()
 await p.evaluate(()=>{const r=document.querySelector('[name=start]').closest('fieldset').getBoundingClientRect();scrollTo(0,scrollY+r.top-innerHeight+230)}); await p.waitForTimeout(200); await p.getByText('Another date').click(); await p.waitForTimeout(1000)
 const cal=await p.evaluate(()=>{const r=document.querySelector('.calendar').getBoundingClientRect(),b=document.querySelector('.actions').getBoundingClientRect(),t=document.querySelector('.progress').getBoundingClientRect();return [Math.round(r.top-t.bottom),Math.round(b.top-r.bottom)]}); ok(cal[0]>=0&&cal[1]>=0,'the calendar scrolls fully into view',cal); ok(await focus()==='startDate','ready to type the date',await focus()); await snap('calendar')
 await p.keyboard.type('7'); ok(await L('Start date').inputValue()==='07 / ','7 becomes 07'); await p.keyboard.type('22027'); ok(await L('Start date').inputValue()==='07 / 02 / 2027','slashes come by themselves',await L('Start date').inputValue()); await p.waitForTimeout(150); ok((await p.locator('.month strong').innerText())==='February 2027'&&await p.locator('.days [aria-pressed=true]').innerText()==='7','the calendar follows the typing')
@@ -41,7 +41,7 @@ await L('Start date').fill(''); await L('Start date').pressSequentially('3102202
 ok(await ready()==='true','every answer is accepted'); await B(/^Continue/).click(); await p.waitForTimeout(400); await B('Get my price').click(); await B('Use our example').waitFor(); await p.waitForTimeout(400); ok(await p.locator('.limits li').count()===6,'six answers have no price',await p.locator('.limits li').count()); await snap('noprice')
 await B('Use our example').click(); await p.locator('.hero').waitFor(); ok((await p.locator('.hero').innerText()).includes('£65'),'one press gives a real price'); await B('Continue').click(); await p.waitForTimeout(300); ok((await p.locator('main').innerText()).includes('14 December 2026 to 13 December 2027'),'cover dates follow the chosen start')
 await p.getByRole('button',{name:'Demo tools'}).click(); await p.getByRole('button',{name:/^Reset/}).click(); await p.waitForTimeout(200); await B('Autofill').click(); await p.waitForTimeout(420); await snap('autofill'); await p.waitForTimeout(1800); ok(await ready()==='true','ready after autofill'); await B(/^Continue/).click(); await p.waitForTimeout(400)
-await B('Autofill').click(); await p.waitForTimeout(600); await B(/^Continue/).click(); await p.waitForTimeout(400)
+ok(await p.evaluate(()=>{scrollTo(0,1e6);const e=document.querySelector('.excluded').getBoundingClientRect(),b=document.querySelector('.actions .blur').getBoundingClientRect();return b.top>=e.bottom}),'the end of the page is clear of the blur'); await B(/^Continue/).click(); await p.waitForTimeout(400); await B(/^Continue/).click(); await p.waitForTimeout(700)
 await p.evaluate(()=>scrollTo(0,160)); await p.waitForTimeout(500); await snap('scrolled')
 ok(await p.evaluate(()=>Math.abs(document.querySelector('.progress').getBoundingClientRect().top))<2,'steps stay on top')
 await B('Autofill').click(); await p.waitForTimeout(420); await snap('autofill'); await p.waitForTimeout(1800); ok(await ready()==='true','ready after autofill')

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react'
-import { FORM_STEPS, PRICES, type FormStep } from './answers'
-import { allowed, currentQuote, isStale, previousQuote, type Action, type Screen, type State } from './machine'
+import { FORM_STEPS, PRICES, isComplete, type FormStep } from './answers'
+import { allowed, currentQuote, isStale, previousQuote, reducer, type Action, type Screen, type State } from './machine'
 import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, FormScreen, NoPriceScreen, QuoteScreen, RatingScreen } from './screens'
 import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
@@ -46,6 +46,9 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
   const buying = !!state.quoteId
   const stages = buying ? BUYING : STAGES
   const at = stages.findIndex(s => s.screens.includes(state.screen))
+  // What would be open if the finished page was sent now.
+  const here = !buying && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers) ? state.screen as FormStep : null
+  const ahead = here ? reducer(state, { type: 'submitStep', step: here }) : state
   const locked = !!state.request || state.screen === 'edit'
   return (
     <nav ref={nav} className="progress" aria-label="Steps">
@@ -53,12 +56,12 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
       <p>{buying ? 'Buying' : 'Quote'} step {at + 1} of {stages.length}<span className="sr">: {stages[at].name}</span></p>
       <p className="price-top">{priceNow(state)}</p>
       <ol>{stages.map((s, i) => {
-        // Finished steps are links back. The way forward is always the main button.
+        // Every step the visitor may enter is a link, back or forward. The next one opens together with the main button.
         const target = s.screens[0]
-        const open = !locked && i < at && allowed(state, target) === target
+        const open = !locked && i !== at && allowed(ahead, target) === target
         const look = i === at ? 'now' : i < at ? 'done' : ''
         return <li key={s.name} className={look} aria-current={i === at ? 'step' : undefined}>
-          {open ? <button onClick={() => dispatch({ type: 'go', screen: target })}><span className="sr">Go to </span>{s.name}</button> : <span>{s.name}</span>}
+          {open ? <button onClick={() => { if (i > at && here) dispatch({ type: 'submitStep', step: here }); dispatch({ type: 'go', screen: target }) }}><span className="sr">Go to </span>{s.name}</button> : <span>{s.name}</span>}
         </li>
       })}</ol>
     </nav>
@@ -104,7 +107,7 @@ export default function App() {
             {screen === 'done' && <DoneScreen {...p} />}
           </div>
         </main>
-        <footer className="foot">Design assignment. Proof is not a real insurer, and nothing here is real cover.{state.screen === 'details' && <> Address search uses <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> and gets only the address you type.</>}</footer>
+        <footer className="foot">Design assignment. Proof is not a real insurer, and nothing here is real cover.{state.screen === 'details' && <> Address search uses postcodes.io and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>, and gets only the address you type.</>}</footer>
       </div>
     </div></PriceNow>
   )

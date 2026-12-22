@@ -1,14 +1,15 @@
 import { createRequire } from 'module'
+import { fake } from './fake.mjs'
 const { chromium, webkit } = createRequire(import.meta.url)('playwright-core')
 const wk=process.env.WEBKIT, b=wk?await webkit.launch({executablePath:wk}):await chromium.launch({channel:'chrome'})
 const p=await(await b.newContext({viewport:{width:+process.argv[2]||1280,height:860}})).newPage(); p.setDefaultTimeout(6000)
 let bad=0; const ok=(c,m,x)=>{console.log(c?'ok  ':'FAIL',m,x??'');if(!c)bad++}
 const errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>m.type()==='error'&&errs.push(m.text()))
 const B=t=>p.locator('main').getByRole('button',{name:t}); const L=t=>p.getByLabel(t,{exact:true})
-await p.route('**/photon.komoot.io/**',r=>r.fulfill({json:{features:[]}})) // tests/address.mjs asks the real service
+await fake(p)
 await p.goto('http://localhost:5190/')
 await B('Autofill').click(); await p.waitForTimeout(200); ok(await p.evaluate(()=>document.activeElement.innerText.includes('Continue')),'focus on Continue after autofill')
-await p.keyboard.press('Enter'); await B('Autofill').click(); await B('Continue').click()
+await p.keyboard.press('Enter'); await B('Continue').click(); await p.waitForTimeout(400); await B('Continue').click()
 const t=L('Yearly turnover'); 
 await t.click(); await p.keyboard.type('250000'); ok(await t.inputValue()==='250,000','commas while typing',await t.inputValue())
 await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await p.keyboard.press('Backspace'); await p.keyboard.type('7')
@@ -20,11 +21,12 @@ await B('£10,000 less').click(); ok(await t.inputValue()==='180,000','minus',aw
 await t.fill('100000'); const bx=await B('£10,000 more').boundingBox(); await p.mouse.move(bx.x+20,bx.y+20); await p.mouse.down(); await p.waitForTimeout(1300); await p.mouse.up(); const v=await t.inputValue(); await p.waitForTimeout(400)
 ok(+v.replaceAll(',','')>=150000&&await t.inputValue()===v,'hold repeats and stops',v)
 const s=p.locator('input.slider').first(); await s.focus(); const b4=await t.inputValue(); await p.keyboard.press('ArrowRight'); ok(await t.inputValue()!==b4,'slider moves the number',await t.inputValue())
-const e=L('Employees'); await B('One more employee').click(); await B('One more employee').click(); ok(await e.inputValue()==='2','employees plus',await e.inputValue())
+const e=L('Employees'); ok(await e.inputValue()==='2','a typical number is there already'); await e.fill(''); await B('One more employee').click(); await B('One more employee').click(); ok(await e.inputValue()==='2','employees plus',await e.inputValue())
 await B('One more employee').click(); await B('One more employee').click(); ok(await p.locator('.problem').count()===0&&await e.inputValue()==='4','no message flashes past 3')
 await B('One fewer employee').click(); await p.waitForTimeout(900); ok(await p.locator('.problem').count()===0,'3 is a fine answer')
+const y=L('Trading since'); await y.focus(); await p.keyboard.press('ArrowDown'); ok(await y.inputValue()==='2022','arrow down is one year earlier',await y.inputValue()); await B('One year later').click(); ok(await y.inputValue()==='2023','plus is one year later'); await y.fill('1987'); ok((await p.locator('#tradingSince-hint').innerText()).includes('39 years'),'or typed')
 await B('Autofill').click(); await B('Continue').click(); await p.waitForTimeout(400); ok((await p.locator('main h1').innerText()).includes('Check'),'on check')
-await p.getByRole('button',{name:/Your cover/}).first().click(); await p.waitForTimeout(300); ok((await p.locator('main h1').innerText()).includes('What should'),'step bar goes back')
+await p.getByRole('button',{name:/Your cover/}).first().click(); await p.waitForTimeout(300); ok((await p.locator('main h1').innerText()).includes('What should'),'step bar goes back'); await p.getByRole('button',{name:/Check/}).first().click(); await p.waitForTimeout(300); ok((await p.locator('main h1').innerText()).includes('Check'),'and forward again')
 await p.evaluate(()=>localStorage.clear()); await p.goto('about:blank'); await p.goto('http://localhost:5190/'); await p.evaluate(()=>localStorage.clear()); await p.reload()
 await p.getByRole('button',{name:'Demo tools'}).click(); await p.getByRole('button',{name:'Autofill all steps'}).click(); await p.waitForTimeout(400); ok((await p.locator('main h1').innerText()).includes('Check'),'autofill all steps reaches check')
 const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); ok(o<=0,'no sideways scroll',o); ok(!errs.length,'console clean',errs.join('|')); console.log('BAD',bad); await b.close()

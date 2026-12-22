@@ -1,7 +1,7 @@
 // The answers, how they are checked, and how they read back as text.
 
 import { asPostcode } from './suggest'
-import { leasedLabel, type Premises } from './work'
+import { leasedLabel, placesFor, type Premises } from './work'
 import { BAKERY, tradeOf } from './trades'
 
 export const tradeLabel = (id: string) => tradeOf(id)?.label ?? ''
@@ -58,6 +58,20 @@ export const STEP_FIELDS: Record<FormStep, (keyof Answers)[]> = {
   details: ['trade', 'businessName', 'street', 'town', 'postcode', 'contactName', 'email'],
   cover: ['liability', 'equipment', 'equipmentAmount'],
   questions: ['premises', 'tradingSince', 'turnover', 'employees', 'claims', 'startDate'],
+}
+
+/** Each step is one page. Its cards come one at a time, the next when the one before is answered. */
+export const STEP_CARDS: Record<FormStep, Field[][]> = {
+  details: [['trade'], ['businessName'], ['street', 'town', 'postcode'], ['contactName', 'email']],
+  cover: [['coverChoice', 'equipmentAmount']],
+  questions: [['premises'], ['turnover', 'employees', 'tradingSince'], ['claims', 'startDate']],
+}
+
+/** An ordinary small business needs to change nothing. Only past claims stay open: that one the visitor has to say. */
+export function withTypical(a: Answers): Answers {
+  const cover = a.liability || a.equipment ? {} : { liability: true, equipment: true, equipmentAmount: a.equipmentAmount || SAMPLE.equipmentAmount }
+  return { ...a, ...cover, premises: a.premises || placesFor(a.trade)[0], turnover: a.turnover || SAMPLE.turnover, employees: a.employees || SAMPLE.employees,
+    tradingSince: a.tradingSince || SAMPLE.tradingSince, startDate: a.startDate || TODAY }
 }
 
 /** `error`: the answer is missing or wrong. `limit`: the answer is fine, but there is no price for it. */

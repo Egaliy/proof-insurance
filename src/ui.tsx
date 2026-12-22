@@ -138,6 +138,8 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
   const input = useRef<HTMLInputElement>(null)
   const latest = useRef(value); latest.current = value
   const caret = useRef<number | null>(null)
+  // The number that is already there gives way to the first digit typed.
+  const fresh = useRef(false)
   const [settling, setSettling] = useState(false)
   const settle = useRef(0), hold = useRef(0), held = useRef(false)
   const n = wholeNumber(value)
@@ -206,11 +208,12 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
       <label htmlFor={id}>{label}</label>
       <div className={`control number ${shown ? shown.kind : ''}`}>
         {button(-1)}
-        <span className="value" onClick={() => input.current?.focus()}>
+        <span className="value" onClick={() => { const el = input.current!; el.focus(); if (fresh.current && el.selectionStart === el.selectionEnd) el.select(); fresh.current = false }}>
           {prefix && value && <span aria-hidden="true">{prefix}</span>}
           <input ref={input} id={id} name={id} inputMode="numeric" autoComplete="off" value={value} style={{ width: `calc(${Math.max(value.replaceAll(',', '').length, 2)}ch + ${value.split(',').length - 1} * .27em + 4px)` }}
             aria-invalid={!!shown} aria-describedby={`${hint ? `${id}-hint ` : ''}${id}-note`}
-            onChange={e => type(e.target)} onKeyDown={keys} onBlur={onBlur} />
+            onFocus={e => { fresh.current = true; e.target.select() }}
+            onChange={e => { fresh.current = false; type(e.target) }} onKeyDown={keys} onBlur={onBlur} />
         </span>
         {button(1)}
       </div>
@@ -282,14 +285,15 @@ export const PriceNow = createContext<ReactNode>(null)
 
 /** Back on the left, the price in the middle, the way forward on the right. Tab order follows the eye. */
 export function Actions({ children, back }: { children: ReactNode; back?: { label?: string; go: () => void } }) {
-  return (
+  // The gap keeps the end of the page clear of the blur.
+  return <><div className="clear-end" aria-hidden="true" />
     <div className="actions">
       <Blur />
       {back && <button type="button" className="quiet back" onClick={back.go}><Icon name="left" />{back.label ?? 'Back'}</button>}
       <p className="price-now">{useContext(PriceNow)}</p>
       {children}
     </div>
-  )
+  </>
 }
 
 /** Blur that grows towards the edge of the window. Each layer is stronger and shorter than the one before. */
@@ -335,7 +339,7 @@ export function useScreenFocus(screen: string) {
 /** Something new appeared below: bring all of it into view, and start there when a keyboard is at hand. */
 export function follow(box: string, focus: string) {
   requestAnimationFrame(() => {
-    if (matchMedia('(hover: hover)').matches) document.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true })
+    if (focus && matchMedia('(hover: hover)').matches) document.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true })
     document.querySelector(box)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
   })
 }

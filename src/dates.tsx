@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { LAST_START, TODAY, dateText, dayNumber, isoOf, type Problem } from './answers'
-import { Note, refuse } from './ui'
+import { Note, NumberField, refuse } from './ui'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -18,27 +18,11 @@ function yearNote(y: number) {
   const years = THIS_YEAR - y
   return years === 0 ? 'Started this year. Good luck!' : years >= 100 ? `${years} years. Longer than sliced bread.` : `About ${years} ${years === 1 ? 'year' : 'years'} in business`
 }
-/** Most small businesses are young, so the last years are one press away. Older ones type four digits. */
+/** One press is one year, holding runs through them, and the number can always be typed. */
 export function YearField({ id, label, value, onChange, onBlur, problem }: Props) {
-  const input = useRef<HTMLInputElement>(null)
   const year = /^\d{4}$/.test(value) && +value >= 1800 && +value <= THIS_YEAR ? +value : null
-  const first = THIS_YEAR - 10
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <div className={`control ${problem ? problem.kind : ''}`}>
-        <input ref={input} id={id} name={id} inputMode="numeric" autoComplete="off" value={value} aria-invalid={!!problem} aria-describedby={`${id}-says ${id}-note`} onBlur={onBlur}
-          onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); if (v !== e.target.value) refuse(e.target); onChange(v) }} />
-        {value.length < 4 && <span className="rest" aria-hidden="true"><span>{value}</span>{'YYYY'.slice(value.length)}</span>}
-        <span className="says" id={`${id}-says`}>{year === null ? '' : yearNote(year)}</span>
-      </div>
-      <div className="years">
-        {Array.from({ length: 11 }, (_, i) => THIS_YEAR - i).map(y => <button type="button" key={y} aria-pressed={year === y} onClick={() => { onChange(String(y)); onBlur() }}>{y}</button>)}
-        <button type="button" aria-pressed={year !== null && year < first} onClick={() => { if (year === null || year >= first) onChange(''); input.current?.focus() }}>Earlier</button>
-      </div>
-      <Note id={`${id}-note`} problem={problem} />
-    </div>
-  )
+  return <NumberField id={id} label={label} value={value} onChange={onChange} onBlur={onBlur} problem={problem} hint={year === null ? 'The year you started.' : yearNote(year)}
+    step={1} min={1800} max={THIS_YEAR} first={THIS_YEAR - 3} digits={4} less="One year earlier" more="One year later" />
 }
 
 const show = (v: string) => /^\d{4}-\d\d-\d\d$/.test(v) ? v.split('-').reverse().join(' / ') : v

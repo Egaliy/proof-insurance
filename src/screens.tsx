@@ -1,24 +1,24 @@
 import { useEffect, useState, type Dispatch, type FormEvent } from 'react'
 import { Copy, WandSparkles } from 'lucide-react'
-import { FORM_STEPS, SAMPLE, SECTION_TITLES, STEP_FIELDS, TERMS, TODAY, addressText, activityText, coverDates, dateText, limitsIn, people, problemsIn, summary, type Answers, type Field, type FormStep, type Problem, type Problems } from './answers'
-import { TEST_CARD, currentQuote, isAccepted, isStale, previousQuote, type Action, type Card, type State } from './machine'
+import { FORM_STEPS, SAMPLE, SECTION_TITLES, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, addressText, activityText, coverDates, dateText, limitsIn, people, problemsIn, summary, type Answers, type Field, type FormStep, type Problem, type Problems } from './answers'
+import { currentQuote, isAccepted, isStale, previousQuote, type Action, type Card, type State } from './machine'
 import { Employees, Excluded, StepForm } from './forms'
-import { Actions, Primary, Heading, Icon, Note, Price, TextField, focusFirstProblem, showFilled } from './ui'
+import { Actions, Primary, Heading, Icon, Note, Price, focusFirstProblem, follow, showFilled } from './ui'
+import { CardForm, cardProblems } from './pay'
 import { Waiting } from './look'
 import { WAIT } from './useJourney'
 
 interface P { state: State; dispatch: Dispatch<Action> }
 
 /** Show a problem once its field was left, or once Continue was pressed. */
-function useProblems(step: FormStep, a: Answers) {
+function useProblems(step: FormStep, a: Answers, fields: Field[]) {
   const [touched, setTouched] = useState<Set<Field>>(new Set())
-  const [all, setAll] = useState(false)
-  const found = problemsIn(step, a)
-  const shown = Object.fromEntries(Object.entries(found).filter(([f]) => all || touched.has(f as Field))) as Problems
+  const found = Object.fromEntries(Object.entries(problemsIn(step, a)).filter(([f]) => fields.includes(f as Field))) as Problems
+  const shown = Object.fromEntries(Object.entries(found).filter(([f]) => touched.has(f as Field))) as Problems
   return {
     shown, found, touch: (f: Field) => setTouched(t => new Set(t).add(f)),
     /** True when everything is fine. Otherwise shows every problem and moves to the first. */
-    check: () => { if (!Object.keys(found).length) return true; if (found.trade) setTouched(t => new Set(t).add('trade')); else setAll(true); focusFirstProblem(); return false },
+    check: () => { if (!Object.keys(found).length) return true; setTouched(t => new Set([...t, ...fields])); focusFirstProblem(); return false },
   }
 }
 
@@ -26,26 +26,53 @@ function useProblems(step: FormStep, a: Answers) {
 
 const STEP_COPY: Record<FormStep, [title: string, note: string]> = {
   details: ['What does your business do?', 'No account needed. We save your answers in this browser as you go.'],
-  cover: ['What should we cover?', 'Choose what you need. Each one says what it is for.'],
-  questions: ['A few more questions', 'These help us work out your price.'],
+  cover: ['What should we cover?', 'We chose both for you. Take off what you do not need.'],
+  questions: ['A few more questions', 'We put in typical answers. Change what is different for you.'],
 }
 
 export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
-  const { shown, found, touch, check } = useProblems(step, state.answers)
+  const a = state.answers, cards = STEP_CARDS[step], every = cards.length
+  const [shown, setShown] = useState(() => {
+    if (state.submitted.includes(step) || (step === 'questions' && a.claims)) return every
+    const first = cards.findIndex(c => c.some(f => problemsIn(step, a)[f]))
+    return step === 'questions' ? 1 : first < 0 ? every : first + 1
+  })
+  const { shown: problems, found, touch, check } = useProblems(step, a, cards.slice(0, shown).flat())
   const i = FORM_STEPS.indexOf(step)
-  const submit = (e: FormEvent) => { e.preventDefault(); if (check()) dispatch({ type: 'submitStep', step }) }
+  /** Brings in the card after number `n`. Focus moves only when the visitor asked to go on. */
+  const reveal = (n: number, focus = false) => {
+    if (n < shown || n >= every) return
+    setShown(n + 1); follow(`[data-card="${n}"]`, focus ? `[data-card="${n}"] :is(input, button)` : '')
+  }
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    // Enter in an earlier card goes on to the newest one. It is too early to call that one wrong.
+    const from = document.activeElement?.closest<HTMLElement>('[data-card]'), newest = `[data-card="${shown - 1}"]`
+    if (from && +from.dataset.card! < shown - 1 && Object.keys(found).every(f => cards[shown - 1].includes(f as Field)) && Object.keys(found).length) return follow(newest, `${newest} :is(input, button)`)
+    if (!check()) return
+    if (shown < every) reveal(shown, true)
+    else dispatch({ type: 'submitStep', step })
+  }
+  // A card that has just been answered brings the next one. Typing gets a short pause first.
+  const done = !Object.keys(found).length
+  useEffect(() => {
+    if (step !== 'details' || !done || shown >= every) return
+    const t = setTimeout(() => reveal(shown), shown === 2 ? 700 : 0)
+    return () => clearTimeout(t)
+  }, [done, shown, a.businessName])
   // For this demo: puts in the Willow Bakery answers for this step.
+  const fields = STEP_FIELDS[step], filled = fields.every(f => a[f] === SAMPLE[f])
   const fill = () => {
-    showFilled()
-    dispatch({ type: 'answer', patch: Object.fromEntries(STEP_FIELDS[step].map(f => [f, SAMPLE[f]])) as Partial<Answers> })
+    showFilled(); setShown(every)
+    dispatch({ type: 'answer', patch: Object.fromEntries(fields.map(f => [f, SAMPLE[f]])) as Partial<Answers> })
   }
   return (
     <form onSubmit={submit} noValidate>
       <div className="heading-row">
         <Heading note={STEP_COPY[step][1]}>{STEP_COPY[step][0]}</Heading>
-        <button type="button" className="autofill" onClick={fill}><WandSparkles aria-hidden="true" />Autofill</button>
+        {!(filled && step === 'cover') && <button type="button" className="autofill" onClick={fill}><WandSparkles aria-hidden="true" />Autofill</button>}
       </div>
-      <StepForm step={step} a={state.answers} set={patch => dispatch({ type: 'answer', patch })} problems={shown} found={found} touch={touch} />
+      <StepForm step={step} a={a} set={patch => dispatch({ type: 'answer', patch })} problems={problems} found={problemsIn(step, a)} touch={touch} shown={shown} reveal={reveal} />
       <Actions back={i > 0 && !state.fromCheck ? { go: () => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] }) } : undefined}>
         <Primary found={found}>{state.fromCheck ? 'Save and go back' : 'Continue'}</Primary>
       </Actions>
@@ -314,29 +341,12 @@ export function AcceptScreen({ state, dispatch }: P) {
 
 // ---- Checkout ----
 
-function cardProblems(c: Card) {
-  const p: Partial<Record<keyof Card, Problem>> = {}
-  const e = (text: string): Problem => ({ kind: 'error', text })
-  if (!c.name.trim()) p.name = e('Enter the name on the card.')
-  const digits = c.number.replace(/\D/g, '')
-  if (!digits) p.number = e('Enter the test card number.')
-  else if (digits !== '4242424242424242') p.number = e('Only the test card works here: 4242 4242 4242 4242. Please do not enter a real card.')
-  const m = /^(\d{2})\s*\/?\s*(\d{2})$/.exec(c.expiry.trim())
-  if (!c.expiry.trim()) p.expiry = e('Enter the expiry date.')
-  else if (!m || +m[1] < 1 || +m[1] > 12) p.expiry = e('Enter the month and year, like 12 / 30.')
-  else if (+m[2] * 12 + +m[1] < 26 * 12 + 12) p.expiry = e('This date has passed. Use 12 / 30.')
-  if (!c.cvc.trim()) p.cvc = e('Enter the security code.')
-  else if (!/^\d{3}$/.test(c.cvc.trim())) p.cvc = e('Enter 3 digits, like 123.')
-  return p
-}
-
 export function CheckoutScreen({ state, dispatch }: P) {
   const quote = currentQuote(state)!
   const busy = !!state.request
   const { card } = state
   const [all, setAll] = useState(false)
   const found = cardProblems(card)
-  const shown = all ? found : {}
   const set = (patch: Partial<Card>) => dispatch({ type: 'card', patch })
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -344,9 +354,6 @@ export function CheckoutScreen({ state, dispatch }: P) {
     if (Object.keys(found).length) { setAll(true); focusFirstProblem(); return }
     dispatch({ type: 'pay' })
   }
-  const groups = (v: string) => v.replace(/\D/g, '').slice(0, 16).replace(/(.{4})(?=.)/g, '$1 ')
-  // 1230 becomes 12 / 30. Deleting is left alone.
-  const slash = (v: string, was: string) => { const d = v.replace(/\D/g, '').slice(0, 4); return v.length < was.length ? v : d.length > 2 ? `${d.slice(0, 2)} / ${d.slice(2)}` : d }
   return (
     <form onSubmit={submit} noValidate aria-busy={busy}>
       <Heading note={`First of 12 payments. Your cover starts on ${dateText(state.answers.startDate)}.`}>Pay £{quote.monthly} today</Heading>
@@ -356,19 +363,7 @@ export function CheckoutScreen({ state, dispatch }: P) {
           <div><strong>The payment did not go through</strong><p>You have not been charged. Your accepted £{quote.monthly} quote and the test card details are still here, so you can try again.</p></div>
         </div>
       )}
-      <div className="test-card">
-        <div><strong>Demo checkout. No money moves.</strong>
-          <p>Do not enter a real card. Test card: <span className="nowrap">4242 4242 4242 4242</span>, <span className="nowrap">expiry 12 / 30</span>, <span className="nowrap">code 123</span>.</p></div>
-        <button type="button" className="autofill" disabled={busy} onClick={() => { showFilled(); set({ ...TEST_CARD, name: state.answers.contactName }); setAll(false) }}><WandSparkles aria-hidden="true" />Autofill</button>
-      </div>
-      <div className="card">
-      <TextField id="cardName" label="Name on card" autoComplete="off" value={card.name} onChange={name => set({ name })} problem={shown.name} valid={!found.name} disabled={busy} />
-      <TextField id="cardNumber" label="Test card number" autoComplete="off" inputMode="numeric" value={card.number} onChange={v => set({ number: groups(v) })} problem={shown.number} valid={!found.number} disabled={busy} />
-      <div className="pair">
-        <TextField id="cardExpiry" label="Expiry date" autoComplete="off" value={card.expiry} onChange={v => set({ expiry: slash(v, card.expiry) })} inputMode="numeric" valid={!found.expiry} problem={shown.expiry} disabled={busy} />
-        <TextField id="cardCvc" label="Security code" autoComplete="off" inputMode="numeric" value={card.cvc} onChange={v => set({ cvc: v.slice(0, 4) })} problem={shown.cvc} disabled={busy} valid={!found.cvc} />
-      </div>
-      </div>
+      <CardForm card={card} set={set} all={all} busy={busy} name={state.answers.contactName} onFill={() => setAll(false)} />
       <div className="card"><Summary rows={[['Due today', `£${quote.monthly}`], ['Then', `11 monthly payments of £${quote.monthly}`], ['Total', `£${quote.monthly * 12}, no extra fees`], ['Receipt for', state.answers.email]]} /></div>
       <p className="sr" role="status">{busy ? 'Processing your test payment' : ''}</p>
       <Actions back={busy ? undefined : { go: () => dispatch({ type: 'go', screen: 'accept' }) }}>

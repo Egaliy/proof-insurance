@@ -16,6 +16,9 @@ const TOWNS: Record<string, string> = {
   Reading: 'RG', Sheffield: 'S', Southampton: 'SO', Swansea: 'SA', Swindon: 'SN', York: 'YO',
 }
 export const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+export const isTown = (name: string) => Object.keys(TOWNS).some(t => same(t, name))
+/** "BS1 4QA" starts with the letters BS. A street or a town always has them, so nobody needs to type them. */
+export const lettersOf = (code: string) => /^[A-Z]{1,2}(?=\d)/.exec(code)?.[0] ?? ''
 export const areaOf = (town: string) => Object.entries(TOWNS).find(([t]) => same(t, town))?.[1] ?? ''
 
 /** Towns that start with what is typed. With nothing typed, the town that fits the postcode. */

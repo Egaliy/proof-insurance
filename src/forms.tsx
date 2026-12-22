@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { TODAY, wholeNumber, type Answers, type Field, type FormStep, type Problems } from './answers'
 import { areaOf, emailTypo, emails, formatPostcode, nameCase, postcodeRest, same, towns } from './suggest'
-import { example, findAddresses, findTowns, useLive, type Found } from './lookup'
+import { example, findAddresses, findCodes, findTown, findTowns, useLive, type Found } from './lookup'
 import { leasedLabel, placesFor } from './work'
 import { POPULAR, findTrades, own, plain, tradeOf, type Trade } from './trades'
 import { DateField, YearField } from './dates'
@@ -21,6 +21,10 @@ export interface FormProps {
   found: Problems
   /** Called when the visitor leaves a field, so it can be checked. */
   touch: (f: Field) => void
+  /** How many cards are on the page. All of them when this is left out. */
+  shown?: number
+  /** Brings in the card with this number. */
+  reveal?: (n: number) => void
 }
 
 const ICONS: Record<string, LucideIcon> = {
@@ -57,7 +61,7 @@ function Match({ label, typed }: { label: string; typed: string }) {
 }
 
 /** One question. The search comes first; a few common businesses wait below until something is typed. */
-function Activity({ a, set, problems }: FormProps) {
+function Activity({ a, set, problems, reveal }: FormProps) {
   const [typed, setTyped] = useState('')
   const [active, setActive] = useState(-1)
   const input = useRef<HTMLInputElement>(null)
@@ -69,7 +73,7 @@ function Activity({ a, set, problems }: FormProps) {
   const example = useExample(!chosen && !typed)
   // With a keyboard at hand, the first question is ready to type into.
   useEffect(() => { if (!a.trade && matchMedia('(hover: hover)').matches) input.current?.focus({ preventScroll: true }) }, [])
-  const pick = (id: string) => { set({ trade: id }); setTyped(''); setActive(-1); if (!a.businessName) follow('.details .card', '#businessName') }
+  const pick = (id: string) => { set({ trade: id }); setTyped(''); setActive(-1); reveal?.(1); if (!a.businessName) follow('[data-card="1"]', '#businessName') }
   const clear = () => { set({ trade: '' }); setTyped(''); setActive(-1); input.current?.focus() }
   const keys = (e: KeyboardEvent) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -80,7 +84,7 @@ function Activity({ a, set, problems }: FormProps) {
     } else if (e.key === 'Escape' && (chosen || typed)) clear()
   }
   return (
-    <div className="card">
+    <div className="card" data-card="0">
       <div className="field">
         <label htmlFor="trade">Type your business</label>
         <div className={`control search ${problems.trade ? problems.trade.kind : ''}`}>
@@ -122,14 +126,8 @@ function Crest({ town, plain }: { town: string; plain?: boolean }) {
   return <span className="crest" key={town} aria-hidden="true"><svg viewBox="0 0 28 32"><path d="M2 3.5C6 3.5 10.500 3 14 1c3.500 2 8 2.500 12 2.500V17c0 7-5.500 11.500-12 14C7.500 28.500 2 24 2 17Z" /></svg><I /></span>
 }
 
-/** The first answer opens the rest of the step. No extra page in between. */
-function Business(p: FormProps) {
-  const { a } = p
-  const open = !!(a.trade || a.businessName || a.street || a.town || a.postcode || a.contactName || a.email)
-  return <><Activity {...p} />{open && <div className="details reveal"><Details {...p} /></div>}</>
-}
-
-function Details({ a, set, problems, found, touch }: FormProps) {
+function Details({ shown = 9, ...p }: FormProps) {
+  const { a, set, problems, found, touch } = p
   const text = (f: 'businessName' | 'street' | 'town' | 'postcode' | 'contactName' | 'email') =>
     ({ id: f, value: a[f], onChange: (v: string) => set({ [f]: v }), problem: problems[f], valid: !found[f], onBlur: () => { if (a[f].trim()) touch(f) } })
   const [on, setOn] = useState('')
@@ -143,44 +141,57 @@ function Details({ a, set, problems, found, touch }: FormProps) {
 
   // One pick fills all it can and moves on to the first thing we cannot know.
   const use = (k: Found) => {
-    const { street, town, postcode, lacks } = k
-    if (!lacks) { showFilled(a.contactName ? 'main .primary' : '#contactName'); return set({ street, town, postcode }) }
+    const { street, town, postcode, lacks } = k, whole = postcode.length > 4
+    if (!lacks) { showFilled(a.contactName ? 'main .primary' : '#contactName'); set({ street, town, postcode }); return p.reveal?.(3) }
     set({ street: lacks === 'number' ? ` ${street}` : street, town, postcode })
-    const next = document.getElementById(lacks === 'number' ? 'street' : 'postcode') as HTMLInputElement
-    next.focus(); requestAnimationFrame(() => next.setSelectionRange(0, 0))
+    const next = document.getElementById(lacks === 'postcode' && !whole ? 'postcode' : 'street') as HTMLInputElement
+    // The number goes in front of the street, the rest of the postcode after its letters.
+    next.focus(); requestAnimationFrame(() => { const at = lacks === 'number' ? 0 : next.value.length; next.setSelectionRange(at, at) })
   }
   const mine = example(a.street)
   const places = [...mine, ...live.found].filter(k => !(same(k.street, a.street) && same(k.town, a.town) && (k.lacks || k.postcode === a.postcode))).slice(0, 8).map(k => ({
-    key: `${k.street}|${k.town}|${k.postcode}`, label: k.street, icon: <Crest town={k.town} plain />, pick: () => use(k),
-    detail: k.lacks ? `${k.town}, add your ${k.lacks}` : `${k.town}, ${k.postcode}`,
+    key: `${k.street}|${k.town}|${k.postcode}`, label: k.street || k.postcode, icon: <Crest town={k.town} plain />, pick: () => use(k),
+    detail: k.lacks === 'street' ? `${k.town}, add your street` : k.lacks ? `${k.town}, add your ${k.lacks}` : `${k.town}, ${k.postcode}`,
   }))
-  const status = !asks || places.length ? '' : live.state === 'looking' ? 'Looking for addresses' : live.state === 'failed' ? 'Address search is not answering. Type your address, that works too.'
+  const status = !asks || places.length ? '' : live.state === 'looking' ? 'Looking for addresses' : live.state === 'failed' ? 'Street search is busy. Type your street, then the postcode finds the town.'
     : live.state === 'done' && !live.found.length ? 'We did not find it. Type your address, that works too.' : ''
   const codes = whole ? [] : [...new Set(live.found.filter(k => !k.lacks && same(k.street, a.street) && same(k.town, a.town)).map(k => k.postcode))]
-  const near10 = towns(a.town, a.postcode).map(t => ({ town: t.town, detail: t.area && `Postcodes start with ${t.area}` }))
-  const allTowns = [...near10, ...farTowns.found.filter(t => !same(t.town, a.town) && !near10.some(n => same(n.town, t.town))).map(t => ({ town: t.town, detail: t.county }))].slice(0, a.town.trim() ? 6 : 10)
-  // A town we know brings the first letters of its postcodes, unless there already is one.
-  const pickTown = (town: string) => { set({ town, postcode: a.postcode || areaOf(town) }); document.getElementById(typed ? 'postcode' : 'street')?.focus() }
+  // A postcode alone knows its town. The first real ones are offered while it is being typed.
+  const byCode = useLive(on === 'postcode' && whole && !a.town.trim() ? a.postcode : '', signal => findTown(a.postcode, signal))
+  useEffect(() => { if (byCode.state === 'done' && byCode.found[0] && !a.town.trim()) set({ town: byCode.found[0] }) }, [byCode.state])
+  const starts = useLive(on === 'postcode' && !whole && /^[A-Z]{1,2}\d/.test(a.postcode) ? a.postcode : '', signal => findCodes(a.postcode, signal))
+  const real = !whole && !codes.length ? starts.found.filter(c => c.replace(' ', '').startsWith(a.postcode.replace(' ', ''))) : []
+  const near10 = towns(a.town, a.postcode).map(t => ({ town: t.town, detail: t.area && `Postcodes start with ${t.area}`, area: areaOf(t.town) }))
+  const allTowns = [...near10, ...farTowns.found.filter(t => !same(t.town, a.town) && !near10.some(n => same(n.town, t.town))).map(t => ({ town: t.town, detail: t.county, area: t.area }))].slice(0, a.town.trim() ? 6 : 10)
+  // A town brings the first letters of its postcodes, unless the postcode has gone further already.
+  const letters = (area: string) => /\d/.test(a.postcode) ? a.postcode : area
+  const pickTown = (town: string, area: string) => {
+    set({ town, postcode: letters(area) }); const next = document.getElementById(typed ? 'postcode' : 'street') as HTMLInputElement
+    next.focus(); requestAnimationFrame(() => next.setSelectionRange(next.value.length, next.value.length))
+  }
   const typo = emailTypo(a.email)
   return <>
-    <div className="card" onFocus={e => setOn(e.target.id)} onBlur={() => { setOn(''); setTownTyped(false) }}>
+    <Activity {...p} />
+    {shown > 1 && <div className="card reveal" data-card="1">
       <TextField label="Business name" autoComplete="organization" {...text('businessName')} />
+    </div>}
+    {shown > 2 && <div className="card reveal" data-card="2" onFocus={e => setOn(e.target.id)} onBlur={() => { setOn(''); setTownTyped(false) }}>
       <TextField label="Building and street" autoComplete="off" suggest={places} status={status} source="Address search © OpenStreetMap contributors" hint="Type your street or postcode and pick your address." {...text('street')} />
       <div className="pair">
         <TextField label="Town or city" autoComplete="off" only={/[\p{L}\s'.-]/u} max={40} lead={<Crest town={a.town} />} {...text('town')}
-          onChange={v => { setTownTyped(true); set({ town: v }) }}
-          suggest={allTowns.map(t => ({ key: t.town, label: t.town, detail: t.detail, icon: <Crest town={t.town} plain />, pick: () => pickTown(t.town) }))} />
+          onChange={v => { setTownTyped(true); set({ town: v }) }} onBlur={() => { if (a.town.trim()) touch('town'); if (areaOf(a.town) && !a.postcode) set({ postcode: areaOf(a.town) }) }}
+          suggest={allTowns.map(t => ({ key: t.town, label: t.town, detail: t.detail, icon: <Crest town={t.town} plain />, pick: () => pickTown(t.town, t.area) }))} />
         <TextField label="Postcode" autoComplete="postal-code" max={12} rest={postcodeRest(a.postcode, a.town)}
-          suggest={codes.map(postcode => ({ key: postcode, label: postcode, detail: `For ${typed}`, pick: () => { set({ postcode }); document.getElementById('contactName')?.focus() } }))}
+          suggest={[...codes, ...real].map(postcode => ({ key: postcode, label: postcode, detail: codes.length ? `For ${typed}` : undefined, pick: () => set({ postcode }) }))}
           {...text('postcode')} onChange={v => { const f = formatPostcode(v); if (f.replace(' ', '').length < v.replace(/\s/g, '').length) refuse(document.getElementById('postcode')); set({ postcode: f }) }} />
       </div>
-    </div>
-    <div className="card">
+    </div>}
+    {shown > 3 && <div className="card reveal" data-card="3">
       <TextField label="Your name" autoComplete="name" only={/[\p{L}\s'’.-]/u} max={60} {...text('contactName')} onBlur={() => { if (a.contactName.trim()) { set({ contactName: nameCase(a.contactName) }); touch('contactName') } }} />
       <TextField label="Email" type="email" inputMode="email" autoComplete="email" hint="For your quote and policy. This demo sends no emails." {...text('email')}
         suggest={emails(a.email).map(e => ({ key: e, label: e, pick: () => set({ email: e }) }))} />
       {typo && <p className="typo reveal" role="status">Did you mean <button type="button" onClick={() => set({ email: typo })}>{typo}</button>?</p>}
-    </div>
+    </div>}
   </>
 }
 
@@ -241,25 +252,25 @@ function turnoverNote(n: number | null) {
   if (n >= 1_000_000) return 'Seven figures. Congratulations, the drinks are on you.'
   return `Before costs. That is about £${Math.round(n / 12).toLocaleString('en-GB')} a month.`
 }
-function Questions({ hideEmployees, ...p }: FormProps & { hideEmployees?: boolean }) {
+function Questions({ hideEmployees, shown = 9, reveal, ...p }: FormProps & { hideEmployees?: boolean }) {
   const { a, set, problems, touch } = p
   const [other, setOther] = useState(!!a.startDate && a.startDate !== TODAY)
   const later = other
   const sales = wholeNumber(a.turnover)
   const fits = placesFor(a.trade), work = a.premises && !fits.includes(a.premises) ? [...fits, a.premises] : fits
   return <>
-    <div className="card">
-      <Choices id="premises" legend="Where do you work from?" look="tiles icons" value={a.premises} onChange={premises => set({ premises })} problem={problems.premises} onFix={set}
+    <div className="card" data-card="0">
+      <Choices id="premises" legend="Where do you work from?" look="tiles icons" value={a.premises} onChange={premises => { set({ premises }); reveal?.(1) }} problem={problems.premises} onFix={set}
         options={work.map(value => ({ value, ...WORK[value], ...(value === 'leased' ? { label: leasedLabel(a.trade), ...(leasedLabel(a.trade) === 'One leased shop' ? {} : { icon: DoorOpen }) } : {}) }))} />
     </div>
-    <div className="card">
+    {shown > 1 && <div className="card reveal" data-card="1">
       <NumberField id="turnover" label="Yearly turnover" hint={turnoverNote(sales)} prefix="£" commas
         step={10000} min={0} first={100000} max={999_999_999} digits={9} slider={{ min: 0, max: 1_000_000, step: 5000 }} ends={['£0', '£1 million and up']} less="£10,000 less" more="£10,000 more"
         value={a.turnover} onChange={turnover => set({ turnover })} problem={problems.turnover} onBlur={() => a.turnover && touch('turnover')} quick={[50000, 100000, 250000, 500000]} />
       {!hideEmployees && <Employees {...p} />}
       <YearField id="tradingSince" label="Trading since" value={a.tradingSince} onChange={tradingSince => set({ tradingSince })} problem={problems.tradingSince} onBlur={() => a.tradingSince && touch('tradingSince')} />
-    </div>
-    <div className="card">
+    </div>}
+    {shown > 2 && <div className="card reveal" data-card="2">
       <Choices id="claims" legend="Past insurance claims" look="switch" value={a.claims} onChange={claims => set({ claims })} problem={problems.claims} onFix={set}
         options={[{ value: 'none', label: 'None', icon: ShieldCheck }, { value: 'some', label: 'One or more', icon: FileClock }]} />
       <Choices id="start" legend="When should cover start?" look="switch" value={later ? 'later' : a.startDate === TODAY ? 'today' : ''}
@@ -268,13 +279,13 @@ function Questions({ hideEmployees, ...p }: FormProps & { hideEmployees?: boolea
         {later && <div className="reveal date"><DateField id="startDate" label="Start date" value={a.startDate}
           onChange={startDate => set({ startDate })} problem={problems.startDate} onBlur={() => a.startDate && touch('startDate')} /></div>}
       </Choices>
-    </div>
+    </div>}
   </>
 }
 
 export function StepForm({ step, hideEmployees, ...p }: FormProps & { step: FormStep; hideEmployees?: boolean }) {
   switch (step) {
-    case 'details': return <Business {...p} />
+    case 'details': return <Details {...p} />
     case 'cover': return <Cover {...p} />
     case 'questions': return <Questions {...p} hideEmployees={hideEmployees} />
   }
