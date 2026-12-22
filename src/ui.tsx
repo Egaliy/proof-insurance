@@ -411,7 +411,7 @@ export function showFilled(focus = 'main .primary') {
       if (!el.matches('.control')) {
         if (chosen.has(el)) return
         const start = { delay: at, fill: 'backwards', easing: 'cubic-bezier(.2, .8, .3, 1)' } as const
-        el.animate([{ backgroundColor: '#f7f6f3', borderColor: '#cfccc1', boxShadow: '0 0 0 0 #ffd50000' }, { boxShadow: '0 0 0 5px var(--focus-soft)', offset: .4 }, {}], { duration: 480, ...start })
+        el.animate([{ backgroundColor: '#ffffff', borderColor: '#cfcac1', boxShadow: '0 0 0 0 #1fd16000' }, { boxShadow: '0 0 0 5px var(--focus-soft)', offset: .4 }, {}], { duration: 480, ...start })
         el.querySelector('.ok')?.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.15)', offset: .6 }, { transform: 'none' }], { duration: 420, ...start })
         last = Math.max(last, at + 420); at += 130
         return

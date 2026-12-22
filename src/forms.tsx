@@ -2,13 +2,19 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   Anchor, BedDouble, Bell, Bird, BookOpen, Briefcase, Calculator, Camera, Car, Castle, Coffee, Croissant, Crown, Dumbbell, Factory, Fish, Flame, Flower2, Gem, GraduationCap, Hammer, HeartPulse, Hexagon, House,
   Landmark, Laptop, MoonStar, Music, Package, PartyPopper, PawPrint, PenTool, Pencil, Sailboat, Scissors, Search, ShieldCheck, ShieldHalf, ShoppingBag, Sparkles, SprayCan, Sprout, TrainFront, TreeDeciduous, TreePine,
-  Building2, CalendarCheck, CalendarDays, FileClock, KeyRound, MapPin, ShieldOff, Store, Truck, Waves, Wheat, Wrench, X, type LucideIcon,
+  Building2, CalendarCheck, CalendarDays, FileClock, KeyRound, MapPin, ShieldOff, Store, Truck, Waves, Wheat, Wrench, X, type LucideIcon, type LucideProps,
 } from 'lucide-react'
 import { TODAY, wholeNumber, type Answers, type Field, type FormStep, type Problems } from './answers'
 import { addresses, areaOf, emailTypo, emails, formatPostcode, nameCase, postcodeFor, postcodeRest, towns, type Place } from './suggest'
 import { POPULAR, findTrades, own, plain, tradeOf, type Trade } from './trades'
 import { DateField, YearField } from './dates'
 import { Choices, Icon, Note, NumberField, TextField, calm, follow, refuse, showFilled } from './ui'
+
+/** The picture of a trade, for anywhere outside the form. */
+export function TradeIcon({ id, ...rest }: { id: string } & LucideProps) {
+  const I = ICONS[tradeOf(id)?.icon ?? ''] ?? Briefcase
+  return <I {...rest} />
+}
 
 export interface FormProps {
   a: Answers

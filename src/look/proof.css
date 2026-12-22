@@ -1,69 +1,94 @@
-/* Proof on top of the plain form. The layout and the behaviour stay as they were. */
+/* Proof on top of the plain form: the shop on the left, the form on the right. */
 
-/* The line */
-.loops, .wordmark, .page-line svg, .tangle { fill: none; stroke: currentColor; stroke-width: 30; overflow: visible; }
-.wordmark { display: block; width: 92px; height: auto; } .loops { display: block; height: 72px; width: auto; } .loops text { fill: currentColor; stroke: none; font-weight: 800; }
-.draws { stroke-dasharray: 1; animation: draw var(--ms) cubic-bezier(.45, .1, .35, 1) both; } @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-.crosses { animation: show .12s linear both; } @keyframes show { from { opacity: 0; } }
-.page-line { position: fixed; inset: 0; z-index: -1; display: flex; justify-content: space-between; color: var(--yellow); pointer-events: none; } .app { isolation: isolate; }
-.page-line svg { width: calc(50vw - 372px); height: 100vh; stroke-width: 44; overflow: hidden; } .page-line path { stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: var(--left); transition: stroke-dashoffset 1.1s cubic-bezier(.4, .1, .2, 1); }
-@media (max-width: 1159px) { .page-line { display: none; } }
-/* The blur stays over the form, so the line beside it is never washed out. */
-@media (min-width: 1160px) { .blur { left: -24px; width: auto; right: -24px; margin: 0; } .actions .blur { left: 0; right: 0; } }
+/* Page */
+.stage { position: relative; } .top .demo { margin-left: auto; }
+.app { position: relative; } .column { max-width: 640px; }
+@media (min-width: 1000px) {
+  .app { display: grid; grid-template-columns: minmax(0, 47fr) minmax(0, 53fr); } .column { width: 100%; padding: 28px 24px 0; }
+  .stage { position: sticky; top: 0; height: 100vh; min-height: 560px; }
+  .blur { left: -24px; right: -24px; width: auto; margin: 0; } .actions .blur { left: 0; right: 0; }
+}
+
+/* The shop's side */
+.stage { display: flex; flex-direction: column; overflow: hidden; padding: 34px 44px 0; background: var(--tint); transition: background .6s, color .6s; } .stage[data-look=covered] { background: var(--text); color: #fff; }
+.says-big { margin-top: clamp(20px, 5vh, 56px); font-size: clamp(52px, 6.3vw, 108px); line-height: .96; font-weight: 800; letter-spacing: -.05em; word-spacing: .07em; text-wrap: balance; animation: in .45s var(--ease); }
+.scene { flex: 1; min-height: 0; margin: 12px -28px 0; cursor: pointer; } .shop { display: block; width: 100%; height: 100%; overflow: visible; }
+.drop { align-self: flex-start; min-height: 46px; margin: 18px 0 28px; padding: 0 20px; border-radius: 23px; background: var(--text); color: #fff; font-weight: 700; font-size: 15px; transition: transform .15s; } .stage[data-look=covered] .drop { background: var(--brand); color: var(--text); } .drop:hover { transform: translateY(-2px) rotate(-1.5deg); }
+
+/* The name */
+.wordmark { display: inline-block; font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.055em; white-space: nowrap; } .oo { position: relative; } .oo svg { position: absolute; left: -3%; width: 104%; bottom: 60%; overflow: visible; }
+
+/* Drawing */
+.shop :is(path, rect, circle), .crew :is(path, rect, circle) { stroke-linecap: round; stroke-linejoin: round; }
+.helmet { fill: var(--brand); stroke: #161616; } .helmet .shine { stroke: #fff; }
+.ground { stroke: currentColor; stroke-width: 6; fill: none; } .wall, .glass, .door { fill: #fff; stroke: #161616; stroke-width: 6; } .glass { fill: var(--tint); } .door { fill: #161616; } .knob { fill: #fff; } .stripe { fill: #fff; stroke: #161616; stroke-width: 6; } .stripe.on { fill: var(--brand); }
+.eyes > circle { fill: #fff; stroke: #161616; stroke-width: 6; } .pupils circle { fill: #161616; } .pupils { transform: translate(var(--ex, 9px), var(--ey, 5px)); transition: transform .18s ease-out; } .eyes { transform-origin: 380px 238px; animation: blink 5.5s 2s infinite; } @keyframes blink { 0%, 3.5%, 100% { transform: none; } 1.7% { transform: scaleY(.06); } }
+.ouch { fill: none; stroke: #161616; stroke-width: 11; opacity: 0; } .sign { fill: #161616; stroke: #161616; stroke-width: 6; } [data-look=covered] .sign { stroke: #fff; stroke-width: 4; } .shop text { fill: #fff; font-weight: 800; letter-spacing: -.02em; } .shop text.empty { fill: #ffffff8c; }
+.machine rect, .hanging circle { fill: #fff; stroke: #161616; stroke-width: 6; } .machine circle { fill: #161616; } .machine path, .hanging > path { fill: none; stroke: #161616; stroke-width: 6; } .hanging { color: #161616; } [data-look=covered] .hanging > path { stroke: #fff; } .blank { stroke: #fff; stroke-width: 8; fill: none; }
+.person rect { fill: #161616; } .person circle { fill: #fff; } .limb { fill: none; stroke: #161616; stroke-width: 6; } .guest rect { fill: #fff; stroke: #161616; stroke-width: 6; } .guest circle { fill: #161616; } [data-look=covered] .limb { stroke: #fff; } [data-look=covered] .person:not(.guest) rect { fill: #fff; } [data-look=covered] .person:not(.guest) circle { fill: #161616; }
+.crate { color: #161616; } .crate path { stroke: #161616; stroke-width: 6; fill: #fff; } .crate svg path { stroke-width: inherit; stroke: currentColor; fill: none; } [data-look=covered] .crate { color: #fff; }
+.more rect { fill: var(--brand); stroke: #161616; stroke-width: 5; } .shop .more text { fill: #161616; }
+.arrives { animation: arrive .5s cubic-bezier(.3, 1.5, .5, 1) backwards; } @keyframes arrive { from { translate: 0 50px; opacity: 0; } } .lands { animation: land .55s cubic-bezier(.4, 0, .6, 1) backwards; } @keyframes land { from { translate: 0 -150px; opacity: 0; } 62% { translate: 0 5px; } 80% { translate: 0 -7px; } }
+
+/* The big helmet: comes in, waits above, lands when the business is covered */
+.big.none { display: none; } .big.above { translate: 0 -50px; rotate: -7deg; animation: hover 3.6s ease-in-out infinite; } @keyframes hover { 50% { translate: 0 -64px; rotate: -4deg; } }
+.big.coming { translate: 0 -50px; rotate: -7deg; animation: coming 2.2s cubic-bezier(.3, .9, .3, 1) both; } @keyframes coming { from { translate: 0 -430px; rotate: 24deg; } }
+.big.on { animation: on .8s .25s cubic-bezier(.5, 0, .6, 1) backwards; } @keyframes on { from { translate: 0 -64px; rotate: -7deg; } 60% { translate: 0 9px; rotate: 0deg; } 78% { translate: 0 -8px; } }
+
+/* Dropping things */
+.thing { stroke: #161616; stroke-width: 5; animation: bonk 1.5s linear both; pointer-events: none; } .thing.off { animation-name: off; }
+@keyframes bonk { from { translate: 0 -260px; rotate: -30deg; animation-timing-function: cubic-bezier(.6, 0, 1, .7); } 28% { translate: 0 158px; rotate: 8deg; animation-timing-function: cubic-bezier(.1, .6, .5, 1); } 44% { translate: 130px 60px; rotate: 90deg; animation-timing-function: cubic-bezier(.6, 0, 1, .7); } 72%, 100% { translate: 250px 720px; rotate: 210deg; } }
+@keyframes off { from { translate: 0 -300px; rotate: -20deg; animation-timing-function: cubic-bezier(.6, 0, 1, .7); } 24% { translate: 0 10px; rotate: 0deg; animation-timing-function: cubic-bezier(.1, .7, .5, 1); } 52% { translate: 260px -250px; rotate: 260deg; animation-timing-function: cubic-bezier(.6, 0, 1, .7); } 90%, 100% { translate: 560px 720px; rotate: 620deg; } } .thing.left { scale: -1 1; }
+.hit { transform-origin: 380px 540px; animation: squash .5s .4s var(--ease); } @keyframes squash { 25% { transform: scale(1.05, .92); } 60% { transform: scale(.985, 1.02); } }
+.shop:not([data-helmet=on]) .hit .ouch { animation: dizzy 1.5s .4s linear; } .shop:not([data-helmet=on]) .hit .pupils { animation: gone 1.5s .4s linear; } @keyframes dizzy { 0%, 90% { opacity: 1; } } @keyframes gone { 0%, 90% { opacity: 0; } }
 
 /* Type */
-h1 { font-weight: 750; letter-spacing: -.034em; font-size: clamp(30px, 5.4vw, 37px); line-height: 1.08; } h2 { font-weight: 700; } .field > label, legend { font-weight: 650; }
+h1 { font-size: clamp(30px, 5vw, 42px); line-height: 1.06; font-weight: 800; letter-spacing: -.04em; word-spacing: .04em; } h2 { font-weight: 750; letter-spacing: -.02em; } .field > label, legend { font-weight: 700; } .lead { font-size: 16.5px; } strong, b { font-weight: 700; }
 
-/* One line runs through the steps, with a bright end where you are */
-.progress ol { gap: 0; } .progress li > * { padding-top: 18px; } .progress li > *::before { height: 6px; border-radius: 0; background-image: linear-gradient(90deg, var(--text) 50%, #dad7cd 50%); }
-.progress li:first-child > *::before { border-radius: 6px 0 0 6px; } .progress li:last-child > *::before { border-radius: 0 6px 6px 0; }
-.progress li { position: relative; } .progress .now::after { content: ''; position: absolute; z-index: 1; right: -1px; top: -6px; width: 18px; height: 18px; border: 5px solid var(--text); border-radius: 50%; background: var(--yellow); animation: pop .45s .25s var(--ease) both; }
-.progress ol { padding-top: 6px; } .progress .now::after { top: -6px; }
+/* Steps: numbers, and only the one you are on has a name */
+.progress ol { gap: 8px; counter-reset: step; } .progress li { flex: none; counter-increment: step; } .progress li > * { display: flex; align-items: center; justify-content: center; width: auto; min-width: 34px; height: 34px; padding: 0; border: 2px solid var(--edge); border-radius: 17px; background: var(--page); font-size: 0; font-weight: 700; color: var(--soft); transition: background .3s, color .3s, border-color .3s; }
+.progress li > *::before { content: counter(step); position: static; height: auto; background: none; font-size: 14px; } .progress .done > * { background: var(--tint); border-color: var(--tint); color: var(--text); } .progress .done > *::before { content: '✓'; } .progress .done button:hover { background: var(--brand); border-color: var(--brand); text-decoration: none; }
+.progress .now > * { padding: 0 16px 0 13px; gap: 9px; background: var(--text); border-color: var(--text); color: #fff; font-size: 14px; font-weight: 700; }
+@media (max-width: 560px) { .progress > p:not(.price-top) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); } .progress > .price-top { top: 20px; } .progress ol { gap: 5px; } .progress li > * { min-width: 30px; height: 32px; } .progress .now > * { padding: 0 13px 0 11px; gap: 7px; font-size: 13.5px; } } @media (max-width: 379px) { .progress > .price-top { display: none; } }
 
-/* Surfaces and fields */
-.card { box-shadow: none; border-radius: 22px; } .control { border-width: 1.5px; border-radius: 14px; } .tiles :where(label, .pick) { border-width: 1.5px; }
-.control:focus-within:not(:has(button:focus)) { box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 4px var(--focus-soft); } .control.error:focus-within { box-shadow: 0 0 0 4px #b3261e1f; }
-.tile-icon { stroke-width: 2.2; color: var(--text); } .tiles .ok { background: var(--text); color: var(--yellow); }
-.step { box-shadow: 0 0 0 1.5px var(--edge); } .step:hover:not(:disabled) { box-shadow: none; }
+/* Surfaces */
+.card { box-shadow: none; border: 2px solid var(--line); border-radius: 26px; background: var(--card); } .card .card { border: 0; } .control { height: 56px; border-width: 1.5px; border-radius: 16px; } .number { height: 62px; } .search { height: 72px; border-radius: 22px; } .control input { font-weight: 600; } .search input { font-weight: 700; }
+.control:focus-within:not(:has(button:focus)) { box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 4px var(--focus-soft); } .control.error:focus-within { box-shadow: 0 0 0 4px #d3281c1f; }
+form > .card:has(> .search), .details > .card { padding: 24px; } .menu { border-radius: 20px; }
 
-/* Chosen: the line goes round it */
-.tiles :is(label:has(:checked), [aria-selected=true]) { background: var(--card); border-color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
-.tiles label:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--text), 0 0 0 5px var(--focus-soft); }
-.tiles.popular .pick:hover { background: var(--yellow); border-color: var(--yellow); }
-.covers .tile-icon { box-sizing: content-box; padding: 10px; border-radius: 13px; background: var(--field-hover); transition: background .25s; } .covers :checked ~ .tile-icon, .tiles.one .tile-icon { background: var(--yellow); }
-.tiles.one .tile-icon { box-sizing: content-box; padding: 10px; border-radius: 13px; } .covers label { gap: 16px; } .covers .ok { box-shadow: none; }
-.switch label:has(:checked), .quick [aria-pressed=true] { background: var(--yellow); box-shadow: none; } mark { box-shadow: inset 0 -.42em var(--yellow); }
-/* Not covered: outside the line, so it has none */
-.excluded { padding: 18px; border-radius: 20px; background: #e6e4dc; color: var(--soft); } .excluded svg { stroke-width: 2.2; color: var(--text); } .card .excluded { padding: 16px; border: 0; border-radius: 16px; background: var(--field); }
+/* Tiles */
+.tiles :where(label, .pick) { border-width: 1.5px; border-radius: 18px; font-weight: 700; } .tile-icon { stroke-width: 2; color: var(--text); transition: rotate .25s var(--ease), scale .25s var(--ease); } .tiles.popular .pick { min-height: 112px; font-size: 14.5px; } .tiles.popular .tile-icon { width: 30px; height: 30px; }
+.tiles.popular .pick:hover { background: var(--tint); border-color: var(--text); rotate: -1.5deg; } .tiles.popular .pick:nth-child(even):hover { rotate: 1.5deg; } .tiles :where(label, .pick):hover .tile-icon { rotate: -8deg; scale: 1.12; }
+.tiles :is(label:has(:checked), [aria-selected=true]) { background: var(--tint); border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); } .tiles label:has(:focus-visible) { box-shadow: inset 0 0 0 1px var(--text), 0 0 0 5px var(--focus-soft); } .tiles .ok { background: var(--text); color: #fff; } .tiles.icons .ok { top: 8px; right: 8px; }
+.covers label { gap: 18px; padding: 22px 56px 22px 20px; border-radius: 26px; } .covers .tile-icon { box-sizing: content-box; width: 28px; height: 28px; padding: 13px; border-radius: 18px; background: var(--field-hover); } .covers :checked ~ .tile-icon { background: var(--brand); } .covers .ok { box-shadow: none; } .cover-text strong { font-size: 19px; font-weight: 800; letter-spacing: -.02em; } .tiles.covers small { color: var(--soft); }
+.switch { padding: 5px; border-width: 1.5px; border-radius: 18px; } .switch label { min-height: 48px; border-radius: 13px; font-weight: 700; } .switch label:has(:checked) { background: var(--text); color: #fff; box-shadow: none; } .switch :checked ~ .tile-icon, .switch label:has(:checked) .tile-icon { color: var(--brand); }
+.search > .chosen { box-sizing: content-box; width: 26px; height: 26px; margin-left: 12px; padding: 11px; border-radius: 15px; background: var(--brand); color: var(--text); stroke-width: 2.1; } .search:has(.chosen) { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); } mark { box-shadow: inset 0 -.42em var(--tint); }
+.excluded { margin-top: 0; padding: 18px 20px; border-radius: 22px; background: var(--field-hover); } .excluded svg { stroke-width: 2.1; color: var(--text); } .card .excluded { padding: 16px; border: 0; border-radius: 18px; }
 
-/* The chosen business, years and days */
-.search > .chosen { box-sizing: content-box; margin-left: 12px; padding: 10px; border-radius: 13px; background: var(--yellow); color: var(--text); stroke-width: 2.2; } .search:has(.chosen) { border-color: var(--text); background: var(--card); box-shadow: inset 0 0 0 1.5px var(--text); }
-.years [aria-pressed=true], .days [aria-pressed=true] { background: var(--yellow); color: var(--text); } .calendar { border-width: 1.5px; } .days .today { box-shadow: inset 0 0 0 1.5px var(--stone); } .days button:hover:not(:disabled, [aria-pressed=true]) { background: var(--field-hover); }
-.fixes button, .typo button { background: var(--yellow); border-radius: 18px; } .fixes button:hover, .typo button:hover { background: #ffe14a; } .tiles.icons .ok { top: 8px; right: 8px; } .switch :checked ~ .tile-icon { color: var(--text); }
+/* Numbers and dates */
+.number .value { font-size: 24px; font-weight: 800; } .step { border-radius: 12px; background: var(--field-hover); box-shadow: none; } .bars i { width: 4px; } .quick button, .years button { border-radius: 14px; background: var(--field-hover); font-weight: 700; }
+.quick [aria-pressed=true], .years [aria-pressed=true], .days [aria-pressed=true] { background: var(--text) !important; color: #fff; box-shadow: none; } .days button { font-weight: 650; } .calendar { border-width: 1.5px; border-radius: 22px; } .days .today { box-shadow: inset 0 0 0 1.5px var(--stone); }
+.ruler .slider::-webkit-slider-thumb { width: 28px; height: 42px; margin-top: 5px; border: 0; border-radius: 14px; background: var(--brand); box-shadow: inset 0 0 0 3px var(--text); } .ruler .slider::-moz-range-thumb { width: 28px; height: 42px; border-radius: 14px; background: var(--brand); border: 3px solid var(--text); box-sizing: border-box; }
+.ruler.empty .slider::-webkit-slider-thumb { background: var(--card); box-shadow: inset 0 0 0 3px var(--stone); } .ruler.empty .slider::-moz-range-thumb { background: var(--card); border-color: var(--stone); } .ruler .slider:focus-visible::-webkit-slider-thumb { box-shadow: inset 0 0 0 3px var(--text), 0 0 0 5px var(--focus-soft); }
 
-/* Ruler */
-.bars i { width: 4px; } .ruler .slider::-webkit-slider-thumb { width: 26px; border-width: 6px; background: var(--yellow) padding-box; box-shadow: inset 0 0 0 3px var(--text); border: 0; height: 40px; margin-top: 6px; border-radius: 13px; } .ruler .slider::-moz-range-thumb { width: 24px; height: 40px; border-radius: 12px; background: var(--yellow); border: 3px solid var(--text); }
-.ruler.empty .slider::-webkit-slider-thumb { background-color: var(--card); box-shadow: inset 0 0 0 3px var(--stone); } .ruler.empty .slider::-moz-range-thumb { background-color: var(--card); border-color: var(--stone); }
-.ruler .slider:focus-visible::-webkit-slider-thumb { box-shadow: inset 0 0 0 3px var(--text), 0 0 0 5px var(--focus-soft); }
+/* Buttons: green moves you on, everything else is quieter */
+.primary { min-height: 60px; padding: 0 30px; border-radius: 30px; background-image: linear-gradient(var(--brand) 0 0); color: var(--text); font-size: 18px; font-weight: 800; letter-spacing: -.015em; box-shadow: none; } .primary:not([data-ready=false], [aria-disabled=true]):hover { --brand: var(--brand-deep); --text: #161616; } .primary[data-ready=false], [data-filling] .primary { background-color: #ebe8e1; color: #6d6a63; } .primary[aria-disabled=true] { background: var(--tint); color: var(--text); } .spinner { border-color: #16161633; border-top-color: #161616; }
+.secondary { border-radius: 24px; font-weight: 700; box-shadow: inset 0 0 0 2px var(--text); } .secondary:hover { background: var(--text); color: #fff; } .quiet { border-radius: 23px; font-weight: 700; } .autofill, .heading-row .autofill, .test-card .autofill { background: none; box-shadow: inset 0 0 0 1.5px var(--edge); font-weight: 700; } .autofill:hover, .heading-row .autofill:hover { background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--text); }
+.fixes button, .typo button { border-radius: 18px; background: var(--tint); font-weight: 700; } .fixes button:hover, .typo button:hover { background: var(--brand); } :focus-visible { outline-color: var(--text); } h1:focus-visible, input:focus-visible { box-shadow: none; }
 
-/* Buttons */
-.primary { border-radius: 27px; padding: 0 26px; box-shadow: none; } .primary .end, .primary > .icon:last-child { color: var(--yellow); } .primary[data-ready=false] .end { color: inherit; } .secondary, .quiet { border-radius: 23px; } .secondary { box-shadow: 0 0 0 1.5px var(--edge); }
-.autofill, .heading-row .autofill { background: var(--yellow); color: var(--text); } .autofill:hover, .heading-row .autofill:hover { background: #ffe14a; }
-:focus-visible { outline-color: var(--text); box-shadow: 0 0 0 5px var(--focus-soft); } h1:focus-visible, input:focus-visible { box-shadow: none; }
-.crest { color: var(--yellow); }
+/* The price: a ticket you can tear off */
+.hero { position: relative; margin-bottom: 16px; padding: 28px 28px 24px; border: 0; background: var(--brand); border-radius: 30px; } .hero > .amount { font-weight: 800; font-size: clamp(84px, 19vw, 148px); letter-spacing: -.07em; line-height: .92; } .hero .amount small { margin-left: 4px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; } .hero :is(.amount small, .was, .reason, .was strong) { color: #0d2b17; }
+.hero .crew { position: absolute; right: 26px; top: 30px; height: 74px; } .hero .reason { margin-top: 14px; font-weight: 550; } .hero .delta { background: var(--text); color: #fff; }
+.hero .basis { position: relative; margin: 26px -28px -24px; padding: 24px 24px 24px 28px; border-top: 3px dashed var(--text); border-radius: 0 0 30px 30px; background: none; } .hero .basis p { color: #0d2b17; } .hero .basis h2 { font-size: 20px; font-weight: 800; } .hero .basis::before, .hero .basis::after { content: ''; position: absolute; top: -17px; width: 31px; height: 31px; border-radius: 50%; background: var(--page); } .hero .basis::before { left: -17px; } .hero .basis::after { right: -17px; } .hero .secondary { background: none; } .hero .secondary:hover { background: var(--text); }
+.price { border-radius: 24px; box-shadow: none; border: 2px solid var(--line); } .price .amount { font-size: 46px; font-weight: 800; }
 
-/* The price: the only large yellow surface */
-.hero { position: relative; overflow: hidden; background: var(--yellow); padding: 26px; } .hero > .amount { font-weight: 800; font-size: clamp(76px, 17vw, 112px); letter-spacing: -.055em; } .hero .amount small, .hero .was, .hero .reason { color: #3a3300; } .hero .amount small { font-weight: 600; }
-.hero > .loops { position: absolute; right: 26px; top: 30px; height: 62px; } .hero .basis { background: var(--card); } .hero .delta { background: var(--text); color: var(--yellow); } .hero .secondary { box-shadow: 0 0 0 1.5px var(--text); }
-.drawing { display: grid; place-items: center start; margin: 12px 0 28px; } .drawing .loops { height: 104px; max-width: 100%; }
+/* Accept, pay */
+.accept { transition: background .3s, border-color .3s; } .accept:has(:checked) { background: var(--tint); border-color: var(--text); } .agree input { accent-color: var(--text); } .agree span { font-weight: 650; } .banner, .test-card { border-radius: 22px; } .test-card { background: var(--tint); } .crest { color: var(--brand); } .tag.active { color: #075a29; }
 
-/* Accepted: the line closes round the promise */
-.accept { transition: box-shadow .3s; } .accept:has(:checked) { box-shadow: inset 0 0 0 3px var(--text); } .agree input { accent-color: var(--text); }
-.test-card { background: var(--pick); } .banner { box-shadow: none; }
-
-/* Covered */
-.covered { position: relative; overflow: hidden; margin-bottom: 14px; padding: 28px 28px 30px; border-radius: 26px; background: var(--text); color: #fff; } .covered > :not(.tangle) { position: relative; } .covered .heading { margin: 92px 0 0; max-width: 370px; } .covered .lead { color: #d8d5ca; } .covered :is(h1, .h1) { font-size: clamp(36px, 7vw, 52px); }
-.covered .success { position: absolute; margin: 0; background: var(--yellow); color: var(--text); } .tangle { position: absolute; top: 0; right: 0; width: 236px; height: 180px; color: var(--yellow); stroke-width: 34; } [data-screen=done] .top { margin-bottom: 22px; }
-@media (max-width: 620px) { .hero > .loops { position: static; height: 44px; margin-bottom: 18px; } .covered .heading { margin-top: 128px; } .tangle { width: 200px; height: 142px; } .drawing .loops { height: 76px; } }
-@media (prefers-reduced-motion: reduce) { .page-line path { transition: none; } }
-@media print { .page-line, .covered { display: none !important; } }
+/* Phones: the shop is a strip on top */
+@media (max-width: 999px) {
+  .stage { height: 236px; padding: 18px 16px 0; } .stage .wordmark { position: absolute; z-index: 1; font-size: 28px; top: 22px; } .says-big, .drop { display: none; } .scene { margin: 0 -8px; padding-top: 4px; } header.top { position: absolute; z-index: 5; top: 12px; right: 16px; margin: 0; } .stage[data-look=covered] ~ .column .demo-button:not(:hover) { color: #fff; } .column { min-height: calc(100vh - 236px); padding-top: 8px; margin: 0 auto; }
+  .stage[data-look=covered] { height: 300px; } [data-screen=done] .column { padding-top: 26px; }
+}
+@media (max-width: 560px) { h1 { font-size: 32px; } .hero { padding: 22px 20px 20px; } .hero .crew { position: static; display: block; height: 54px; margin-bottom: 16px; } .hero .basis { margin: 22px -20px -20px; padding: 20px; } .primary { min-height: 56px; } .covers label { gap: 14px; } .details > .card, form > .card:has(> .search) { padding: 18px 16px; } }
+@media print { .stage { display: none !important; } .app { display: block; } }

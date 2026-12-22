@@ -1,11 +1,11 @@
 /* Every colour and typeface the interface uses.
-   Yellow is what you chose. A black line is what is covered. Red is a mistake, green is done. */
+   Green is protection: the helmet, the price, the way forward. Black is contrast. Red is a mistake. */
 :root {
-  --yellow: #ffd500; --stone: #b8b4a5;
-  --text: #111; --soft: #5b5950; --page: #f1f0ec; --page-0: #f1f0ec00; --card: #fff;
-  --field: #f7f6f3; --field-hover: #efeee9; --line: #e6e4dd; --edge: #cfccc1;
-  --focus: #111; --focus-soft: #ffd500a6; --pick: #fff3b0; --pick-hover: #ffe974;
-  --bad: #b3261e; --bad-soft: #fff3f1; --good: #0b6b3a; --good-soft: #e2f3e8;
-  --font: 'Figtree Variable', system-ui, sans-serif;
+  --brand: #1fd160; --brand-deep: #17bd54; --tint: #d2f6dc; --stone: #b9b4a9;
+  --text: #161616; --soft: #5d5a54; --page: #fbfaf7; --page-0: #fbfaf700; --card: #fff;
+  --field: #fff; --field-hover: #f4f2ed; --line: #e8e5de; --edge: #cfcac1;
+  --focus: #161616; --focus-soft: #1fd16070; --pick: #d2f6dc; --pick-hover: #b4edc5;
+  --bad: #d3281c; --bad-soft: #fff3f1; --good: #0b7a38; --good-soft: #d2f6dc;
+  --font: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   --ease: cubic-bezier(.2, .8, .3, 1);
 }

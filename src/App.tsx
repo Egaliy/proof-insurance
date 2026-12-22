@@ -5,7 +5,7 @@ import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, Form
 import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
-import { Logo, PageLine } from './look'
+import { Stage } from './look'
 
 const STAGES: { name: string; screens: Screen[] }[] = [
   { name: 'Your business', screens: ['details'] },
@@ -18,9 +18,6 @@ const BUYING: { name: string; screens: Screen[] }[] = [
   { name: 'Accept', screens: ['accept'] },
   { name: 'Pay', screens: ['checkout'] },
 ]
-
-/** How much of the margin line is drawn on each screen. */
-const ALONG: Record<Screen, number> = { details: .17, cover: .3, questions: .44, check: .56, rating: .64, noprice: .56, quote: .72, edit: .72, accept: .84, checkout: .92, done: 1 }
 
 /** The price from the first question on. Before the quote there is no number, so it says when there will be one. */
 function priceNow(state: State) {
@@ -82,10 +79,9 @@ export default function App() {
 
   return (
     <PriceNow value={priceNow(state)}><div className="app" data-screen={screen}>
-      <PageLine at={ALONG[screen]} />
+      <Stage state={state} />
       <div className="column">
         <header className="top">
-          <p className="logo"><Logo /></p>
           <DemoTools {...p} />
         </header>
         <main>

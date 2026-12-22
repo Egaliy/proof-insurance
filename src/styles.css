@@ -95,7 +95,6 @@ h2 { font-size: 18px; line-height: 1.35; font-weight: 650; letter-spacing: -.012
 .secondary { min-height: 46px; padding: 0 18px; border-radius: 13px; background: var(--card); box-shadow: 0 0 0 1px var(--edge), 0 1px 2px #11111112; } .secondary:hover { background: var(--field); } .secondary svg { width: 17px; }
 .quiet { min-height: 46px; padding: 0 14px; border-radius: 13px; color: var(--soft); } .quiet:hover { background: #1111110d; color: var(--text); } .card > header .quiet { min-height: 40px; margin: -6px -10px -6px 0; }
 .autofill { flex: none; min-height: 42px; padding: 0 15px 0 12px; border-radius: 21px; background: var(--pick); color: var(--text); font-size: 15px; } .autofill svg { width: 17px; height: 17px; } .autofill:hover { background: var(--pick-hover); } .autofill:hover svg { animation: wave .5s; } @keyframes wave { 35% { rotate: -14deg; } 70% { rotate: 8deg; } }
-.heading-row .autofill { background: var(--yellow); }
 
 /* Summaries */
 .card > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 8px; } .card > header + .card { padding: 0; box-shadow: none; }
