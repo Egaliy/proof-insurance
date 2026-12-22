@@ -141,7 +141,7 @@ h3 .tag { margin-left: 10px; background: var(--butter); }
 .price s { text-decoration-thickness: 4px; text-decoration-color: var(--cherry); }
 @keyframes turn { from { transform: perspective(900px) rotateY(-90deg); } }
 .reason { display: flex; align-items: center; gap: 20px; margin: 14px 0 28px; padding: 18px 22px; border-radius: 22px; background: var(--butter); }
-.reason .gap { font: 40px/1 var(--display); }
+.reason .gap { white-space: nowrap; font: 40px/1 var(--display); }
 .reason p { text-wrap: pretty; }
 .basis { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 26px; padding: 18px 22px; border: 2px solid var(--ink); border-radius: 22px; background: var(--white); }
 .basis h2 { font-size: 26px; }
@@ -208,8 +208,8 @@ h3 .tag { margin-left: 10px; background: var(--butter); }
 @keyframes bob { 50% { transform: translateY(-9px) rotate(1.5deg); } }
 .outline > *, path.outline { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 1.4s .6s ease-in-out, opacity .1s .6s; }
 .outline[data-here=true] > *, path.outline[data-here=true] { stroke-dashoffset: 0; opacity: 1; }
-.tag-hang { transform: translateY(-560px); transition: transform 1.2s .2s cubic-bezier(.3, 1.3, .5, 1); } .tag-hang[data-here=true] { transform: none; }
-.tag-swing { transform-origin: 0 -92px; animation: swing 5s ease-in-out infinite; } @keyframes swing { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+.tag-hang { transform: translateY(-900px); transition: transform 1.2s .2s cubic-bezier(.3, 1.3, .5, 1); } .tag-hang[data-here=true] { transform: none; }
+.tag-swing { transform-origin: 0 -58px; animation: swing 5s ease-in-out infinite; } @keyframes swing { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
 .tag-turn.turning { animation: flip 1s ease-in-out; } @keyframes flip { 50% { transform: scaleX(0); } }
 .sign-name { transition: filter 1.5s 1s; } .glass, .room { transition: fill 1.5s .6s; }
 .evening .scene { background: #4a2a8c; }

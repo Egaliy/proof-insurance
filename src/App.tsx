@@ -1,4 +1,4 @@
-import { useState, type Dispatch } from 'react'
+import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { FORM_STEPS, type FormStep } from './answers'
 import { nextUnfinished, type Action, type Screen, type State } from './machine'
 import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, FormScreen, QuoteScreen, RatingScreen } from './screens'
@@ -44,6 +44,9 @@ export default function App() {
   const p = { state, dispatch }
   const { screen } = state
   useScreenFocus(screen === 'rating' && state.failed ? 'rating-failed' : `${screen}${run}`)
+  // The welcome back message belongs to the screen the visitor returned to.
+  const landed = useRef(screen)
+  useEffect(() => { if (screen !== landed.current) dismissResumed() })
   const isForm = (FORM_STEPS as Screen[]).includes(screen)
 
   return (

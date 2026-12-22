@@ -75,7 +75,7 @@ function PriceTag({ monthly, stale }: { monthly: number | null; stale: boolean }
   return (
     <g className="tag-hang" data-here={!!shown}>
       <g className="tag-swing">
-        <path d="M0-92V4" {...line} strokeWidth="4" stroke={INK} />
+        <path d="M0-58V4" {...line} strokeWidth="4" stroke={INK} />
         <g className={`tag-turn ${turning ? 'turning' : ''}`}>
           <path d="M-20-6h40l40 30v74q0 8-8 8H-52q-8 0-8-8V24z" fill={stale ? '#FFF' : CHERRY} {...line} />
           <circle cy="13" r="7" fill={BUTTER} {...line} strokeWidth="4" />
@@ -183,13 +183,13 @@ export default function Scene({ state }: { state: State }) {
           {Array.from({ length: 10 }, (_, i) => <path key={i} d={`M${42 + i * 52.6} 346h52.6v36a26.3 22 0 0 1-52.6 0z`} fill={i % 2 ? '#FFF' : CHERRY} />)}
         </g>
 
-        <g transform="translate(640 462)"><path d="M-72-96H12" {...line} strokeWidth="8" /><PriceTag monthly={quote?.monthly ?? null} stale={isStale(state)} /></g>
+        <g transform="translate(640 428)"><path d="M-72-62H12" {...line} strokeWidth="8" /><PriceTag monthly={quote?.monthly ?? null} stale={isStale(state)} /></g>
 
         {/* a customer, for public liability */}
         <g transform="translate(642 626)">
           <Walk here={a.liability} from={420}>
             <Customer />
-            <path className="outline" data-here={a.liability} d="M-44 146V44h-22V84M-44 20c0-26 10-40 22-46-30-24-10-64 22-64s52 40 22 64c14 8 26 22 26 46v126z" fill="none" stroke={BLUE} strokeWidth="7" strokeLinejoin="round" pathLength="1" />
+            <path className="outline" data-here={a.liability} d="M-46 146V84h-22V44h22V20c0-18 8-32 20-42-26-26-8-66 26-66s52 40 26 66c12 10 20 24 20 42v126z" fill="none" stroke={BLUE} strokeWidth="7" strokeLinejoin="round" pathLength="1" />
           </Walk>
         </g>
 
