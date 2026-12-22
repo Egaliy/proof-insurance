@@ -104,7 +104,7 @@ export default function App() {
             {screen === 'done' && <DoneScreen {...p} />}
           </div>
         </main>
-        <footer className="foot">Design assignment. Proof is not a real insurer, and nothing here is real cover.</footer>
+        <footer className="foot">Design assignment. Proof is not a real insurer, and nothing here is real cover.{state.screen === 'details' && <> Address search uses <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> and gets only the address you type.</>}</footer>
       </div>
     </div></PriceNow>
   )

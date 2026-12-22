@@ -1,5 +1,7 @@
 // The answers, how they are checked, and how they read back as text.
 
+import { asPostcode } from './suggest'
+import { leasedLabel, type Premises } from './work'
 import { BAKERY, tradeOf } from './trades'
 
 export const tradeLabel = (id: string) => tradeOf(id)?.label ?? ''
@@ -7,7 +9,7 @@ export const tradeLabel = (id: string) => tradeOf(id)?.label ?? ''
 /** The day this demo happens on, and the last day cover can start. */
 export const TODAY = '2026-12-07', LAST_START = '2027-12-06'
 
-export const PREMISES = {
+export const PREMISES: Record<Premises, string> = {
   leased: 'One leased shop with equipment kept on site', owned: 'A place the business owns', several: 'Several places',
   home: 'Home', clients: 'At customers', market: 'Market or van',
 }
@@ -24,7 +26,7 @@ export interface Answers {
   liability: boolean
   equipment: boolean
   equipmentAmount: string
-  premises: '' | keyof typeof PREMISES
+  premises: '' | Premises
   tradingSince: string
   turnover: string
   employees: string
@@ -93,6 +95,7 @@ export function problemsIn(step: FormStep, a: Answers): Problems {
     if (!tradeLabel(a.trade)) p.trade = error('Type what your business does, then pick it.')
     if (!a.businessName.trim()) p.businessName = error('Enter the name of your business.')
     if (!a.street.trim()) p.street = error('Enter the building number and street.')
+    else if (asPostcode(a.street)) p.street = error('Pick your address from the list, or type the building and street.')
     if (!a.town.trim()) p.town = error('Enter the town or city.')
     if (!a.postcode.trim()) p.postcode = error('Enter the postcode.')
     else if (!/^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(a.postcode.trim())) p.postcode = error('Enter a full UK postcode, like BS1 4QA.')
@@ -198,7 +201,7 @@ export function summary(step: FormStep, a: Answers): [label: string, value: stri
       ['Cover', listWords([a.liability && 'Public liability', a.equipment && 'business equipment'].filter(Boolean) as string[])],
       ...(a.equipment ? [['Equipment cover amount', `£${a.equipmentAmount}`] as [string, string]] : [])]
     case 'questions': return [
-      ['Premises', a.premises ? PREMISES[a.premises] : ''],
+      ['Premises', !a.premises ? '' : a.premises === 'leased' && leasedLabel(a.trade) !== 'One leased shop' ? leasedLabel(a.trade) : PREMISES[a.premises]],
       ['Trading since', a.tradingSince], ['Yearly turnover', `£${a.turnover}`], ['Employees', a.employees],
       ['Past insurance claims', a.claims === 'none' ? 'None' : 'One or more'], ['Cover starts', dateText(a.startDate)]]
   }

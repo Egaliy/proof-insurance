@@ -22,6 +22,7 @@ const tool=async f=>{ await p.getByRole('button',{name:'Demo tools'}).click(); a
 const fail=l=>tool(()=>p.locator('.flip',{hasText:l}).click())
 // Autofill moves focus to the main button one frame later. Wait for it, or the script types faster than any person could.
 const fill=async()=>{ await btn('Autofill').click(); await p.waitForFunction(()=>document.activeElement?.classList.contains('primary')) }
+await p.route('**/photon.komoot.io/**',r=>r.fulfill({json:{features:[]}})) // tests/address.mjs asks the real service
 await p.goto('http://localhost:5190/'); await shot('activity')
 await btn('Continue').click(); ok(await p.locator('.problem').count()===1,'step 1 empty shows an error')
 await p.waitForTimeout(700); ok(await p.evaluate(()=>document.activeElement.name)==='trade','focus on first problem'); await shot('activity-errors')

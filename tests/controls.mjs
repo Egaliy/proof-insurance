@@ -5,6 +5,7 @@ const p=await(await b.newContext({viewport:{width:+process.argv[2]||1280,height:
 let bad=0; const ok=(c,m,x)=>{console.log(c?'ok  ':'FAIL',m,x??'');if(!c)bad++}
 const errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>m.type()==='error'&&errs.push(m.text()))
 const B=t=>p.locator('main').getByRole('button',{name:t}); const L=t=>p.getByLabel(t,{exact:true})
+await p.route('**/photon.komoot.io/**',r=>r.fulfill({json:{features:[]}})) // tests/address.mjs asks the real service
 await p.goto('http://localhost:5190/')
 await B('Autofill').click(); await p.waitForTimeout(200); ok(await p.evaluate(()=>document.activeElement.innerText.includes('Continue')),'focus on Continue after autofill')
 await p.keyboard.press('Enter'); await B('Autofill').click(); await B('Continue').click()

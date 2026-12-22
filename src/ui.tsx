@@ -61,8 +61,10 @@ interface TextProps {
   only?: RegExp; max?: number
   /** A line under the suggestions. */
   source?: string
+  /** Said in the menu while there is nothing to pick. */
+  status?: string
 }
-export function TextField({ id, label, value, onChange, hint, problem, onBlur, type = 'text', inputMode, autoComplete, disabled, min, valid, suggest = [], rest, lead, only, max = 80, source }: TextProps) {
+export function TextField({ id, label, value, onChange, hint, problem, onBlur, type = 'text', inputMode, autoComplete, disabled, min, valid, suggest = [], rest, lead, only, max = 80, source, status }: TextProps) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const list = open ? suggest : []
@@ -92,6 +94,7 @@ export function TextField({ id, label, value, onChange, hint, problem, onBlur, t
           }} onBlur={() => { setOpen(false); onBlur?.() }} />
         {rest && <span className="rest" aria-hidden="true"><span>{value}</span>{rest}</span>}
         {valid && !problem && <span className="ok"><Icon name="check" /></span>}
+        {open && !list.length && status && <div className="menu" role="status"><p>{status}</p></div>}
         {!!list.length && (
           <div className="menu" id={`${id}-list`} role="listbox" aria-label={`Suggestions for ${label}`} onMouseDown={e => e.preventDefault()}>
             {list.map((s, i) => (

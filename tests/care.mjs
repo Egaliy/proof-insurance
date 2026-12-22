@@ -8,6 +8,7 @@ const errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>m.type()===
 const B=t=>p.locator('main').getByRole('button',{name:t}), L=t=>p.getByLabel(t,{exact:true}), O=t=>p.getByRole('option',{name:t})
 const h=()=>p.locator('main h1').innerText(), snap=async n=>{ if(S) await p.screenshot({path:`${S}/c${w}-${n}.png`}) }
 const ready=()=>B(/^Continue/).getAttribute('data-ready'), focus=()=>p.evaluate(()=>document.activeElement.id||document.activeElement.className)
+await p.route('**/photon.komoot.io/**',r=>r.fulfill({json:{features:[]}})) // tests/address.mjs asks the real service
 await p.goto('http://localhost:5190/')
 ok(await ready()==='false','Continue starts grey')
 ok((await B(/^Continue/).innerText()).trim()==='Continue'&&await B(/^Continue/).evaluate(e=>getComputedStyle(e).cursor)==='not-allowed','grey button: just the word and a no-entry cursor')

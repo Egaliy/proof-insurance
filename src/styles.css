@@ -265,3 +265,8 @@ html { scroll-padding: 110px 0 130px; }
 }
 .pair .field:first-child .menu { right: auto; width: max(100% + 2px, 236px); } .pair .field:last-child .menu { left: auto; width: max(100% + 2px, 190px); }
 @media (max-width: 359px) { .actions .primary { padding: 0 8px; font-size: 16px; gap: 6px; } .actions .primary :is(.end, .lucide-arrow-right) { display: none; } }
+.menu .pin { flex: none; width: 24px; height: 24px; color: var(--soft); }
+/* As many tiles as fit the business: rows always end full. */
+.tiles.icons { display: flex; flex-wrap: wrap; } .tiles.icons > label { flex: 1 1 calc(33.3% - 10px); } .tiles.icons:has(> :nth-child(4):last-child) > label { flex-basis: calc(50% - 10px); }
+@media (max-width: 560px) { .tiles.icons > label, .tiles.icons:has(> :nth-child(4):last-child) > label { flex-basis: calc(50% - 10px); } }
+.foot a { color: inherit; text-underline-offset: 3px; }
