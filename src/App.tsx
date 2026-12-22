@@ -5,7 +5,7 @@ import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, Form
 import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
-import { Stage } from './look'
+import './look'
 
 const STAGES: { name: string; screens: Screen[] }[] = [
   { name: 'Your business', screens: ['details'] },
@@ -78,10 +78,10 @@ export default function App() {
   const isForm = (FORM_STEPS as Screen[]).includes(screen)
 
   return (
-    <PriceNow value={priceNow(state)}><div className="app" data-screen={screen}>
-      <Stage state={state} />
+    <PriceNow value={priceNow(state)}><div className="app">
       <div className="column">
         <header className="top">
+          <p className="logo">Proof</p>
           <DemoTools {...p} />
         </header>
         <main>
@@ -104,7 +104,7 @@ export default function App() {
             {screen === 'done' && <DoneScreen {...p} />}
           </div>
         </main>
-        <footer className="foot">Design assignment. Proof is not a real insurer, and nothing here is real cover.</footer>
+        <footer className="foot">Design assignment. Proof is not a real insurer, and nothing here is real cover.{state.screen === 'details' && <> Address search uses <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> and gets only the address you type.</>}</footer>
       </div>
     </div></PriceNow>
   )

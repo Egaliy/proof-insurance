@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { TRADES, findTrades, tradeOf } from './trades'
-import { addresses, emailTypo, emails, formatPostcode, nameCase, postcodeRest, towns } from './suggest'
+import { emailTypo, emails, formatPostcode, nameCase, postcodeRest, towns } from './suggest'
 
 describe('suggestions', () => {
   it('formats postcodes', () => {
@@ -8,14 +8,6 @@ describe('suggestions', () => {
   })
   it('keeps wrong characters out of a postcode', () => {
     expect(['1', 'BSX', 'bs1!4', 'BS1 4QA99', '£$%'].map(formatPostcode)).toEqual(['', 'BS', 'BS14', 'BS1 4QA', ''])
-  })
-  it('offers full addresses for anything typed', () => {
-    expect(addresses('', '')[0]).toEqual({ street: '24 Willow Lane', town: 'Bristol', postcode: 'BS1 4QA' })
-    expect(addresses('24 wil', '')[0].postcode).toBe('BS1 4QA')
-    expect(addresses('12 hi', '').every(a => a.street === '12 High Street')).toBe(true)
-    expect(addresses('12 high street le', '').map(a => a.town)).toEqual(['Leeds', 'Leicester'])
-    expect(addresses('7 station', 'York')[0]).toMatchObject({ street: '7 Station Road', town: 'York', postcode: expect.stringMatching(/^YO1 \d[A-Z]{2}$/) })
-    expect(addresses('zzz', '')).toEqual([])
   })
   it('knows hundreds of businesses and forgives typing mistakes', () => {
     expect(TRADES.length).toBeGreaterThan(500)

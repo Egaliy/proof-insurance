@@ -61,8 +61,10 @@ interface TextProps {
   only?: RegExp; max?: number
   /** A line under the suggestions. */
   source?: string
+  /** Said in the menu while there is nothing to pick. */
+  status?: string
 }
-export function TextField({ id, label, value, onChange, hint, problem, onBlur, type = 'text', inputMode, autoComplete, disabled, min, valid, suggest = [], rest, lead, only, max = 80, source }: TextProps) {
+export function TextField({ id, label, value, onChange, hint, problem, onBlur, type = 'text', inputMode, autoComplete, disabled, min, valid, suggest = [], rest, lead, only, max = 80, source, status }: TextProps) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const list = open ? suggest : []
@@ -92,6 +94,7 @@ export function TextField({ id, label, value, onChange, hint, problem, onBlur, t
           }} onBlur={() => { setOpen(false); onBlur?.() }} />
         {rest && <span className="rest" aria-hidden="true"><span>{value}</span>{rest}</span>}
         {valid && !problem && <span className="ok"><Icon name="check" /></span>}
+        {open && !list.length && status && <div className="menu" role="status"><p>{status}</p></div>}
         {!!list.length && (
           <div className="menu" id={`${id}-list`} role="listbox" aria-label={`Suggestions for ${label}`} onMouseDown={e => e.preventDefault()}>
             {list.map((s, i) => (
@@ -387,7 +390,7 @@ function typeIn(control: HTMLElement, input: HTMLInputElement, delay: number) {
   })
   control.append(ghost); control.dataset.typing = ''
   control.querySelector('.value > span')?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay, fill: 'backwards' })
-  const glow = control.animate([{}, { borderColor: 'var(--focus)', boxShadow: '0 0 0 4px var(--focus-soft)', background: '#fff', offset: .2 }, { borderColor: 'var(--focus)', boxShadow: '0 0 0 4px var(--focus-soft)', background: '#fff', offset: .7 }, {}], { duration: time + 250, delay })
+  const glow = control.animate([{}, { borderColor: '#161616', boxShadow: '0 0 0 4px #ffd60a8c', background: '#fff', offset: .2 }, { borderColor: '#161616', boxShadow: '0 0 0 4px #ffd60a8c', background: '#fff', offset: .7 }, {}], { duration: time + 250, delay })
   const end = () => { ghost.remove(); delete control.dataset.typing; glow.cancel(); clearTimeout(timer); control.removeEventListener('focusin', end); control.removeEventListener('pointerdown', end) }
   const timer = setTimeout(end, delay + time)
   // Someone who starts editing sees the real field at once.
@@ -411,7 +414,7 @@ export function showFilled(focus = 'main .primary') {
       if (!el.matches('.control')) {
         if (chosen.has(el)) return
         const start = { delay: at, fill: 'backwards', easing: 'cubic-bezier(.2, .8, .3, 1)' } as const
-        el.animate([{ backgroundColor: '#ffffff', borderColor: '#cfcac1', boxShadow: '0 0 0 0 #1fd16000' }, { boxShadow: '0 0 0 5px var(--focus-soft)', offset: .4 }, {}], { duration: 480, ...start })
+        el.animate([{ backgroundColor: '#f7f6f2', borderColor: '#dcd9d0', boxShadow: '0 0 0 0 #ffd60a00' }, { boxShadow: '0 0 0 5px #ffd60a8c', offset: .4 }, {}], { duration: 480, ...start })
         el.querySelector('.ok')?.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.15)', offset: .6 }, { transform: 'none' }], { duration: 420, ...start })
         last = Math.max(last, at + 420); at += 130
         return

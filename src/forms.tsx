@@ -2,19 +2,15 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import {
   Anchor, BedDouble, Bell, Bird, BookOpen, Briefcase, Calculator, Camera, Car, Castle, Coffee, Croissant, Crown, Dumbbell, Factory, Fish, Flame, Flower2, Gem, GraduationCap, Hammer, HeartPulse, Hexagon, House,
   Landmark, Laptop, MoonStar, Music, Package, PartyPopper, PawPrint, PenTool, Pencil, Sailboat, Scissors, Search, ShieldCheck, ShieldHalf, ShoppingBag, Sparkles, SprayCan, Sprout, TrainFront, TreeDeciduous, TreePine,
-  Building2, CalendarCheck, CalendarDays, FileClock, KeyRound, MapPin, ShieldOff, Store, Truck, Waves, Wheat, Wrench, X, type LucideIcon, type LucideProps,
+  Building2, CalendarCheck, CalendarDays, DoorOpen, FileClock, KeyRound, MapPin, ShieldOff, Store, Truck, Waves, Wheat, Wrench, X, type LucideIcon,
 } from 'lucide-react'
 import { TODAY, wholeNumber, type Answers, type Field, type FormStep, type Problems } from './answers'
-import { addresses, areaOf, emailTypo, emails, formatPostcode, nameCase, postcodeFor, postcodeRest, towns, type Place } from './suggest'
+import { areaOf, emailTypo, emails, formatPostcode, nameCase, postcodeRest, same, towns } from './suggest'
+import { example, findAddresses, findTowns, useLive, type Found } from './lookup'
+import { leasedLabel, placesFor } from './work'
 import { POPULAR, findTrades, own, plain, tradeOf, type Trade } from './trades'
 import { DateField, YearField } from './dates'
 import { Choices, Icon, Note, NumberField, TextField, calm, follow, refuse, showFilled } from './ui'
-
-/** The picture of a trade, for anywhere outside the form. */
-export function TradeIcon({ id, ...rest }: { id: string } & LucideProps) {
-  const I = ICONS[tradeOf(id)?.icon ?? ''] ?? Briefcase
-  return <I {...rest} />
-}
 
 export interface FormProps {
   a: Answers
@@ -30,6 +26,10 @@ export interface FormProps {
 const ICONS: Record<string, LucideIcon> = {
   BedDouble, Briefcase, Calculator, Camera, Car, Coffee, Croissant, Dumbbell, Factory, Flower2, Gem, GraduationCap, Hammer, HeartPulse, House, Laptop, Package,
   PartyPopper, PawPrint, PenTool, Pencil, Scissors, ShoppingBag, Sparkles, SprayCan, Sprout, Truck,
+}
+const WORK = {
+  leased: { label: 'One leased shop', icon: Store }, owned: { label: 'A place I own', icon: KeyRound }, several: { label: 'Several places', icon: Building2 },
+  home: { label: 'Home', icon: House }, clients: { label: 'At customers', icon: MapPin }, market: { label: 'Market or van', icon: Truck },
 }
 const EXAMPLES = ['Retail bakery', 'Dog groomer', 'Escape room', 'Honey producer', 'Lighthouse keeper', 'Tattoo studio']
 
@@ -116,9 +116,9 @@ const SIGNS: Record<string, LucideIcon> = {
   'Milton Keynes': TreeDeciduous, 'Newcastle upon Tyne': Castle, Norwich: Castle, Nottingham: TreePine, Oxford: BookOpen, Plymouth: Anchor, Portsmouth: MoonStar, Reading: Landmark, Sheffield: Wheat,
   Southampton: Anchor, Swansea: Waves, Swindon: TrainFront, York: Crown,
 }
-function Crest({ town }: { town: string }) {
+function Crest({ town, plain }: { town: string; plain?: boolean }) {
   const I = Object.entries(SIGNS).find(([t]) => t.toLowerCase() === town.trim().toLowerCase())?.[1]
-  if (!I) return null
+  if (!I) return plain ? <MapPin className="pin" aria-hidden="true" /> : null
   return <span className="crest" key={town} aria-hidden="true"><svg viewBox="0 0 28 32"><path d="M2 3.5C6 3.5 10.500 3 14 1c3.500 2 8 2.500 12 2.500V17c0 7-5.500 11.500-12 14C7.500 28.500 2 24 2 17Z" /></svg><I /></span>
 }
 
@@ -132,34 +132,52 @@ function Business(p: FormProps) {
 function Details({ a, set, problems, found, touch }: FormProps) {
   const text = (f: 'businessName' | 'street' | 'town' | 'postcode' | 'contactName' | 'email') =>
     ({ id: f, value: a[f], onChange: (v: string) => set({ [f]: v }), problem: problems[f], valid: !found[f], onBlur: () => { if (a[f].trim()) touch(f) } })
-  // One pick fills the whole address and moves on to the first thing we cannot know.
-  const use = (k: Place & { businessName?: string }) => { showFilled(a.contactName ? 'main .primary' : '#contactName'); set(k) }
-  const line = (k: Place) => `${k.town}, ${k.postcode}`
-  const places = (a.street.trim() ? addresses(a.street, a.town) : []).map(({ street, town, postcode }) =>
-    ({ key: street + town, label: street, detail: line({ street, town, postcode }), icon: <Crest town={town} />, pick: () => use({ street, town, postcode }) }))
-  const postcode = !a.postcode || !a.postcode.includes(' ') ? postcodeFor(a.street, a.town) : ''
-  const typo = emailTypo(a.email)
-  // A town we know brings the postcode with it, unless there already is one.
-  const pickTown = (town: string) => {
-    const code = postcodeFor(a.street, town)
-    if (code) { showFilled('#contactName'); set({ town, postcode: code }) }
-    else { set({ town, postcode: a.postcode || areaOf(town) }); document.getElementById(a.street ? 'postcode' : 'street')?.focus() }
+  const [on, setOn] = useState('')
+  const whole = a.postcode.length > 4 && !found.postcode
+  // A finished address no longer narrows the search, so another one can be typed over it.
+  const near = whole ? '' : a.town.trim(), typed = a.street.trim()
+  const asks = typed.length > 2 && (on === 'street' || (on === 'postcode' && !whole))
+  const live = useLive(asks ? `${typed}|${near}` : '', signal => findAddresses(typed, near, signal))
+  const [townTyped, setTownTyped] = useState(false)
+  const farTowns = useLive(on === 'town' && townTyped && a.town.trim().length > 1 ? a.town.trim() : '', signal => findTowns(a.town, signal))
+
+  // One pick fills all it can and moves on to the first thing we cannot know.
+  const use = (k: Found) => {
+    const { street, town, postcode, lacks } = k
+    if (!lacks) { showFilled(a.contactName ? 'main .primary' : '#contactName'); return set({ street, town, postcode }) }
+    set({ street: lacks === 'number' ? ` ${street}` : street, town, postcode })
+    const next = document.getElementById(lacks === 'number' ? 'street' : 'postcode') as HTMLInputElement
+    next.focus(); requestAnimationFrame(() => next.setSelectionRange(0, 0))
   }
+  const mine = example(a.street)
+  const places = [...mine, ...live.found].filter(k => !(same(k.street, a.street) && same(k.town, a.town) && (k.lacks || k.postcode === a.postcode))).slice(0, 8).map(k => ({
+    key: `${k.street}|${k.town}|${k.postcode}`, label: k.street, icon: <Crest town={k.town} plain />, pick: () => use(k),
+    detail: k.lacks ? `${k.town}, add your ${k.lacks}` : `${k.town}, ${k.postcode}`,
+  }))
+  const status = !asks || places.length ? '' : live.state === 'looking' ? 'Looking for addresses' : live.state === 'failed' ? 'Address search is not answering. Type your address, that works too.'
+    : live.state === 'done' && !live.found.length ? 'We did not find it. Type your address, that works too.' : ''
+  const codes = whole ? [] : [...new Set(live.found.filter(k => !k.lacks && same(k.street, a.street) && same(k.town, a.town)).map(k => k.postcode))]
+  const near10 = towns(a.town, a.postcode).map(t => ({ town: t.town, detail: t.area && `Postcodes start with ${t.area}` }))
+  const allTowns = [...near10, ...farTowns.found.filter(t => !same(t.town, a.town) && !near10.some(n => same(n.town, t.town))).map(t => ({ town: t.town, detail: t.county }))].slice(0, a.town.trim() ? 6 : 10)
+  // A town we know brings the first letters of its postcodes, unless there already is one.
+  const pickTown = (town: string) => { set({ town, postcode: a.postcode || areaOf(town) }); document.getElementById(typed ? 'postcode' : 'street')?.focus() }
+  const typo = emailTypo(a.email)
   return <>
-    <div className="card">
+    <div className="card" onFocus={e => setOn(e.target.id)} onBlur={() => { setOn(''); setTownTyped(false) }}>
       <TextField label="Business name" autoComplete="organization" {...text('businessName')} />
-      <TextField label="Building and street" autoComplete="off" suggest={places} source="Example addresses for this demo" hint="Start typing and pick your address. We fill in the rest." {...text('street')} />
+      <TextField label="Building and street" autoComplete="off" suggest={places} status={status} source="Address search © OpenStreetMap contributors" hint="Type your street or postcode and pick your address." {...text('street')} />
       <div className="pair">
         <TextField label="Town or city" autoComplete="off" only={/[\p{L}\s'.-]/u} max={40} lead={<Crest town={a.town} />} {...text('town')}
-          suggest={towns(a.town, a.postcode).map(t => ({ key: t.town, label: t.town, detail: t.area && `Postcodes start with ${t.area}`, icon: <Crest town={t.town} />, pick: () => pickTown(t.town) }))} />
+          onChange={v => { setTownTyped(true); set({ town: v }) }}
+          suggest={allTowns.map(t => ({ key: t.town, label: t.town, detail: t.detail, icon: <Crest town={t.town} plain />, pick: () => pickTown(t.town) }))} />
         <TextField label="Postcode" autoComplete="postal-code" max={12} rest={postcodeRest(a.postcode, a.town)}
-          suggest={postcode ? [{ key: postcode, label: postcode, detail: `For ${a.street.trim()}`, pick: () => { set({ postcode }); document.getElementById('contactName')?.focus() } }] : []}
+          suggest={codes.map(postcode => ({ key: postcode, label: postcode, detail: `For ${typed}`, pick: () => { set({ postcode }); document.getElementById('contactName')?.focus() } }))}
           {...text('postcode')} onChange={v => { const f = formatPostcode(v); if (f.replace(' ', '').length < v.replace(/\s/g, '').length) refuse(document.getElementById('postcode')); set({ postcode: f }) }} />
       </div>
     </div>
     <div className="card">
       <TextField label="Your name" autoComplete="name" only={/[\p{L}\s'’.-]/u} max={60} {...text('contactName')} onBlur={() => { if (a.contactName.trim()) { set({ contactName: nameCase(a.contactName) }); touch('contactName') } }} />
-      <TextField label="Email" type="email" inputMode="email" autoComplete="email" hint="For your quote and policy. This demo sends nothing." {...text('email')}
+      <TextField label="Email" type="email" inputMode="email" autoComplete="email" hint="For your quote and policy. This demo sends no emails." {...text('email')}
         suggest={emails(a.email).map(e => ({ key: e, label: e, pick: () => set({ email: e }) }))} />
       {typo && <p className="typo reveal" role="status">Did you mean <button type="button" onClick={() => set({ email: typo })}>{typo}</button>?</p>}
     </div>
@@ -228,13 +246,11 @@ function Questions({ hideEmployees, ...p }: FormProps & { hideEmployees?: boolea
   const [other, setOther] = useState(!!a.startDate && a.startDate !== TODAY)
   const later = other
   const sales = wholeNumber(a.turnover)
+  const fits = placesFor(a.trade), work = a.premises && !fits.includes(a.premises) ? [...fits, a.premises] : fits
   return <>
     <div className="card">
       <Choices id="premises" legend="Where do you work from?" look="tiles icons" value={a.premises} onChange={premises => set({ premises })} problem={problems.premises} onFix={set}
-        options={[
-          { value: 'leased', label: 'One leased shop', icon: Store }, { value: 'owned', label: 'A place I own', icon: KeyRound }, { value: 'several', label: 'Several places', icon: Building2 },
-          { value: 'home', label: 'Home', icon: House }, { value: 'clients', label: 'At customers', icon: MapPin }, { value: 'market', label: 'Market or van', icon: Truck },
-        ]} />
+        options={work.map(value => ({ value, ...WORK[value], ...(value === 'leased' ? { label: leasedLabel(a.trade), ...(leasedLabel(a.trade) === 'One leased shop' ? {} : { icon: DoorOpen }) } : {}) }))} />
     </div>
     <div className="card">
       <NumberField id="turnover" label="Yearly turnover" hint={turnoverNote(sales)} prefix="£" commas

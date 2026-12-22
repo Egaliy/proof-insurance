@@ -1,5 +1,6 @@
 // The whole journey as one explicit state machine. The reducer is pure:
 // timers and storage live outside it, so every rule here can be tested.
+import { placesFor } from './work'
 import { EMPTY, FORM_STEPS, PRICES, allComplete, isComplete, limitsIn, PREMISES, tidy, type Answers, type FormStep } from './answers'
 
 export type Screen = FormStep | 'check' | 'rating' | 'noprice' | 'quote' | 'edit' | 'accept' | 'checkout' | 'done'
@@ -73,6 +74,10 @@ export function nextUnfinished(s: State): Screen {
   return FORM_STEPS.find(f => !s.submitted.includes(f) || !isComplete(f, s.answers)) ?? 'check'
 }
 
+/** A new kind of business may not work where the old one did. Then that question is asked again. */
+const fitting = (s: State, a: Answers): Answers =>
+  s.screen === 'details' && a.trade && a.trade !== s.answers.trade && a.premises && !placesFor(a.trade).includes(a.premises) ? { ...a, premises: '' } : a
+
 const isForm = (x: Screen): x is FormStep => (FORM_STEPS as Screen[]).includes(x)
 
 /** Where the visitor may actually land when they ask for a screen, for example with the browser back button. */
@@ -104,7 +109,7 @@ export function reducer(s: State, a: Action): State {
     case 'answer':
       return s.screen === 'edit' && s.draft
         ? { ...s, draft: { ...s.draft, ...a.patch } }
-        : currentQuote(s) ? s : { ...s, answers: { ...s.answers, ...a.patch }, failed: null }
+        : currentQuote(s) ? s : { ...s, answers: fitting(s, { ...s.answers, ...a.patch }), failed: null }
 
     case 'submitStep': {
       if (currentQuote(s) || !isComplete(a.step, s.answers)) return s

@@ -4,10 +4,10 @@ import { Printer, ShieldCheck, WandSparkles, Wrench } from 'lucide-react'
 import { SAMPLE, type Answers, type Problems } from '../answers'
 import { DateField, YearField } from '../dates'
 import { Employees, Excluded, StepForm } from '../forms'
-import { Crew, Helmet, Logo, Shop, type ShopProps } from '../look'
+import { Waiting } from '../look'
 import { Choices, Icon, NumberField, Price, Primary, TextField } from '../ui'
 
-const PARTS = ['Idea', 'The shop', 'Colour', 'Type', 'Buttons', 'Fields', 'Numbers', 'Dates', 'Choices', 'Messages', 'Steps', 'Price', 'Space', 'Words']
+const PARTS = ['Idea', 'Colour', 'Type', 'Buttons', 'Fields', 'Numbers', 'Dates', 'Choices', 'Messages', 'Steps', 'Price', 'Space', 'Words']
 const slug = (t: string) => t.toLowerCase().replace(/\s/g, '-')
 
 function Part({ name, text, children }: { name: string; text: ReactNode; children: ReactNode }) {
@@ -16,18 +16,19 @@ function Part({ name, text, children }: { name: string; text: ReactNode; childre
 const Sample = ({ name, children }: { name: string; children: ReactNode }) => <div className="sample"><p>{name}</p>{children}</div>
 
 const COLOURS: [name: string, token: string, hex: string, use: string][] = [
-  ['Green', '--brand', '#1FD160', 'Protection: the helmet, the price, the way forward'],
-  ['Mint', '--tint', '#D2F6DC', 'What the customer chose, and the shop’s side'],
-  ['Black', '--text', '#161616', 'Text, contrast, and the shop’s side once it is covered'],
-  ['Milk', '--page', '#FBFAF7', 'The page behind the form'],
+  ['Yellow', '--yellow', '#FFD60A', 'What the customer chose, the price, the way forward'],
+  ['Black', '--text', '#161616', 'The bar on top, text, and the good news at the end'],
+  ['Paper', '--page', '#F5F4EF', 'The page behind the cards'],
   ['White', '--card', '#FFFFFF', 'Cards and fields'],
-  ['Quiet fill', '--field-hover', '#F4F2ED', 'Quick answers, plus and minus'],
-  ['Quiet text', '--soft', '#5D5A54', 'Hints and labels'],
-  ['Red', '--bad', '#D3281C', 'Mistakes only'],
+  ['Quiet fill', '--field', '#F7F6F2', 'Answers that are not chosen'],
+  ['Pale yellow', '--pick', '#FFF3B3', 'Help and notes, never a choice'],
+  ['Quiet text', '--soft', '#62605A', 'Hints and labels'],
+  ['Red', '--bad', '#CF2A1E', 'Mistakes only'],
+  ['Green', '--good', '#0E7A43', 'Checked and active only'],
 ]
 const TYPE: [name: string, spec: string, sample: ReactNode][] = [
-  ['Price', '148 / 0.92, weight 800, tracking -7%', <p className="amount t-price" key="p">£82</p>],
-  ['Page title', '37 / 1.08, weight 750, tracking -3.4%', <p className="t-title" key="t">What should we cover?</p>],
+  ['Price', '136 / 0.95, weight 800, tracking -7%', <p className="amount t-price" key="p">£82</p>],
+  ['Page title', '36 / 1.08, weight 800, tracking -5%', <p className="t-title" key="t">What should we cover?</p>],
   ['Card title', '18 / 1.35, weight 700', <p className="t-card" key="c">What is covered</p>],
   ['Answer', '17 / 1.5, weight 500, even-width figures', <p className="t-answer" key="a">24 Willow Lane, BS1 4QA</p>],
   ['Body', '16 / 1.5, weight 450', <p key="b">You only enter this once. We reuse it for your quote and payment.</p>],
@@ -43,7 +44,7 @@ function Steps() {
 }
 
 export default function System() {
-  const [people, setPeople] = useState(2), [drops, setDrops] = useState(0), [hat, setHat] = useState<ShopProps['helmet']>('none'), [busy, setBusy] = useState(false)
+  const [run, setRun] = useState(0), [busy, setBusy] = useState(false)
   const [a, setA] = useState<Answers>({ ...SAMPLE }), [trade, setTrade] = useState<Answers>({ ...SAMPLE, trade: '', businessName: '', street: '', town: '', postcode: '', contactName: '', email: '' })
   const [name, setName] = useState('Willow Bakery'), [mail, setMail] = useState('alex@'), [empty, setEmpty] = useState('')
   const [amount, setAmount] = useState('15,000'), [claims, setClaims] = useState<'' | 'none' | 'some'>('none'), [agree, setAgree] = useState(true)
@@ -60,27 +61,20 @@ export default function System() {
 
   return (
     <div className="system">
-      <aside><a className="logo" href="./index.html" aria-label="Proof, open the journey"><Logo /></a>
+      <aside><a className="logo" href="./index.html" aria-label="Proof, open the journey">Proof</a>
         <nav aria-label="Contents">{PARTS.map(p => <a key={p} href={`#${slug(p)}`} aria-current={here === slug(p) ? 'true' : undefined}>{p}</a>)}</nav></aside>
       <main>
-        <header className="cover-page"><h1>Proof design system</h1><p>Everything on this page works. These are the same parts as in the quote, so what you see here is what a customer gets.</p><a className="secondary" href="./index.html">Open the quote</a><Shop name="Willow Bakery" trade="retail" team={2} guest guestSafe goodsSafe helmet="on" /></header>
+        <header className="cover-page"><h1>Proof design system</h1><p>Everything on this page works. These are the same parts as in the quote, so what you see here is what a customer gets.</p><a className="secondary" href="./index.html">Open the quote</a></header>
 
-        <Part name="Idea" text="Things fall on small businesses. Proof is the helmet. If something wears one, it is covered. If it does not, it is not.">
+        <Part name="Idea" text="Insurance is a form. So the look stays out of the way while you fill it in, and gets loud at the two moments that matter: the price, and being covered.">
           <div className="idea">
-            <div><div className="idea-pic"><svg viewBox="-80 -84 160 100"><Helmet r={62} /></svg></div><h3>The helmet</h3><p>Means covered. It is never put on anything else.</p></div>
-            <div><div className="idea-pic"><Crew n={3} /></div><h3>The team</h3><p>One figure for each employee. They set the price.</p></div>
-            <div><div className="idea-pic logo-pic"><Logo /></div><h3>The name</h3><p>Two eyes under a helmet. Always lowercase in the logo.</p></div>
+            <div><div className="idea-pic black">Proof<i>.</i></div><h3>Black frames</h3><p>The bar on top, and the end.</p></div>
+            <div><div className="idea-pic yellow">£65</div><h3>Yellow answers</h3><p>Your choice, your price, your next step.</p></div>
+            <div><div className="idea-pic white">Aa</div><h3>White works</h3><p>Fields and facts, with nothing in the way.</p></div>
           </div>
         </Part>
 
-        <Part name="The shop" text="It is the customer’s own business, built from their answers. The big helmet arrives with the price and lands only after the payment.">
-          <div className="stage-sample" data-look={hat === 'on' ? 'covered' : undefined} onClick={() => setDrops(d => d + 1)}><Shop key={hat} name={name} trade={trade.trade || 'retail'} team={people} guest guestSafe={hat !== 'none'} goodsSafe={hat !== 'none'} stock helmet={hat} drops={drops} /></div>
-          <div className="row controls"><div className="switch">{([['none', 'No cover'], ['above', 'Price ready'], ['on', 'Covered']] as const).map(([k, t]) => <label key={k}><input type="radio" name="hat" checked={hat === k} onChange={() => { setDrops(0); setHat(k) }} />{t}</label>)}</div>
-            <div className="switch">{[1, 2, 4, 6, 12].map(n => <label key={n}><input type="radio" name="team" checked={people === n} onChange={() => setPeople(n)} />{n}</label>)}</div>
-            <button className="secondary" onClick={() => setDrops(d => d + 1)}>Drop something</button></div>
-        </Part>
-
-        <Part name="Colour" text="One bright colour and black. Green always means protection or the way forward. It is never used for text on white, because it cannot be read there.">
+        <Part name="Colour" text="One bright colour and black. Yellow is never used for text on white, because it cannot be read there.">
           <ul className="swatches">{COLOURS.map(([n, token, hex, use]) => <li key={n}><span style={{ background: `var(${token})` }} /><div><strong>{n}</strong><p>{use}</p></div><b>{hex}</b></li>)}</ul>
         </Part>
 
@@ -88,7 +82,7 @@ export default function System() {
           <div className="types">{TYPE.map(([n, spec, sample]) => <div key={n}><div><strong>{n}</strong><p>{spec}</p></div>{sample}</div>)}</div>
         </Part>
 
-        <Part name="Buttons" text="One green button per screen, always on the right. It stays pale until the step is ready. Pressing it early shows what is missing.">
+        <Part name="Buttons" text="One yellow button per screen, always on the right. It stays pale until the step is ready. Pressing it early shows what is missing.">
           <div className="grid2">
             <Sample name="Ready"><Primary>Continue</Primary></Sample>
             <Sample name="Not ready yet"><Primary ready={false}>Continue</Primary></Sample>
@@ -121,7 +115,7 @@ export default function System() {
           <div className="card"><YearField id="s-since" label="Trading since" value={since} onChange={setSince} onBlur={() => {}} /><DateField id="s-start" label="Start date" value={start} onChange={setStart} onBlur={() => {}} /></div>
         </Part>
 
-        <Part name="Choices" text="A chosen answer turns mint with a black edge. For two short answers there is a switch.">
+        <Part name="Choices" text="A chosen answer turns yellow. No outlines, the fill does the work. For two short answers there is a switch.">
           <div className="tiles covers">
             {([['liability', ShieldCheck, 'Public liability', 'Up to £1 million', 'For when someone is hurt, or their things are damaged, because of your business.'], ['equipment', Wrench, 'Business equipment', '£15,000 of cover', 'For the things you use to do your work, like tools, machines or an oven.']] as const).map(([k, I, t, sum, text]) => (
               <label key={k}><input type="checkbox" checked={a[k]} onChange={e => setA(x => ({ ...x, [k]: e.target.checked }))} /><I className="tile-icon" aria-hidden="true" /><span className="cover-text"><strong>{t}</strong><b>{sum}</b><small>{text}</small></span><span className="ok"><Icon name="check" /></span></label>
@@ -138,20 +132,19 @@ export default function System() {
           <div className="row"><span className="tag active"><Icon name="check" />Active</span><span className="delta">+£17</span></div>
         </Part>
 
-        <Part name="Steps" text="Only the step you are on has a name, so it is easy to find. In the quote only finished steps can be pressed."><Steps /></Part>
+        <Part name="Steps" text="Yellow is the way you have come. They stay in view while the page moves. In the quote only finished steps can be pressed."><div className="on-black"><Steps /></div><Sample name="While the price is worked out"><div key={run}><Waiting ms={2600} /></div><button className="secondary" onClick={() => setRun(r => r + 1)}>Play again</button></Sample></Part>
 
-        <Part name="Price" text="The only large green surface in the quote. It is a ticket: the price on top, and what it depends on below the tear line. A change always shows the old price, the difference and the one reason for it.">
+        <Part name="Price" text="The largest yellow surface in the quote. The price is on top, and what it depends on is right below. A change always shows the old price, the difference and the one reason for it.">
           <section className="card hero" key={a.employees === '4' ? 4 : 2}>
-            <Crew n={a.employees === '4' ? 4 : 2} />
             <p className="amount">{a.employees === '4' ? <Price value={82} from={65} /> : '£65'} <small>a month</small></p>
             {a.employees === '4' ? <><p className="was"><span>Before</span> <strong>£65 a month</strong> <span className="delta">+£17</span></p><p className="reason"><strong>You changed employees from 2 to 4.</strong> That is the only reason the price went up by £17 a month. Your cover is exactly the same.</p></> : <p className="reason">Paid monthly for 12 months, with no extra fees.</p>}
             <div className="basis"><div><h2>{a.employees === '4' ? 4 : 2} employees</h2><p>Your price is based on this.</p></div><button className="secondary" onClick={() => setA(x => ({ ...x, employees: x.employees === '4' ? '2' : '4' }))}>Change to {a.employees === '4' ? 2 : 4}</button></div>
           </section>
         </Part>
 
-        <Part name="Space" text="The form is one column, 592 wide. Most distances come from this short list.">
+        <Part name="Space" text="The form is one column, 600 wide. Most distances come from this short list.">
           <ul className="spaces">{[[8, 'Label to field'], [14, 'Between cards'], [22, 'Inside a card, between fields'], [24, 'Heading to form'], [56, 'Height of a field']].map(([n, t]) => <li key={t}><i style={{ width: `${+n * 4}px` }} /><b>{n}</b><span>{t}</span></li>)}</ul>
-          <ul className="corners">{[[16, 'Field'], [26, 'Card'], [30, 'Button']].map(([r, t]) => <li key={t}><i style={{ borderTopLeftRadius: `${+r * 1.5}px` }} /><strong>{t}</strong><span>Corner {r}</span></li>)}</ul>
+          <ul className="corners">{[[18, 'Field'], [28, 'Card'], [30, 'Button']].map(([r, t]) => <li key={t}><i style={{ borderTopLeftRadius: `${+r * 1.5}px` }} /><strong>{t}</strong><span>Corner {r}</span></li>)}</ul>
         </Part>
 
         <Part name="Words" text="Short, plain and calm. A joke is welcome next to an unusual number. It never appears near a mistake, a price or a payment.">
