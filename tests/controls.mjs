@@ -9,7 +9,7 @@ const B=t=>p.locator('main').getByRole('button',{name:t}); const L=t=>p.getByLab
 await fake(p)
 await p.goto('http://localhost:5190/')
 await B('Autofill').click(); await p.waitForTimeout(200); ok(await p.evaluate(()=>document.activeElement.innerText.includes('Continue')),'focus on Continue after autofill')
-await p.keyboard.press('Enter'); await B('Continue').click(); await p.waitForTimeout(400); await B('Continue').click()
+await p.keyboard.press('Enter'); await B('Continue').click();
 const t=L('Yearly turnover'); 
 await t.click(); await p.keyboard.type('250000'); ok(await t.inputValue()==='250,000','commas while typing',await t.inputValue())
 await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await p.keyboard.press('Backspace'); await p.keyboard.type('7')

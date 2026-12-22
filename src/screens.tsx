@@ -33,9 +33,10 @@ const STEP_COPY: Record<FormStep, [title: string, note: string]> = {
 export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
   const a = state.answers, cards = STEP_CARDS[step], every = cards.length
   const [shown, setShown] = useState(() => {
-    if (state.submitted.includes(step) || (step === 'questions' && a.claims)) return every
+    // Only the first step grows. The others open with answers already in, so there is nothing to wait for.
+    if (step !== 'details' || state.submitted.includes(step)) return every
     const first = cards.findIndex(c => c.some(f => problemsIn(step, a)[f]))
-    return step === 'questions' ? 1 : first < 0 ? every : first + 1
+    return first < 0 ? every : first + 1
   })
   const { shown: problems, found, touch, check } = useProblems(step, a, cards.slice(0, shown).flat())
   const i = FORM_STEPS.indexOf(step)
@@ -56,7 +57,7 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
   // A card that has just been answered brings the next one. Typing gets a short pause first.
   const done = !Object.keys(found).length
   useEffect(() => {
-    if (step !== 'details' || !done || shown >= every) return
+    if (!done || shown >= every) return
     const t = setTimeout(() => reveal(shown), shown === 2 ? 700 : 0)
     return () => clearTimeout(t)
   }, [done, shown, a.businessName])

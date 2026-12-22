@@ -174,8 +174,8 @@ function Details({ shown = 9, ...p }: FormProps) {
     <Activity {...p} />
     {shown > 1 && <div className="card reveal" data-card="1">
       <TextField label="Business name" autoComplete="organization" {...text('businessName')} />
-    </div>}
-    {shown > 2 && <div className="card reveal" data-card="2" onFocus={e => setOn(e.target.id)} onBlur={() => { setOn(''); setTownTyped(false) }}>
+      {/* The address grows out of the same card: both say which business this is. */}
+      {shown > 2 && <div className="more reveal" data-card="2" onFocus={e => setOn(e.target.id)} onBlur={() => { setOn(''); setTownTyped(false) }}>
       <TextField label="Building and street" autoComplete="off" suggest={places} status={status} source="Address search © OpenStreetMap contributors" hint="Type your street or postcode and pick your address." {...text('street')} />
       <div className="pair">
         <TextField label="Town or city" autoComplete="off" only={/[\p{L}\s'.-]/u} max={40} lead={<Crest town={a.town} />} {...text('town')}
@@ -185,6 +185,7 @@ function Details({ shown = 9, ...p }: FormProps) {
           suggest={[...codes, ...real].map(postcode => ({ key: postcode, label: postcode, detail: codes.length ? `For ${typed}` : undefined, pick: () => set({ postcode }) }))}
           {...text('postcode')} onChange={v => { const f = formatPostcode(v); if (f.replace(' ', '').length < v.replace(/\s/g, '').length) refuse(document.getElementById('postcode')); set({ postcode: f }) }} />
       </div>
+      </div>}
     </div>}
     {shown > 3 && <div className="card reveal" data-card="3">
       <TextField label="Your name" autoComplete="name" only={/[\p{L}\s'’.-]/u} max={60} {...text('contactName')} onBlur={() => { if (a.contactName.trim()) { set({ contactName: nameCase(a.contactName) }); touch('contactName') } }} />
@@ -252,7 +253,7 @@ function turnoverNote(n: number | null) {
   if (n >= 1_000_000) return 'Seven figures. Congratulations, the drinks are on you.'
   return `Before costs. That is about £${Math.round(n / 12).toLocaleString('en-GB')} a month.`
 }
-function Questions({ hideEmployees, shown = 9, reveal, ...p }: FormProps & { hideEmployees?: boolean }) {
+function Questions({ hideEmployees, ...p }: FormProps & { hideEmployees?: boolean }) {
   const { a, set, problems, touch } = p
   const [other, setOther] = useState(!!a.startDate && a.startDate !== TODAY)
   const later = other
@@ -260,17 +261,17 @@ function Questions({ hideEmployees, shown = 9, reveal, ...p }: FormProps & { hid
   const fits = placesFor(a.trade), work = a.premises && !fits.includes(a.premises) ? [...fits, a.premises] : fits
   return <>
     <div className="card" data-card="0">
-      <Choices id="premises" legend="Where do you work from?" look="tiles icons" value={a.premises} onChange={premises => { set({ premises }); reveal?.(1) }} problem={problems.premises} onFix={set}
+      <Choices id="premises" legend="Where do you work from?" look="tiles icons" value={a.premises} onChange={premises => set({ premises })} problem={problems.premises} onFix={set}
         options={work.map(value => ({ value, ...WORK[value], ...(value === 'leased' ? { label: leasedLabel(a.trade), ...(leasedLabel(a.trade) === 'One leased shop' ? {} : { icon: DoorOpen }) } : {}) }))} />
     </div>
-    {shown > 1 && <div className="card reveal" data-card="1">
+    <div className="card" data-card="1">
       <NumberField id="turnover" label="Yearly turnover" hint={turnoverNote(sales)} prefix="£" commas
         step={10000} min={0} first={100000} max={999_999_999} digits={9} slider={{ min: 0, max: 1_000_000, step: 5000 }} ends={['£0', '£1 million and up']} less="£10,000 less" more="£10,000 more"
         value={a.turnover} onChange={turnover => set({ turnover })} problem={problems.turnover} onBlur={() => a.turnover && touch('turnover')} quick={[50000, 100000, 250000, 500000]} />
       {!hideEmployees && <Employees {...p} />}
       <YearField id="tradingSince" label="Trading since" value={a.tradingSince} onChange={tradingSince => set({ tradingSince })} problem={problems.tradingSince} onBlur={() => a.tradingSince && touch('tradingSince')} />
-    </div>}
-    {shown > 2 && <div className="card reveal" data-card="2">
+    </div>
+    <div className="card" data-card="2">
       <Choices id="claims" legend="Past insurance claims" look="switch" value={a.claims} onChange={claims => set({ claims })} problem={problems.claims} onFix={set}
         options={[{ value: 'none', label: 'None', icon: ShieldCheck }, { value: 'some', label: 'One or more', icon: FileClock }]} />
       <Choices id="start" legend="When should cover start?" look="switch" value={later ? 'later' : a.startDate === TODAY ? 'today' : ''}
@@ -279,7 +280,7 @@ function Questions({ hideEmployees, shown = 9, reveal, ...p }: FormProps & { hid
         {later && <div className="reveal date"><DateField id="startDate" label="Start date" value={a.startDate}
           onChange={startDate => set({ startDate })} problem={problems.startDate} onBlur={() => a.startDate && touch('startDate')} /></div>}
       </Choices>
-    </div>}
+    </div>
   </>
 }
 
