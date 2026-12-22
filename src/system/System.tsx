@@ -17,7 +17,7 @@ const Sample = ({ name, children }: { name: string; children: ReactNode }) => <d
 
 const COLOURS: [name: string, token: string, hex: string, use: string][] = [
   ['Yellow', '--yellow', '#FFD60A', 'The poster, what the customer chose, the price, the way forward'],
-  ['Black', '--text', '#161616', 'Text, the line, and the good news at the end'],
+  ['Black', '--text', '#161616', 'Text, and the line that draws the eight'],
   ['Paper', '--page', '#F5F4EF', 'The page behind the cards'],
   ['White', '--card', '#FFFFFF', 'Cards and fields'],
   ['Quiet fill', '--field', '#F7F6F2', 'Answers that are not chosen'],
@@ -32,11 +32,11 @@ const TYPE: [name: string, spec: string, sample: ReactNode][] = [
   ['Card title', '18 / 1.35, weight 700', <p className="t-card" key="c">What is covered</p>],
   ['Answer', '17 / 1.5, weight 500, even-width figures', <p className="t-answer" key="a">24 Willow Lane, BS1 4QA</p>],
   ['Body', '16 / 1.5, weight 450', <p key="b">You only enter this once. We reuse it for your quote and payment.</p>],
-  ['Hint', '14 / 1.4, weight 450, quiet text', <p className="hint" key="h">Count full and part time.</p>],
+  ['Hint', '14 / 1.4, weight 450, quiet text', <p className="hint" key="h">Include full-time and part-time employees.</p>],
 ]
 
 function Steps() {
-  const names = ['Your business', 'Your cover', 'How you work', 'Your price', 'Payment']
+  const names = ['Your business', 'Your cover', 'How you work', 'Check', 'Your price', 'Payment']
   const [at, setAt] = useState(2)
   return <nav className="progress" aria-label="Sample steps"><ol>{names.map((n, i) => (
     <li key={n} className={i === at ? 'now' : i < at ? 'done' : ''} aria-current={i === at ? 'step' : undefined}><button onClick={() => setAt(i)}>{n}</button></li>
@@ -69,7 +69,7 @@ export default function System() {
         <Part name="Idea" text="Insurance is a form. So the fields stay quiet, and one thing next to them never does: the eight in our name. It runs while you wait, and stands solid on your price.">
           <div className="idea">
             <div><div className="idea-pic yellow"><Eight part={.6} /></div><h3>Yellow carries the eight</h3><p>The wait, the price, the card.</p></div>
-            <div><div className="idea-pic black"><Lines /></div><h3>Black is the finish</h3><p>The line on black marks the price and the moment you are covered.</p></div>
+            <div><div className="idea-pic black"><Lines /></div><h3>Black draws the line</h3><p>The words, the logo and the big eight on your price.</p></div>
             <div><div className="idea-pic white">Aa</div><h3>White works</h3><p>Fields and facts, with nothing in the way.</p></div>
           </div>
         </Part>
@@ -111,7 +111,7 @@ export default function System() {
         <Part name="Numbers" text="Type it, press plus and minus, hold them, use the arrow keys, or drag the ruler. The digits turn like number wheels: going up, the old one leaves at the bottom.">
           <div className="card">
             <NumberField id="s-amount" label="Equipment cover amount" prefix="£" commas step={1000} min={1000} first={15000} digits={7} slider={{ min: 1000, max: 50000, step: 1000 }} ends={['£1,000', '£50,000']}
-              less="£1,000 less" more="£1,000 more" quick={[5000, 10000, 15000, 25000]} value={amount} onChange={setAmount} hint="Roughly what it would cost to replace all of it." />
+              less="£1,000 less" more="£1,000 more" quick={[5000, 10000, 15000, 25000]} value={amount} onChange={setAmount} hint="How much would it cost to replace all your equipment?" />
           </div>
         </Part>
 
@@ -121,17 +121,17 @@ export default function System() {
 
         <Part name="Choices" text="A chosen answer turns yellow or white. What is not chosen is only an outline. For two short answers there is a switch.">
           <div className="tiles covers">
-            {([['liability', ShieldCheck, 'Public liability', 'Up to £1 million', 'For when someone is hurt, or their things are damaged, because of your business.'], ['equipment', Wrench, 'Business equipment', '£15,000 of cover', 'For the things you use to do your work, like tools, machines or a laptop.']] as const).map(([k, I, t, sum, text]) => (
+            {([['liability', ShieldCheck, 'Public liability', 'Up to £1 million', 'Covers you if your business injures someone or damages their property.'], ['equipment', Wrench, 'Business equipment', '£15,000 of cover', 'Covers the equipment you rely on, such as tools, machinery and computers.']] as const).map(([k, I, t, sum, text]) => (
               <label key={k}><input type="checkbox" checked={a[k]} onChange={e => setA(x => ({ ...x, [k]: e.target.checked }))} /><I className="tile-icon" aria-hidden="true" /><span className="cover-text"><strong>{t}</strong><b>{sum}</b><small>{text}</small></span><span className="ok"><Icon name="check" /></span></label>
             ))}
           </div>
           <Excluded />
           <div className="card"><Choices id="s-claims" legend="Past insurance claims" look="switch" value={claims} onChange={setClaims} options={[{ value: 'none', label: 'None' }, { value: 'some', label: 'One or more' }]} /></div>
-          <div className="field card accept"><label className="agree"><span className="tick"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><Tick /></span><span>My answers are right, and I accept this quote: £82 a month for 4 employees, with the cover shown here.</span></label></div>
+          <div className="field card accept"><label className="agree"><span className="tick"><input type="checkbox" checked={agree} onChange={e => setAgree(e.target.checked)} /><Tick /></span><span>I confirm that my answers are correct, and I accept this quote of £82 a month for 4 employees, with the cover shown here.</span></label></div>
         </Part>
 
         <Part name="Messages" text="Say what happened, what is safe, and what to do next. Never blame the customer.">
-          <div className="banner bad"><Icon name="alert" /><div><strong>The payment did not go through</strong><p>You have not been charged. Your accepted £82 quote and the test card details are still here, so you can try again.</p></div></div>
+          <div className="banner bad"><Icon name="alert" /><div><strong>The payment didn’t go through</strong><p>You haven’t been charged. Your £82 quote and test card details are saved. Please try again.</p></div></div>
           <div className="banner"><div><strong>Welcome back</strong><p>We kept your answers and brought you to where you left off.</p></div><button className="quiet">Close</button></div>
           <div className="row"><span className="tag active"><Icon name="check" />Active</span><span className="delta">+£17</span></div>
         </Part>
@@ -141,7 +141,7 @@ export default function System() {
         <Part name="Price" text="The largest yellow surface in the quote, on a card that leans towards the pointer. A new price is worked out right on it. The answers behind it are listed right below, and each can be changed there. A change always shows the old price, the difference and the one reason for it.">
           <section className="card hero leans"><span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span><div className="hero-in">
             <p className="amount"><Price value={a.employees === '4' ? 82 : 65} /> <small>a month</small></p>
-            {a.employees === '4' ? <><p className="was"><span>Before</span> <strong>£65 a month</strong> <span className="delta">+£17</span></p><p className="reason"><strong>You changed employees from 2 to 4.</strong> That is the only reason the price went up by £17 a month. Your cover is exactly the same.</p></> : <p className="reason">Paid monthly for 12 months, with no extra fees.</p>}
+            {a.employees === '4' ? <><p className="was"><span>Before</span> <strong>£65 a month</strong> <span className="delta">+£17</span></p><p className="reason"><strong>You updated your employee count from 2 to 4.</strong> This increased your monthly price by £17. Your cover hasn’t changed.</p></> : <p className="reason">Paid monthly for 12 months, with no extra fees.</p>}
           </div><Solid /></section>
           <div className="card"><Employees a={a} set={p => setA(x => ({ ...x, ...p }))} {...form} /></div>
         </Part>
@@ -152,7 +152,7 @@ export default function System() {
         </Part>
 
         <Part name="Words" text="Short, plain and calm. A joke is welcome next to an unusual number. It never appears near a mistake, a price or a payment.">
-          <div className="words">{[['How many people work for you?', 'Please specify your headcount'], ['You have not been charged.', 'Transaction error 402'], ['Not covered: stock spoilage', 'Exclusions may apply'], ['Seven figures. Congratulations, the drinks are on you.', 'Oops! Something went wrong']].map(([yes, no]) => <div key={yes}><p><Icon name="check" />{yes}</p><p><Icon name="cross" />{no}</p></div>)}</div>
+          <div className="words">{[['How many people work for you?', 'Please specify your headcount'], ['You haven’t been charged.', 'Transaction error 402'], ['Not covered: stock spoilage', 'Exclusions may apply'], ['Seven figures. That’s a milestone!', 'Oops! Something went wrong']].map(([yes, no]) => <div key={yes}><p><Icon name="check" />{yes}</p><p><Icon name="cross" />{no}</p></div>)}</div>
         </Part>
         <footer className="foot">Design assignment. Proof is not a real insurer, and nothing here is real cover.</footer>
       </main>

@@ -9,6 +9,7 @@ import { TEST_CARD, bankSays, initial, type Card, type Refusal } from '../machin
 import { CardForm, REFUSALS, cardProblems } from '../pay'
 import { Policy } from '../Policy'
 import { Autofill, Icon, Morph, NumberField, Price, Primary, Soft, TextField, Tick, calm } from '../ui'
+import { Certificate, Look } from './Look'
 import { SCENES, put } from './scenes'
 
 const quiet = { problems: {} as Problems, found: {} as Problems, touch: () => {} }
@@ -117,7 +118,7 @@ function Buttons() {
     <Cell name="It works while you wait" text="The words change, the button grows to fit them, and the eight runs inside. A second press does nothing.">
       <span onClick={() => { if (!pay) setPay('busy') }}><Primary busy={!!pay}>{pay === 'busy' ? <><Eight spin />Processing payment</> : pay === 'paid' ? 'Paid' : 'Pay £82'}</Primary></span>
     </Cell>
-    <Cell tone="dark" name="It steps back" text="After a copy it becomes an outline and cannot be pressed twice.">
+    <Cell tone="dark" name="It steps back" text="After a copy it becomes an outline and can’t be pressed twice.">
       <span className="done-actions"><button type="button" className="secondary copy" aria-disabled={copied} onClick={() => { if (!copied) navigator.clipboard?.writeText('DEMO-WB-001').then(() => setCopied(true), () => {}) }}><Morph id={copied ? 'copied' : 'copy'}>{copied ? <><Check aria-hidden="true" />Copied</> : <><Copy aria-hidden="true" />Copy reference</>}</Morph></button></span>
     </Cell>
     <Cell name="It has a wand" text="Reviewers are busy people. The wand waves, the button fills up, and a tick says it is done.">
@@ -142,7 +143,7 @@ function Forgives() {
     <div>
       <Tries label="Businesses to try">{['hairdreser', 'cofee', 'dog', 'lighthouse keeper'].map(t => <Try key={t} go={() => find(t)}>{t}</Try>)}</Tries>
       <StepForm step="details" only="trade" a={a} set={p => setA(x => ({ ...x, ...p }))} {...quiet} />
-      <p className="t-note">Two misspellings, a vague one, and a job we do not have on the list. It takes them all.</p>
+      <p className="t-note">Two misspellings, a vague one, and a job we don’t have on the list. It takes them all.</p>
     </div>
     <div>
       <Tries label="Contacts to try"><Try go={() => type('email', 'alex@gmial.com')}>alex@gmial.com</Try><Try go={() => type('contactName', 'alex morgan')}>alex morgan</Try></Tries>
@@ -216,11 +217,17 @@ export default function Tour() {
       <Part id="paper" title="Your policy writes itself" text="It stands next to the form and fills in as you answer. Letters land one by one, and a long name makes room for itself.">
         <Paper />
       </Part>
-      <Part id="jokes" className="t-yellow" title="Unusual numbers get an answer" text="Normal answers get a useful fact. Strange ones get a joke. There is never a joke next to a mistake, a price or a payment.">
+      <Part id="certificate" className="t-black" title="A price made out to you" text="A quote is usually a number in a table. We worked this one out for your business alone, so you get it like a certificate: a real thing, with weight, light and a shadow.">
+        <Certificate />
+      </Part>
+      <Part id="jokes" className="t-yellow" title="Unusual numbers get an answer" text="Normal answers get a useful fact. Strange ones get a joke. There’s never a joke next to a mistake, a price or a payment.">
         <Jokes />
       </Part>
       <Part id="price" title="A price you can play with" text="Hold the plus or drag the ruler as far as you like. There are only prices for 2 and 4 people, so the number rolls back to one of them. The digits turn like wheels, and the card leans towards you.">
         <Sum />
+      </Part>
+      <Part id="system" title="One look, from the logo to the receipt" text="Proof has its own design system. It comes down to six rules, and every screen follows them. That’s why the form, the price, the card and the receipt feel like one thing.">
+        <Look />
       </Part>
       <Part id="buttons" title="Every button moves in its own way" text="Each movement says something: ready, busy, done, not now.">
         <Buttons />
@@ -243,7 +250,7 @@ export default function Tour() {
       </Part>
       <Part id="scratch" className="t-yellow t-scratch" title="It started with an empty page" text="">
         <div><p className="t-big"><span>No moodboard.</span> <span>No template.</span> <span>Just two letters o.</span></p>
-          <div><p>We did not start from any other site or any other insurer. The name, the eight, the lines, the cards, the jokes and every movement were made up for this quote. We borrowed two things, a typeface and a set of small icons, and drew the rest ourselves.</p><p>If you have seen another one like it, we would love the link.</p><a className="t-go" href="./index.html">Now try to break it<ArrowRight aria-hidden="true" /></a></div></div>
+          <div><p>We didn’t start from any other site or any other insurer. The name, the eight, the lines, the cards, the jokes and every movement were made up for this quote. We borrowed two things, a typeface and a set of small icons, and drew the rest ourselves.</p><p>If you have seen another one like it, we’d love the link.</p><a className="t-go" href="./index.html">Now try to break it<ArrowRight aria-hidden="true" /></a></div></div>
       </Part>
     </main>
     <footer>Design assignment, made as part of a recruitment process. Proof is not a real insurer, and nothing here is real cover.</footer>

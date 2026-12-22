@@ -37,8 +37,8 @@ const ICONS: Record<string, LucideIcon> = {
   PartyPopper, PawPrint, PenTool, Pencil, Scissors, ShoppingBag, Sparkles, SprayCan, Sprout, Truck,
 }
 const WORK = {
-  leased: { label: 'One leased shop', icon: Store }, owned: { label: 'A place I own', icon: KeyRound }, several: { label: 'Several places', icon: Building2 },
-  home: { label: 'Home', icon: House }, clients: { label: 'At customers', icon: MapPin }, market: { label: 'Market or van', icon: Truck },
+  leased: { label: 'One leased shop', icon: Store }, owned: { label: 'My own premises', icon: KeyRound }, several: { label: 'Several places', icon: Building2 },
+  home: { label: 'Home', icon: House }, clients: { label: 'At customers’ premises', icon: MapPin }, market: { label: 'Market or van', icon: Truck },
 }
 const EXAMPLES = ['Dog groomer', 'Escape room', 'Florist', 'Honey producer', 'Lighthouse keeper', 'Tattoo studio']
 
@@ -120,7 +120,7 @@ function Activity({ a, set, problems, reveal }: FormProps) {
   return (
     <div className="card" data-card="0">
       <div className="field">
-        <label htmlFor="trade">Type your business</label>
+        <label htmlFor="trade">Search for your business activity</label>
         <div className={`control search ${problems.trade ? problems.trade.kind : ''}`}>
           {chosen ? <Mark className="icon chosen" aria-hidden="true" key={chosen.id} /> : <Search className="icon" aria-hidden="true" />}
           <input ref={input} id="trade" name="trade" autoComplete="off" spellCheck={false} maxLength={40} role="combobox" aria-expanded={!chosen} aria-controls="trade-list" aria-autocomplete="list"
@@ -191,7 +191,7 @@ function Details({ shown = 9, only, ...p }: FormProps) {
     detail: k.lacks === 'street' ? `${k.town}, add your street` : k.lacks ? `${k.town}, add your ${k.lacks}` : `${k.town}, ${k.postcode}`,
   }))
   const status = !asks || places.length ? '' : live.state === 'looking' ? 'Looking for addresses' : live.state === 'failed' ? 'Street search is busy. Type your street, then the postcode finds the town.'
-    : live.state === 'done' && !live.found.length ? 'We did not find it. Type your address, that works too.' : ''
+    : live.state === 'done' && !live.found.length ? 'We couldn’t find it. You can type your address instead.' : ''
   const codes = whole ? [] : [...new Set(live.found.filter(k => !k.lacks && same(k.street, a.street) && same(k.town, a.town)).map(k => k.postcode))]
   // A postcode alone knows its town. The first real ones are offered while it is being typed.
   const byCode = useLive(on === 'postcode' && whole && !a.town.trim() ? a.postcode : '', signal => findTown(a.postcode, signal))
@@ -225,7 +225,7 @@ function Details({ shown = 9, only, ...p }: FormProps) {
     </div>}
     {shown > 2 && has('contact') && <div className="card reveal" data-card="2">
       <TextField label="Your name" autoComplete="name" only={/[\p{L}\s'’.-]/u} max={60} {...text('contactName')} onBlur={() => { if (a.contactName.trim()) { set({ contactName: nameCase(a.contactName) }); touch('contactName') } }} />
-      <TextField label="Email" type="email" inputMode="email" autoComplete="email" hint="For your quote and policy. This demo sends no emails." {...text('email')}
+      <TextField label="Email" type="email" inputMode="email" autoComplete="email" hint="We’ll use this for your quote and policy. No emails will be sent in this demo." {...text('email')}
         suggest={emails(a.email).map(e => ({ key: e, label: e, pick: () => set({ email: e }) }))} />
       {typo && <p className="typo reveal" role="status">Did you mean <button type="button" onClick={() => set({ email: typo })}>{typo}</button>?</p>}
     </div>}
@@ -246,15 +246,15 @@ function Cover({ a, set, problems, touch, only }: FormProps) {
       <legend className="sr">Cover you need</legend>
       <div className="tiles covers">
         {option(a.liability, liability => set({ liability }), ShieldCheck, 'Public liability', 'Up to £1 million',
-          'For when someone is hurt, or their things are damaged, because of your business.')}
+          'Covers you if your business injures someone or damages their property.')}
         {option(a.equipment, equipment => set({ equipment }), Wrench, 'Business equipment', wholeNumber(a.equipmentAmount) ? `£${a.equipmentAmount} of cover` : 'You choose the amount',
-          `For the things you use to do your work, like tools, machines or a laptop. You pay the first ${TERMS.excess} of each claim.`)}
+          `Covers the equipment you rely on, such as tools, machinery and computers. You pay the first ${TERMS.excess} of each claim.`)}
       </div>
       <Note id="coverChoice-note" problem={problems.coverChoice} onFix={set} />
     </fieldset>
     <Fold open={a.equipment}>
       <div className="card amount-card">
-        <NumberField id="equipmentAmount" label="Equipment cover amount" hint="Roughly what it would cost to replace all of it." prefix="£" commas
+        <NumberField id="equipmentAmount" label="Equipment cover amount" hint="How much would it cost to replace all your equipment?" prefix="£" commas
           step={1000} min={1000} first={15000} slider={{ min: 1000, max: 50000, step: 1000 }} less="£1,000 less" more="£1,000 more"
           digits={7} ends={['£1,000', '£50,000 and up']} value={a.equipmentAmount} onChange={equipmentAmount => set({ equipmentAmount })} problem={problems.equipmentAmount} onBlur={() => touch('equipmentAmount')} quick={[5000, 10000, 15000, 25000]} onFix={set} />
       </div>
@@ -267,7 +267,7 @@ export function Excluded() {
   return (
     <div className="excluded">
       <ShieldOff aria-hidden="true" />
-      <p><strong>Stock spoilage is not covered.</strong> If goods you sell go bad, this insurance does not pay for them.</p>
+      <p><strong>Stock spoilage is not covered.</strong> This means you won’t be reimbursed for ingredients or products that spoil.</p>
     </div>
   )
 }
@@ -278,7 +278,7 @@ export function Employees({ a, set, problems, touch, any }: FormProps) {
   // Only two prices were given. The number can be pushed anywhere on the ruler, and rolls back to the nearest of the two.
   if (!any) return <NumberField id="employees" label="Employees" hint="Affects your price. There are prices for 2 and 4 people so far." step={1} first={2} max={20} digits={4} loose
     rollsTo={(n, up) => n < 3 ? 2 : n > 3 ? 4 : up ? 4 : 2} slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', '20']} less="Fewer employees" more="More employees" {...rest} />
-  return <NumberField id="employees" label="Employees" hint={n === 0 ? 'Just you? That counts too.' : n && n >= 100 ? 'That is a lot of names to remember.' : 'Affects your price. Count full and part time.'} step={1} first={1} max={9999} digits={4} loose
+  return <NumberField id="employees" label="Employees" hint={n === 0 ? 'Just you? That counts too.' : n && n >= 100 ? 'That’s a lot of names to remember.' : 'Include full-time and part-time employees. This affects your price.'} step={1} first={1} max={9999} digits={4} loose
     slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', n && n > 20 ? `${n.toLocaleString('en-GB')}, off the scale` : '20']} less="One fewer employee" more="One more employee" {...rest} />
 }
 
@@ -286,10 +286,10 @@ export function Employees({ a, set, problems, touch, any }: FormProps) {
 export function turnoverNote(n: number | null) {
   if (!n) return 'Total sales in a year, before costs.'
   if (n < 1000) return 'Everyone starts somewhere. Is this for the whole year?'
-  if (n >= 100_000_000) return 'With that you could buy the insurer. Worth counting the zeros again.'
-  if (n >= 10_000_000) return 'Still calling it a small business? We admire that.'
-  if (n >= 1_000_000) return 'Seven figures. Congratulations, the drinks are on you.'
-  return `Before costs. That is about £${Math.round(n / 12).toLocaleString('en-GB')} a month.`
+  if (n >= 100_000_000) return 'That’s quite a few zeros. Worth a quick double-check.'
+  if (n >= 10_000_000) return 'That’s an impressive turnover. Just double-check the figures.'
+  if (n >= 1_000_000) return 'Seven figures. That’s a milestone!'
+  return `Before costs, that’s about £${Math.round(n / 12).toLocaleString('en-GB')} a month.`
 }
 function Questions({ only, ...p }: FormProps) {
   const has = (r: Row) => !only || only === r
@@ -304,7 +304,7 @@ function Questions({ only, ...p }: FormProps) {
         options={work.map(value => ({ value, ...WORK[value], ...(value === 'leased' ? { label: leasedLabel(a.trade), ...(leasedLabel(a.trade) === 'One leased shop' ? {} : { icon: DoorOpen }) } : {}) }))} />
     </div>}
     {(has('turnover') || has('employees') || has('tradingSince')) && <div className="card" data-card="1">
-      {has('turnover') && <NumberField id="turnover" label="Yearly turnover" hint={turnoverNote(sales)} prefix="£" commas
+      {has('turnover') && <NumberField id="turnover" label="Annual turnover" hint={turnoverNote(sales)} prefix="£" commas
         step={10000} min={0} first={100000} max={999_999_999} digits={9} slider={{ min: 0, max: 1_000_000, step: 5000 }} ends={['£0', '£1 million and up']} less="£10,000 less" more="£10,000 more"
         value={a.turnover} onChange={turnover => set({ turnover })} problem={problems.turnover} onBlur={() => a.turnover && touch('turnover')} quick={[50000, 100000, 250000, 500000]} />}
       {has('employees') && <Employees {...p} />}
@@ -313,7 +313,7 @@ function Questions({ only, ...p }: FormProps) {
     {(has('claims') || has('startDate')) && <div className="card" data-card="2">
       {has('claims') && <Choices id="claims" legend="Past insurance claims" look="switch" value={a.claims} onChange={claims => set({ claims })} problem={problems.claims} onFix={set}
         options={[{ value: 'none', label: 'None', icon: ShieldCheck }, { value: 'some', label: 'One or more', icon: FileClock }]}>
-        <Fold open={a.claims === 'some'}><p className="hint claims-note">Thank you for telling us. In this demo it does not change your price.</p></Fold>
+        <Fold open={a.claims === 'some'}><p className="hint claims-note">Thank you for telling us. In this demo it doesn’t change your price.</p></Fold>
       </Choices>}
       {has('startDate') && <Choices id="start" legend="When should cover start?" look="switch" value={later ? 'later' : a.startDate === TODAY ? 'today' : ''}
         onChange={v => { setOther(v === 'later'); set({ startDate: v === 'today' ? TODAY : '' }); if (v === 'later') follow('.date', withKeys() ? '' : '#startDate', 560) }} problem={later ? undefined : problems.startDate} onFix={set}

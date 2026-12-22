@@ -261,7 +261,7 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 }
 .flip .track { background: #edebe4; transition: background .35s; } .flip .track::after { box-shadow: 0 1px 4px #16161640; transition: transform .35s var(--ease); } .flip :checked + .track { background: var(--text); }
 .card > .more > .field:not(:last-child) { margin-bottom: 22px; }
-.demo-panel a.secondary { width: 100%; justify-content: center; margin-bottom: 8px; color: var(--text); text-decoration: none; }
+.demo-panel > .secondary + .secondary { margin-top: -8px; } .demo-panel a.secondary { width: 100%; justify-content: center; color: var(--text); text-decoration: none; }
 
 /* The highlight that flows */
 .glides { position: relative; } .glide { position: absolute; z-index: 0; border-radius: 22px; background: var(--text); opacity: 0; pointer-events: none; transition: left .5s, top .5s, right .5s, bottom .5s, opacity .2s; transition-timing-function: cubic-bezier(.3, .7, .15, 1); } .glides button { position: relative; } .glides ul { position: static; }
@@ -348,3 +348,4 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 @media (max-width: 560px) { .check > .card { padding: 20px 20px 12px; } }
 @media (hover: none) { .runs:not(.ways) > .line > .run { animation-duration: 11s; animation-timing-function: cubic-bezier(.3, .3, .3, 1); } }
 @media (max-width: 860px) and (max-height: 480px) { .fill-dock, .fill-dock[data-above] { left: auto; right: 16px; bottom: 14px; transform: none; } }
+@media (max-width: 359px) { main .actions .primary { padding-inline: 12px; font-size: 15px; } }

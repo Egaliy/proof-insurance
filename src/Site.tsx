@@ -19,14 +19,14 @@ export const TRADES: [id: string, name: string, icon: LucideIcon, accident: stri
 ]
 
 const PAGES: Record<string, Page> = {
-  liability: { title: 'Public liability', lead: 'Up to £1 million, for when someone is hurt or their things are damaged because of your business.', body: <><h3>For example</h3><List items={['A customer slips on a wet floor.', 'You spill something on a client’s laptop.', 'Your sign falls on a parked car.']} /></> },
-  equipment: { title: 'Business equipment', lead: 'For the things you use to do your work, like tools, machines or a laptop. You choose the amount.', body: <><h3>What you pay</h3><p>You pay the first £250 of each equipment claim.</p></> },
-  excluded: { title: 'What is not covered', lead: 'Stock spoilage. If goods you sell go bad, this insurance does not pay for them.', body: <><h3>For example</h3><p>Goods in your storeroom spoil before you sell them. Their value is not covered.</p></> },
+  liability: { title: 'Public liability', lead: 'Up to £1 million if your business injures someone or damages their property.', body: <><h3>For example</h3><List items={['A customer slips on a wet floor.', 'You spill something on a client’s laptop.', 'Your sign falls on a parked car.']} /></> },
+  equipment: { title: 'Business equipment', lead: 'Covers the equipment you rely on, such as tools, machinery and computers. You choose the amount.', body: <><h3>What you pay</h3><p>You pay the first £250 of each equipment claim.</p></> },
+  excluded: { title: 'What is not covered', lead: 'Stock spoilage. You won’t be reimbursed for ingredients or products that spoil.', body: <><h3>For example</h3><p>Goods in your storeroom spoil before you sell them. Their value is not covered.</p></> },
   price: { title: 'How your price works', lead: 'You see the price before you accept anything, and you pay in 12 equal parts with no extra fees.', body: <><h3>What changes it</h3><p>The number of employees. If you change it later, we show the old price, the new one and the difference.</p><h3>In this demo</h3><p>Two example prices were given: £65 a month for 2 employees and £82 a month for 4. Other team sizes are worked out from those two.</p></> },
-  claims: { title: 'Make a claim', lead: 'Tell us what happened as soon as you can. Three things make it quicker.', body: <><List items={['Your policy number. It is on your receipt.', 'What happened, where and when.', 'Photos, and receipts for anything damaged.']} /><p className="demo-line">This demo cannot take a claim.</p></> },
+  claims: { title: 'Make a claim', lead: 'Tell us what happened as soon as you can. Three things make it quicker.', body: <><List items={['Your policy number. It’s on your receipt.', 'What happened, where and when.', 'Photos, and receipts for anything damaged.']} /><p className="demo-line">This demo can’t take a claim.</p></> },
   contact: { title: 'Talk to us', lead: 'A person answers, Monday to Friday, 8am to 6pm.', body: <><dl><div><dt>Phone</dt><dd>020 7946 0120</dd></div><div><dt>Email</dt><dd>help@proof.example</dd></div></dl><p className="demo-line">Both are made up for this demo, so nobody will answer.</p></> },
   about: { title: 'About Proof', lead: 'Insurance for people who run small businesses. Plain words, one form, and a price you can check.', body: <p className="demo-line">Proof is not a real company. It was made up for a design assignment.</p> },
-  privacy: { title: 'Privacy', lead: 'Your answers stay in this browser. We do not have a server that receives them.', body: <><h3>The one exception</h3><p>While you type your address, that text goes to two public services, postcodes.io and OpenStreetMap search, to find the street and town.</p><h3>Delete everything</h3><p>Open Demo tools at the top of the page and press Reset and start again.</p></> },
+  privacy: { title: 'Privacy', lead: 'Your answers stay in this browser. We don’t have a server that receives them.', body: <><h3>The one exception</h3><p>While you type your address, that text goes to two public services, postcodes.io and OpenStreetMap search, to find the street and town.</p><h3>Delete everything</h3><p>Open Demo tools at the top of the page and press Reset and start again.</p></> },
   access: { title: 'Accessibility', lead: 'The whole quote works with a keyboard, and every field has a label that a screen reader can read.', body: <p>If you asked your device for less motion, the animations are off.</p> },
 }
 for (const [id, name, , accident, tools] of TRADES) PAGES[id] = {
@@ -35,7 +35,7 @@ for (const [id, name, , accident, tools] of TRADES) PAGES[id] = {
 }
 
 export const COVER: [id: string, name: string, icon: LucideIcon, note: string][] = [
-  ['liability', 'Public liability', ShieldCheck, 'If someone is hurt'],
+  ['liability', 'Public liability', ShieldCheck, 'If someone is injured'],
   ['equipment', 'Business equipment', Wrench, 'Tools and machines'],
   ['excluded', 'What is not covered', X, 'Stock that goes bad'],
   ['price', 'How your price works', Tag, '12 equal payments'],

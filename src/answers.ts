@@ -11,7 +11,7 @@ export const TODAY = '2026-12-07', LAST_START = '2027-12-06'
 
 export const PREMISES: Record<Premises, string> = {
   leased: 'One leased shop with equipment kept on site', owned: 'A place the business owns', several: 'Several places',
-  home: 'Home', clients: 'At customers', market: 'Market or van',
+  home: 'Home', clients: 'At customers’ premises', market: 'Market or van',
 }
 
 export interface Answers {
@@ -111,8 +111,8 @@ export const pounds = (n: number) => `£${n.toLocaleString('en-GB')}`
 function checkEmployees(raw: string, any: boolean): Problem | undefined {
   const s = raw.trim()
   if (!s) return error('Enter how many people you employ.')
-  if (/^[-−]\s*[\d.,]+$/.test(s)) return error('This cannot be a negative number. Enter a whole number, like 2.')
-  if (/^\d*[.,]\d+$/.test(s) && wholeNumber(s) === null) return error('Enter a whole number. Count a part-time person as 1.')
+  if (/^[-−]\s*[\d.,]+$/.test(s)) return error('This can’t be a negative number. Enter a whole number, like 2.')
+  if (/^\d*[.,]\d+$/.test(s) && wholeNumber(s) === null) return error('Enter a whole number. Count each part-time employee as one person.')
   const n = wholeNumber(s)
   if (n === null) return error('Enter a whole number using digits, like 2.')
   if (!any && !isGiven(n)) return error('This demo has a price for 2 and for 4 employees. Choose one of them.')
@@ -123,7 +123,7 @@ function checkEmployees(raw: string, any: boolean): Problem | undefined {
 export function problemsIn(step: FormStep, a: Answers, any = false): Problems {
   const p: Problems = {}
   if (step === 'details') {
-    if (!tradeLabel(a.trade)) p.trade = error('Type what your business does, then pick it.')
+    if (!tradeLabel(a.trade)) p.trade = error('Search for your business activity and select it from the list.')
     if (!a.businessName.trim()) p.businessName = error('Enter the name of your business.')
     if (!a.street.trim()) p.street = error('Enter the building number and street.')
     else if (asPostcode(a.street)) p.street = error('Pick your address from the list, or type the building and street.')
@@ -148,14 +148,14 @@ export function problemsIn(step: FormStep, a: Answers, any = false): Problems {
     if (!year) p.tradingSince = error('Enter the year you started trading.')
     else if (!/^\d{4}$/.test(year) || +year < 1800) p.tradingSince = error('Enter a year with four digits, like 2023.')
     else if (+year > 2026) p.tradingSince = error('This year is in the future. Enter 2026 or earlier.')
-    if (!a.turnover.trim()) p.turnover = error('Enter your yearly turnover.')
+    if (!a.turnover.trim()) p.turnover = error('Enter your annual turnover.')
     else if (wholeNumber(a.turnover) === 0) p.turnover = error('Just starting? Enter what you expect to sell in the first year.')
     else if (!wholeNumber(a.turnover)) p.turnover = error('Enter an amount in whole pounds, like 180,000.')
     const e = checkEmployees(a.employees, any)
     if (e) p.employees = e
     if (!a.claims) p.claims = error('Choose whether you have made a claim.')
     if (!a.startDate) p.startDate = error('Enter the date you want cover to start.')
-    else if (!/^\d{4}-\d\d-\d\d$/.test(a.startDate)) p.startDate = error(/^\d\d \/ \d\d \/ \d{4}$/.test(a.startDate) ? 'There is no such date. Check the day and month.' : 'Enter the full date, like 14 / 12 / 2026.')
+    else if (!/^\d{4}-\d\d-\d\d$/.test(a.startDate)) p.startDate = error(/^\d\d \/ \d\d \/ \d{4}$/.test(a.startDate) ? 'This date doesn’t exist. Check the day and month.' : 'Enter the full date, like 14 / 12 / 2026.')
     else if (a.startDate < TODAY) p.startDate = error('This date has passed. Choose today or later.')
     else if (a.startDate > LAST_START) p.startDate = error('Choose a date within the next 12 months.')
   }

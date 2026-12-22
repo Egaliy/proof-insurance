@@ -4,5 +4,6 @@ import '../look'
 import '../all.css'
 import Tour from './Tour'
 import './tour.css'
+import './look.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><Tour /></StrictMode>)

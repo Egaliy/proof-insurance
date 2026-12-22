@@ -11,9 +11,9 @@ const MENUS: [Name, string][] = [['cover', 'Cover'], ['trades', 'Businesses'], [
 
 /** What stands on the yellow side when a cover is under the pointer. */
 const SAYS: Record<string, [big: string, small: string]> = {
-  liability: ['£1 million', 'The most we pay when someone is hurt or their things are damaged.'],
+  liability: ['£1 million', 'The most we pay if someone is injured or their property is damaged.'],
   equipment: ['First £250', 'Is yours to pay on each equipment claim. We pay the rest, up to your amount.'],
-  excluded: ['Spoiled stock', 'If goods you sell go bad, this insurance does not pay for them.'],
+  excluded: ['Spoiled stock', 'You won’t be reimbursed for ingredients or products that spoil.'],
   price: ['12 equal parts', 'You see the price before you accept anything. No extra fees.'],
 }
 
@@ -31,7 +31,7 @@ function Trades({ go }: { go: Open }) {
     <div className="m-story" aria-hidden="true" key={at}><strong>{name}</strong><p><b>Public liability</b>{accident}</p><p><b>Business equipment</b>{tools}</p></div>
   </div>
 }
-const READY: [typeof Hash, string, string][] = [[Hash, 'Your policy number', 'It is on your receipt.'], [FileText, 'What happened', 'Where and when, in your own words.'], [Camera, 'Photos', 'And receipts for anything damaged.']]
+const READY: [typeof Hash, string, string][] = [[Hash, 'Your policy number', 'It’s on your receipt.'], [FileText, 'What happened', 'Where and when, in your own words.'], [Camera, 'Photos', 'And receipts for anything damaged.']]
 function Claims({ go }: { go: Open }) {
   return <div className="m-claims">
     <div><strong>Something happened? Have these three ready.</strong><button className="m-main" onClick={() => go('claims')}>Make a claim<ArrowRight aria-hidden="true" /></button></div>

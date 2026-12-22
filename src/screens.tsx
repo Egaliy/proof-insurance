@@ -34,7 +34,7 @@ function useProblems(step: FormStep, a: Answers, fields: Field[], any: boolean) 
 const STEP_COPY: Record<FormStep, [title: string, note: string]> = {
   details: ['What does your business do?', 'No account needed. We save your answers in this browser as you go.'],
   cover: ['What should we cover?', 'Choose one or both. You can change this later.'],
-  questions: ['How do you work?', 'A few facts about the business. You can change any of them later.'],
+  questions: ['How does your business operate?', 'A few facts about the business. You can change any of them later.'],
 }
 
 export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
@@ -133,7 +133,7 @@ export function RatingScreen({ state, dispatch }: P) {
     return () => ts.forEach(clearTimeout)
   }, [state.request, ms])
 
-  if (state.failed) return <Stopped title="We could not get your price" note="Something went wrong on our side. All your answers are saved, and no quote was made."
+  if (state.failed) return <Stopped title="We couldn’t get your price" note="Something went wrong. Your answers are saved, so you can try again without starting over."
     again={() => dispatch({ type: 'requestQuote' })} back={() => dispatch({ type: 'go', screen: beforePrice(state) })} />
   return (
     <div className="slab rating">
@@ -158,7 +158,7 @@ const LINES: { title: string; rows: Row[] }[] = [
   { title: 'How you work', rows: ['employees', 'premises', 'turnover', 'tradingSince', 'claims', 'startDate'] },
   { title: 'Your business', rows: ['trade', 'businessName', 'address', 'contact'] },
 ]
-const NAMES: Record<Row, string> = { cover: 'Cover', employees: 'Employees', premises: 'Where you work', turnover: 'Yearly turnover', tradingSince: 'Trading since', claims: 'Past insurance claims', startDate: 'Cover starts', trade: 'Business activity', businessName: 'Business name', address: 'Address', contact: 'Contact' }
+const NAMES: Record<Row, string> = { cover: 'Cover', employees: 'Employees', premises: 'Where you work', turnover: 'Annual turnover', tradingSince: 'Trading since', claims: 'Past insurance claims', startDate: 'Cover starts', trade: 'Business activity', businessName: 'Business name', address: 'Address', contact: 'Contact' }
 const VALUES: Partial<Record<Row, (a: Answers) => string>> = {
   employees: a => a.employees, premises: premisesText, turnover: a => `£${a.turnover}`, tradingSince: a => a.tradingSince, claims: a => a.claims === 'none' ? 'None' : 'One or more',
   startDate: a => dateText(a.startDate), trade: activityText, businessName: a => a.businessName, address: addressText, contact: a => `${a.contactName}, ${a.email}`,
@@ -187,10 +187,10 @@ export function CheckScreen({ state, dispatch }: P) {
 /** What the answers are worth: the limits, the excess and the exclusion. */
 function CoverTerms({ a }: { a: Answers }) {
   return <ul className="terms">
-    {a.liability && <li><h3>Public liability</h3><b>Up to {TERMS.liabilityLimit}</b><p>For when someone is hurt, or their things are damaged, because of your business.</p></li>}
+    {a.liability && <li><h3>Public liability</h3><b>Up to {TERMS.liabilityLimit}</b><p>Covers you if your business injures someone or damages their property.</p></li>}
     {a.equipment && <>
-      <li><h3>Business equipment</h3><b>£{a.equipmentAmount} of cover</b><p>For the things you use to do your work, like tools, machines or a laptop.</p></li>
-      <li><h3>What you pay on an equipment claim</h3><b>The first {TERMS.excess}</b><p>This is called the excess. If a £1,000 laptop is covered by a claim, you pay £250 and we pay £750.</p></li>
+      <li><h3>Business equipment</h3><b>£{a.equipmentAmount} of cover</b><p>Covers the equipment you rely on, such as tools, machinery and computers.</p></li>
+      <li><h3>What you pay on an equipment claim</h3><b>The first {TERMS.excess}</b><p>This is called an excess. For example, on a successful £1,000 equipment claim, you pay £250 and we pay £750.</p></li>
     </>}
   </ul>
 }
@@ -223,7 +223,7 @@ export function QuoteScreen({ state, dispatch }: P) {
   useEffect(() => { const f = (e: globalThis.KeyboardEvent) => walk.current(e); document.addEventListener('keydown', f); return () => document.removeEventListener('keydown', f) }, [])
   const broken = isStale(state) && !open && !busy
   useEffect(() => { if (broken && withKeys()) document.querySelector<HTMLElement>('main .primary')?.focus() }, [broken])
-  if (broken) return <Stopped title="We could not update your price" note="Something went wrong on our side. Your change is saved. You can pay once there is a new price."
+  if (broken) return <Stopped title="We couldn’t update your price" note="Your changes are saved. Please try again before continuing to payment."
     again={() => dispatch({ type: 'saveEdit' })} back={() => dispatch({ type: 'openEdit', row: 'employees' })}>
     <dl className="stopped-prices">
       <div><dt className="first-up">{people(quote.employees)}, out of date</dt><dd><s>{pounds(quote.monthly)}</s></dd></div>
@@ -268,7 +268,7 @@ export function QuoteScreen({ state, dispatch }: P) {
         {!busy && <p className="based"><span>Based on {people(quote.employees)}</span>{!open && <> <button type="button" onClick={() => dispatch({ type: 'openEdit', row: 'employees' })}>Change<span className="sr"> how many people the price is for</span></button></>}</p>}
         {busy ? <p className="working" role="status"><Eight spin />Working out a price for {people(answers.employees)}</p> : changed ? <>
           <p className="was"><span>Before</span> <strong>{pounds(changed.monthly)} a month</strong> <span className="delta">{gap > 0 ? '+' : '−'}{pounds(Math.abs(gap))}</span></p>
-          <p className="reason"><strong>You changed employees from {changed.employees.toLocaleString('en-GB')} to {quote.employees.toLocaleString('en-GB')}.</strong> That is the only reason the price went {gap > 0 ? 'up' : 'down'} by {pounds(Math.abs(gap))} a month.{sameCover && ' Your cover is exactly the same.'}</p>
+          <p className="reason"><strong>You updated your employee count from {changed.employees.toLocaleString('en-GB')} to {quote.employees.toLocaleString('en-GB')}.</strong> This {gap > 0 ? 'increased' : 'reduced'} your monthly price by {pounds(Math.abs(gap))}.{sameCover && ' Your cover hasn’t changed.'}</p>
         </> : <p className="reason">{before ? `Your answers are updated. The price is still ${pounds(quote.monthly)} a month.` : 'Paid monthly for 12 months, with no extra fees.'}</p>}
         {!busy && !isGiven(quote.employees) && <p className="reason given">An example price. This demo was given £65 for 2 people and £82 for 4, and works out the rest from those.</p>}
       </Soft>
@@ -291,9 +291,9 @@ export function QuoteScreen({ state, dispatch }: P) {
         {!open && !busy && <div className="field card accept">
           <label className="agree">
             <span className="tick"><input id="agree" type="checkbox" checked={ticked} aria-invalid={!!problem} aria-describedby="agree-note" onChange={e => { setTicked(e.target.checked); setProblem(undefined) }} /><Tick /></span>
-            <span>My answers are right, and I accept this quote: {pounds(quote.monthly)} a month for {people(quote.employees)}, with the cover shown here.</span>
+            <span>I confirm that my answers are correct, and I accept this quote of {pounds(quote.monthly)} a month for {people(quote.employees)}, with the cover shown here.</span>
           </label>
-          <p className="hint">If you change an answer later, you will need to accept again.</p>
+          <p className="hint">If you change an answer later, you’ll need to accept again.</p>
           <Note id="agree-note" problem={problem} />
         </div>}
         {!open && !busy && <Actions><Primary ready={ticked}>Accept and go to payment</Primary></Actions>}
@@ -336,7 +336,7 @@ export function CheckoutScreen({ state, dispatch }: P) {
       )}
       <p className="sr" role="status">{busy ? 'Processing your test payment' : ''}</p>
       <Actions back={busy ? undefined : { go: () => dispatch({ type: 'go', screen: 'quote' }) }}>
-        <Primary found={found} busy={busy}>{busy ? <><Eight spin />Processing payment</> : state.refusal === 'system' ? `Try again, pay ${pounds(quote.monthly)}` : `Pay ${pounds(quote.monthly)} test payment`}</Primary>
+        <Primary found={found} busy={busy}>{busy ? <><Eight spin />Processing payment</> : state.refusal === 'system' ? `Retry payment of ${pounds(quote.monthly)}` : `Pay ${pounds(quote.monthly)} (test payment)`}</Primary>
       </Actions>
     </form>
   )

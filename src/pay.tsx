@@ -20,7 +20,7 @@ export function cardProblems(c: Card) {
   const digits = digitsOf(c.number)
   if (!digits) p.number = e('Enter the test card number.')
   else if (digits.length < 16) p.number = e(`This number needs 16 digits. It has ${digits.length}.`)
-  else if (!addsUp(digits)) p.number = e('This number does not add up. One of the digits is probably mistyped.')
+  else if (!addsUp(digits)) p.number = e('This card number looks incorrect. Check the digits and try again.')
   const m = /^(\d{2})\s*\/?\s*(\d{2})$/.exec(c.expiry.trim())
   if (!c.expiry.trim()) p.expiry = e('Enter the expiry date.')
   else if (!m || +m[1] < 1 || +m[1] > 12) p.expiry = e('Enter the month and year, like 12 / 30.')
@@ -43,23 +43,23 @@ export function maskExpiry(v: string, was = '') {
 
 /** Cards to try. Each one ends in its own way. */
 const TRY: { name: string; ends: string; card: Partial<Card>; breaks?: boolean }[] = [
-  { name: 'Pays', ends: '4242', card: {} },
-  { name: 'Refused', ends: '0002', card: { number: '4000 0000 0000 0002' } },
-  { name: 'No money', ends: '9995', card: { number: '4000 0000 0000 9995' } },
+  { name: 'Success', ends: '4242', card: {} },
+  { name: 'Declined', ends: '0002', card: { number: '4000 0000 0000 0002' } },
+  { name: 'Insufficient funds', ends: '9995', card: { number: '4000 0000 0000 9995' } },
   { name: 'Expired', ends: '0069', card: { number: '4000 0000 0000 0069' } },
   { name: 'Wrong code', ends: 'code 321', card: { cvc: '321' } },
-  { name: 'Mistyped', ends: '4243', card: { number: '4242 4242 4242 4243' } },
+  { name: 'Invalid number', ends: '4243', card: { number: '4242 4242 4242 4243' } },
   { name: 'Not a test card', ends: '1111', card: { number: '4111 1111 1111 1111' } },
-  { name: 'Our mistake', ends: 'fails once', card: {}, breaks: true },
+  { name: 'System error', ends: 'fails once', card: {}, breaks: true },
 ]
 
 export const REFUSALS: Record<Refusal, (price: string) => [title: string, text: string]> = {
-  system: p => ['The payment did not go through', `Something went wrong on our side. You have not been charged. Your ${p} quote and the card details are still here, so you can try again.`],
-  refused: p => ['The bank refused this card', `It did not say why. You have not been charged, and your ${p} quote is still accepted. Try another card.`],
-  funds: p => ['Not enough money on this card', `The bank could not take ${p}. You have not been charged, and your quote is still accepted. Try another card.`],
-  expired: p => ['The bank says this card has expired', `You have not been charged, and your ${p} quote is still accepted. Try a newer card.`],
-  code: p => ['The security code does not match', `It is the three digits on the back. On the test card they are 123. You have not been charged, and your ${p} quote is still accepted.`],
-  unknown: p => ['This is not a test card', `The demo takes only its own test cards, so nothing was sent, charged or saved. Please do not use a real card. Your ${p} quote is still accepted.`],
+  system: p => ['The payment didn’t go through', `You haven’t been charged. Your ${p} quote and test card details are saved. Please try again.`],
+  refused: p => ['Your card was declined', `The bank didn’t say why. You haven’t been charged, and your ${p} quote is still accepted. Try a different card.`],
+  funds: p => ['Insufficient funds', `The bank couldn’t take ${p}. You haven’t been charged, and your quote is still accepted. Try a different card.`],
+  expired: p => ['Your card has expired', `You haven’t been charged, and your ${p} quote is still accepted. Try a different card.`],
+  code: p => ['The security code doesn’t match', `It’s the three digits on the back. On the test card they’re 123. You haven’t been charged, and your ${p} quote is still accepted.`],
+  unknown: p => ['This is not a test card', `The demo takes only its own test cards, so nothing was sent, charged or saved. Please don’t use a real card. Your ${p} quote is still accepted.`],
 }
 
 const ORDER = ['cardNumber', 'cardExpiry', 'cardCvc', 'cardName']
@@ -116,7 +116,7 @@ export function CardForm({ card, set, all, busy, name, refusal, onFill, broken, 
         </div>
       </div>
       <div className="demo-note">
-        <p><strong>No money moves.</strong> {more ? 'Pick another test card to see how it ends.' : 'Autofill puts in a test card. Never use a real one.'}</p>
+        <p><strong>No real money will be taken.</strong> {more ? 'Choose a test card to try different payment outcomes.' : 'Autofill puts in a test card. Never use a real one.'}</p>
         <Autofill disabled={busy} fill={() => { pick({}); setMore(true) }} />
       </div>
       <Fold open={more}><div className="try" role="group" aria-label="Test cards">
