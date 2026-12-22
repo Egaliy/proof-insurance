@@ -85,6 +85,7 @@ function Morphing({ text }: { text: string }) {
   return <span key={text.replace(/[\d,]+/g, '0')}>{text.split(' ').map((w, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{/^£[\d,]+$/.test(w) ? <Price value={wholeNumber(w.slice(1))!} /> : w} </span>)}</span>
 }
 
+const EXAMPLE = 'An example price. This demo was given £65 for 2 people and £82 for 4, and works out the rest from those.'
 function Sum() {
   const [a, setA] = useState<Answers>({ ...SAMPLE, employees: '4' }), hero = useTilt<HTMLElement>()
   const n = wholeNumber(a.employees), known = n !== null && n <= 9999, last = useRef(4)
@@ -92,9 +93,11 @@ function Sum() {
   const price = priceFor(last.current)
   return <div className="t-sum">
     <section className="card hero leans" ref={hero} data-long={price > 999 || undefined} aria-label="Example price">
+      <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span>
       <Soft className="hero-in"><p className="amount"><Price value={price} /> <small>a month</small></p>
-        <p className="reason" key={String(isGiven(last.current))}>{isGiven(last.current) ? `${people(last.current)}, paid monthly for 12 months, with no extra fees.` : 'An example price. This demo was given £65 for 2 people and £82 for 4, and works out the rest from those.'}</p></Soft>
-      <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span><Solid />
+        {/* The longer text always keeps its place, so the page under the card never moves. */}
+        <div className="t-steady"><p className="reason" aria-hidden="true">{EXAMPLE}</p><p className="reason" key={String(isGiven(last.current))}>{isGiven(last.current) ? `${people(last.current)}, paid monthly for 12 months, with no extra fees.` : EXAMPLE}</p></div></Soft>
+      <Solid />
     </section>
     <div>
       <div className="card"><Employees any a={a} set={p => setA(x => ({ ...x, ...p }))} {...quiet} /></div>
@@ -179,7 +182,7 @@ function Keys() {
   const step = (by: number) => { setV(x => Math.max(1000, (wholeNumber(x) ?? 0) + by).toLocaleString('en-GB')); document.getElementById('t-amount')?.focus({ preventScroll: true }) }
   const key = (k: string, name: ReactNode, what: string, go?: () => void) => <li><button type="button" tabIndex={go ? 0 : -1} data-down={down.has(k) || undefined} data-plain={!go || undefined} onClick={go}>{name}</button><span>{what}</span></li>
   return <div className="t-keys" ref={box}>
-    <div className="card"><NumberField id="t-amount" label="Equipment cover amount" prefix="£" commas step={1000} min={1000} first={15000} digits={7} slider={{ min: 1000, max: 50000, step: 1000 }} ends={['£1,000', '£50,000 and up']} less="£1,000 less" more="£1,000 more" value={v} onChange={setV} hint="Press here, then use the keys." /></div>
+    <div className="card"><NumberField id="t-amount" label="Equipment cover amount" prefix="£" commas step={1000} min={1000} first={15000} digits={7} slider={{ min: 1000, max: 50000, step: 1000 }} ends={['£1,000', '£50,000 and up']} less="£1,000 less" more="£1,000 more" value={v} onChange={setV} hint={<><span className="t-desk">Press here, then use the keys.</span><span className="t-phone">Here, use the buttons or the slider.</span></>} /></div>
     <ul>
       {key('ArrowUp', <ArrowUp aria-label="Up" />, '£1,000 more', () => step(1000))}
       {key('ArrowDown', <ArrowDown aria-label="Down" />, '£1,000 less', () => step(-1000))}
@@ -223,7 +226,7 @@ export default function Tour() {
       <Part id="pay" title="Eight ways a payment can end" text="The form is the card itself. Pick a test card below it and see what the bank says.">
         <Pay />
       </Part>
-      <Part id="keys" title="No mouse needed" text="The whole quote works from the keyboard, from the first question to the payment.">
+      <Part id="keys" title="No mouse needed" text={<><span className="t-phone">This one is only for a computer. </span>The whole quote works from the keyboard, from the first question to the payment.</>}>
         <Keys />
       </Part>
       <Part id="scenes" title="Walk into any moment" text="Every state of the quote, good and bad. Pick one and it opens in a new tab, ready to try. It replaces the quote you have open in this browser.">

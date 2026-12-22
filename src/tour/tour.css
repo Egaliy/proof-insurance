@@ -55,3 +55,9 @@ html { scroll-behavior: smooth; scroll-padding-top: 24px; } @media (prefers-redu
 @media (max-width: 720px) { .t-buttons p { min-height: 0; } .t-sum .hero .solid, .t-sum .hero .shade { --w: 190px; } }
 .t-hero { isolation: isolate; } .t-hero > .lines { z-index: 0; } .t-hero > :not(.lines) { z-index: 1; }
 @media (max-width: 720px) { .t-scenes a { align-content: start; } .t-scenes li:not(:last-child)::before { top: 31px; } }
+
+/* Nothing under a moving part may jump: the longest text keeps its place. */
+.t-steady { display: grid; } .t-steady > * { grid-area: 1 / 1; } .t-steady > [aria-hidden] { visibility: hidden; animation: none !important; }
+.t-keys li button { min-width: 86px; }
+.t-phone { display: none; } @media (max-width: 720px), (hover: none) { .t-desk { display: none; } .t-phone { display: inline; } }
+@media (max-width: 720px) { .t-jokes .hint, .t-sum .hint { min-height: 2.9em; } }

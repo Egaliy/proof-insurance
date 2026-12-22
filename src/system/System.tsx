@@ -139,10 +139,10 @@ export default function System() {
         <Part name="Steps" text="Yellow is the way you have come. They stay in view while the page moves. Every step you may enter can be pressed, also after there is a price."><Steps /><Sample name="While the price is worked out"><div key={run}><div className="mark-wait"><Eight draw={2700} /><p><strong>Working out your price</strong>One line, drawn once.</p></div></div><button className="secondary" onClick={() => setRun(r => r + 1)}>Play again</button></Sample></Part>
 
         <Part name="Price" text="The largest yellow surface in the quote, on a card that leans towards the pointer. A new price is worked out right on it. The answers behind it are listed right below, and each can be changed there. A change always shows the old price, the difference and the one reason for it.">
-          <section className="card hero leans"><div className="hero-in">
+          <section className="card hero leans"><span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span><div className="hero-in">
             <p className="amount"><Price value={a.employees === '4' ? 82 : 65} /> <small>a month</small></p>
             {a.employees === '4' ? <><p className="was"><span>Before</span> <strong>£65 a month</strong> <span className="delta">+£17</span></p><p className="reason"><strong>You changed employees from 2 to 4.</strong> That is the only reason the price went up by £17 a month. Your cover is exactly the same.</p></> : <p className="reason">Paid monthly for 12 months, with no extra fees.</p>}
-          </div><span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span><Solid /></section>
+          </div><Solid /></section>
           <div className="card"><Employees a={a} set={p => setA(x => ({ ...x, ...p }))} {...form} /></div>
         </Part>
 

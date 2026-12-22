@@ -234,6 +234,7 @@ export function QuoteScreen({ state, dispatch }: P) {
   return <>
     <Heading note={`For ${answers.businessName}, ${addressText(answers)}`}>{busy ? 'Updating your price' : changed ? 'Your new price is ready' : 'Your price is ready'}</Heading>
     <section className="card hero leans" ref={hero} data-long={quote.monthly > 999 || undefined} data-busy={busy || undefined} aria-busy={busy}>
+      <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span>
       <Soft className="hero-in">
         <p className="amount"><Price value={quote.monthly} busy={busy} /> <small>a month</small></p>
         {busy ? <p className="working" role="status"><Eight spin />Working out a price for {people(answers.employees)}</p> : changed ? <>
@@ -242,7 +243,6 @@ export function QuoteScreen({ state, dispatch }: P) {
         </> : <p className="reason">{before ? `Your answers are updated. The price is still ${pounds(quote.monthly)} a month.` : 'Paid monthly for 12 months, with no extra fees.'}</p>}
         {!busy && !isGiven(quote.employees) && <p className="reason given">An example price. This demo was given £65 for 2 people and £82 for 4, and works out the rest from those.</p>}
       </Soft>
-      <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span>
       <Solid />
     </section>
     <div className="beside">
