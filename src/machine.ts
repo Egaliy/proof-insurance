@@ -189,7 +189,7 @@ function settle(s: State, key: string): State {
 
 // ---- Saving in this browser ----
 
-export const STORAGE_KEY = 'proof-demo-v1'
+export const STORAGE_KEY = 'proof-demo-v2'
 
 export function serialise(s: State): string {
   // Never keep anything that is not the published test card.

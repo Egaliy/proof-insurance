@@ -5,7 +5,7 @@ import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, Form
 import { useJourney } from './useJourney'
 import { useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
-import { Scene, StepMarks } from './look'
+import { StepMarks } from './look'
 
 const STAGES: { name: string; screens: Screen[] }[] = [
   { name: 'What you do', screens: ['activity'] },
@@ -47,10 +47,10 @@ export default function App() {
   const isForm = (FORM_STEPS as Screen[]).includes(screen)
 
   return (
-    <div className={`app ${screen === 'done' ? 'evening' : ''}`}>
+    <div className="app">
       <div className="column">
         <header className="top">
-          <p className="logo"><span className="sr">Proof</span><span aria-hidden="true">Pr<i>o</i><i>o</i>f</span></p>
+          <p className="logo">Proof</p>
           <DemoTools {...p} />
         </header>
         <main>
@@ -74,7 +74,6 @@ export default function App() {
         </main>
         <footer className="foot">Design assignment. Proof is not a real insurer, and nothing here is real cover.</footer>
       </div>
-      <Scene state={state} />
     </div>
   )
 }

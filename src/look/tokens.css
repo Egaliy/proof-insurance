@@ -1,15 +1,6 @@
-/* Every colour and typeface the interface uses. Change these first when the look changes. */
+/* Every colour and typeface the interface uses. */
 :root {
-  --text: #3a0b2e; --text-soft: #6e4663; --on-strong: #fff;
-  --page: #fff5f9; --surface: #fff; --tint: #ffe4ee; --stripe: #fbe9f1;
-  --border: #93708a; --rule: #f0cddd; --step-empty: #e8c3d4;
-  --action: #c8103e; --action-hover: #b40c36; --action-deep: #8b0829;
-  --highlight: #ffd84d; --accent: #ff9cc2;
-  --info: #2338d9; --info-tint: #e6e9ff; --error: #a90b32;
-  --display: 'Bagel Fat One', 'Arial Rounded MT Bold', system-ui, sans-serif;
-  --body: 'Figtree Variable', system-ui, sans-serif;
-  --ease: cubic-bezier(.22, .8, .3, 1);
-  color: var(--text); background: var(--page);
-  font: 500 17px/1.5 var(--body);
-  -webkit-text-size-adjust: 100%;
+  --text: #111; --soft: #5c5c5c; --page: #fff;
+  --line: #dedede; --border: #7d7d7d; --fill: #f4f4f4;
+  --font: 'Figtree Variable', system-ui, sans-serif;
 }

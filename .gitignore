@@ -4,3 +4,4 @@ private
 .claude
 .env*
 .vercel
+.DS_Store

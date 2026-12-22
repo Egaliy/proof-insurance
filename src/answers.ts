@@ -3,7 +3,7 @@
 export type Product = 'bread' | 'cakes' | 'pastries'
 
 export interface Answers {
-  trade: '' | 'retail' | 'wholesale' | 'home'
+  trade: '' | 'retail' | 'cafe' | 'salon' | 'other'
   products: Product[]
   businessName: string
   street: string
@@ -82,7 +82,7 @@ export function problemsIn(step: FormStep, a: Answers): Problems {
   if (step === 'activity') {
     if (!a.trade) p.trade = error('Choose the option closest to your business.')
     else if (a.trade !== 'retail') p.trade = limit('This demo only has prices for a retail bakery. Choose that to carry on.')
-    if (!a.products.length) p.products = error('Choose at least one thing you sell.')
+    if (a.trade === 'retail' && !a.products.length) p.products = error('Choose at least one thing you sell.')
   }
   if (step === 'details') {
     if (!a.businessName.trim()) p.businessName = error('Enter the name of your business.')
@@ -144,12 +144,12 @@ export function tidy(a: Answers): Answers {
 
 export const listWords = (w: string[]) => w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w.at(-1)}`
 export const people = (n: number | string) => `${n} ${String(n) === '1' ? 'employee' : 'employees'}`
-const TRADES = { '': '', retail: 'Retail bakery', wholesale: 'Wholesale bakery', home: 'Home bakery' }
+const TRADES = { '': '', retail: 'Retail bakery', cafe: 'Café or restaurant', salon: 'Hair or beauty salon', other: 'Something else' }
 
 export function activityText(a: Answers) {
   const t = TRADES[a.trade]
+  if (a.trade !== 'retail') return t
   const products = listWords((['bread', 'cakes', 'pastries'] as Product[]).filter(p => a.products.includes(p)))
-  if (!t) return products ? `Selling ${products}` : ''
   return products ? `${t} selling ${products}` : t
 }
 export const addressText = (a: Answers) => [a.street, a.town, a.postcode].filter(Boolean).join(', ')

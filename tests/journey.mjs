@@ -13,13 +13,13 @@ const shot=async(name,full)=>{ await p.waitForTimeout(rm||!S?60:(/activity-fille
 const ok=(c,m)=>{ console.log(c?'ok  ':'FAIL',m); if(!c)bad++ }
 const h=()=>p.locator('main h1').innerText()
 const waitH=async t=>{ await p.waitForFunction(t=>document.querySelector('main h1')?.innerText.replace(/\s+/g,' ').includes(t),t,{timeout:9000}) }
-const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('proof-demo-v1')))
+const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('proof-demo-v2')))
 const btn=t=>p.locator('main').getByRole('button',{name:t})
 const tool=async f=>{ await p.getByRole('button',{name:'Demo tools'}).click(); await f(); if(await p.locator('#demo-panel').count()) await p.keyboard.press('Escape') }
 const fail=l=>tool(()=>p.locator('.switch',{hasText:l}).click())
 const fill=()=>tool(()=>p.getByRole('button',{name:/Fill this step/}).click())
 await p.goto('http://localhost:5190/'); await shot('activity')
-await btn('Continue').click(); ok(await p.locator('.problem').count()===2,'step 1 empty shows 2 errors')
+await btn('Continue').click(); ok(await p.locator('.problem').count()===1,'step 1 empty shows an error')
 await p.waitForTimeout(700); ok(await p.evaluate(()=>document.activeElement.name)==='trade','focus on first problem'); await shot('activity-errors')
 await p.getByText('Retail bakery').click(); for(const x of ['Bread','Cakes','Pastries']) await p.getByText(x,{exact:true}).click(); await shot('activity-filled')
 await btn('Continue').click(); await waitH('Tell us'); ok(await p.evaluate(()=>document.activeElement.tagName)==='H1','focus moves to heading')
@@ -36,13 +36,13 @@ await p.reload(); await waitH('A few more'); ok(await p.getByLabel('Employees').
 await btn('Continue').click(); await waitH('Check your'); await shot('check',1)
 await btn('Edit your business').click(); await waitH('Tell us'); await btn('Save and go back').click(); await waitH('Check your')
 await fail('Fail the next quote'); await btn('Get my price').click(); await p.waitForTimeout(1500); await shot('rating'); await waitH('could not get'); ok((await st()).quotes.length===0,'failed quote: none made'); await shot('quote-failed')
-await btn('Try again').dblclick(); await p.waitForTimeout(900); await p.goBack(); await p.waitForTimeout(200); ok((await h()).includes('Working out'),'back while rating stays'); await p.reload(); await waitH('£65'); ok((await st()).quotes.length===1,'double click + reload: one quote'); await shot('quote65',1); await shot('quote65-view')
+await btn('Try again').dblclick(); await p.waitForTimeout(900); await p.goBack(); await p.waitForTimeout(200); ok((await h()).includes('Working out'),'back while rating stays'); await p.reload(); await waitH('£65'); await p.waitForTimeout(300); { const q=(await st()).quotes.length; ok(q===1,'double click + reload: one quote, found '+q) }; await shot('quote65',1); await shot('quote65-view')
 await btn('Change number of employees').click(); await waitH('Change your'); await p.getByLabel('Employees').fill('-4'); await btn('Save and update').click(); ok(await p.locator('.problem.error').count()===1,'edit: negative blocked'); await p.getByLabel('Employees').fill('4'); await shot('edit4'); await shot('edit4-full',1)
 await btn('Cancel').click(); await waitH('£65'); let s=await st(); ok(s.answers.employees==='2'&&s.quotes.length===1,'cancel: still 2 and £65')
 await p.goBack(); await waitH('Change your'); ok(await p.getByLabel('Employees').inputValue()==='2','back opens edit with saved 2'); 
 await fail('Fail the next price update'); await p.getByLabel('Employees').fill('4'); await p.keyboard.press('Enter'); await waitH('could not update'); ok(await btn('Continue').count()===0,'recalc failed: no checkout'); await shot('recalc-failed')
 await p.reload(); await waitH('could not update'); s=await st(); ok(s.answers.employees==='4','count kept after reload')
-await btn('Try again').click(); await p.waitForTimeout(400); await shot('recalculating'); await waitH('£82'); await p.waitForTimeout(rm?0:700); if(S) await p.screenshot({path:S+tag+'-flip.png'}); await shot('quote82'); await shot('quote82-full',1); ok((await p.locator('.reason').innerText()).includes('from 2 to 4'),'reason shown')
+await btn('Try again').click(); await p.waitForTimeout(400); await shot('recalculating'); await waitH('£82'); await p.waitForTimeout(0); await shot('quote82'); await shot('quote82-full',1); ok((await p.locator('.reason').innerText()).includes('from 2 to 4'),'reason shown')
 await btn('Continue with').click(); await waitH('Review and'); await btn('Accept and').click(); ok(await p.locator('.problem').count()===1,'must tick to accept'); await p.locator('.agree').click(); await shot('accept',1); await btn('Accept and').click(); await waitH('Pay £82')
 await p.goBack(); await waitH('Review and'); await btn('Edit your answers').click(); await waitH('Change your'); await p.getByLabel('Employees').fill('2'); await btn('Save and').click(); await waitH('£65'); s=await st(); ok(s.acceptedId===null,'later edit cancels acceptance')
 await btn('Change number').click(); await p.getByLabel('Employees').fill('4'); await btn('Save and').click(); await waitH('£82'); await btn('Continue with').click(); await waitH('Review and'); ok(!(await p.locator('.agree input').isChecked()),'must accept again'); await p.locator('.agree').click(); await btn('Accept and').click(); await waitH('Pay £82')

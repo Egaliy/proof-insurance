@@ -3,7 +3,7 @@ import { FORM_STEPS, SECTION_TITLES, STEP_FIELDS, TERMS, addressText, activityTe
 import { TEST_CARD, currentQuote, isAccepted, isStale, previousQuote, type Action, type Card, type State } from './machine'
 import { Employees, Excluded, StepForm } from './forms'
 import { Actions, Heading, Icon, Note, TextField, focusFirstProblem } from './ui'
-import { PaymentPicture, Waiting } from './look'
+import { Waiting } from './look'
 import { WAIT } from './useJourney'
 
 interface P { state: State; dispatch: Dispatch<Action> }
@@ -86,7 +86,6 @@ export function RatingScreen({ state, dispatch }: P) {
 
   if (state.failed) return (
     <div>
-      <Waiting state="failed" />
       <Heading note="Something went wrong on our side. All your answers are saved, and no quote was made.">We could not get your price</Heading>
       <Actions>
         <button className="primary" onClick={() => dispatch({ type: 'requestQuote' })}>Try again</button>
@@ -96,8 +95,8 @@ export function RatingScreen({ state, dispatch }: P) {
   )
   return (
     <div>
-      <Waiting state="working" ms={ms} />
-      <Heading note="This takes a few seconds. Your answers are saved.">{recalc ? 'Updating your price' : 'Working out your price'}</Heading>
+            <Heading note="This takes a few seconds. Your answers are saved.">{recalc ? 'Updating your price' : 'Working out your price'}</Heading>
+      <Waiting ms={ms} />
       <ol className="progress-lines">
         {lines.map((l, i) => <li key={l} className={i < at ? 'past' : i === at ? 'now' : ''}>
           <span className="mark" aria-hidden="true">{i < at && <Icon name="check" />}</span>{l}<span className="sr">{i < at ? ', done' : i === at ? ', in progress' : ', waiting'}</span></li>)}
@@ -154,7 +153,6 @@ export function QuoteScreen({ state, dispatch }: P) {
         <div className="price new"><span className="tag">Now</span><p className="amount">£{quote.monthly} <small>a month</small></p><p>For {people(quote.employees)}</p></div>
       </div>
       <div className="reason">
-        <p className="gap">{gap > 0 ? '+' : '−'}£{Math.abs(gap)}</p>
         <p><strong>You changed employees from {changed.employees} to {quote.employees}.</strong> That is the only reason the price went {gap > 0 ? 'up' : 'down'} by £{Math.abs(gap)} a month. Your cover is exactly the same.</p>
       </div>
     </> : <>
@@ -255,7 +253,6 @@ export function AcceptScreen({ state, dispatch }: P) {
       <Heading note="Read this before you accept. You have not paid anything yet.">Review and accept</Heading>
       <section className="block">
         <header><h2>Payments</h2></header>
-        <PaymentPicture monthly={quote.monthly} />
         <p className="plain"><strong>12 equal payments of £{quote.monthly}, £{total} in total.</strong> You pay the first £{quote.monthly} at checkout, then 11 monthly payments of £{quote.monthly}. There are no extra fees.</p>
       </section>
       <section className="block">

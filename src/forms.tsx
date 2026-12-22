@@ -15,11 +15,12 @@ function Activity({ a, set, problems }: FormProps) {
   return <>
     <Choices id="trade" legend="Type of business" value={a.trade} onChange={trade => set({ trade })} problem={problems.trade}
       options={[
-        { value: 'retail', label: 'Retail bakery', detail: 'Customers buy from your shop' },
-        { value: 'wholesale', label: 'Wholesale bakery', detail: 'You bake for other businesses' },
-        { value: 'home', label: 'Home bakery', detail: 'You bake at home and deliver' },
+        { value: 'retail', label: 'Retail bakery' },
+        { value: 'cafe', label: 'Café or restaurant' },
+        { value: 'salon', label: 'Hair or beauty salon' },
+        { value: 'other', label: 'Something else' },
       ]} />
-    <fieldset className="field" aria-describedby="products-note">
+    {a.trade === 'retail' && <fieldset className="field" aria-describedby="products-note">
       <legend>What do you sell?</legend>
       <p className="hint">Choose everything that applies.</p>
       <div className="toggles">
@@ -33,7 +34,7 @@ function Activity({ a, set, problems }: FormProps) {
         ))}
       </div>
       <Note id="products-note" problem={problems.products} />
-    </fieldset>
+    </fieldset>}
   </>
 }
 
