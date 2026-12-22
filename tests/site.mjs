@@ -7,8 +7,8 @@ const L=t=>p.getByLabel(t,{exact:true}), active=()=>p.evaluate(()=>document.acti
 await p.goto('http://localhost:5190/')
 ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll')
 ok(await p.locator('[data-card]').count()===1&&!await L('Your name').count(),'first only the business')
-await p.getByRole('option',{name:'Retail bakery'}).click(); await L('Business name').waitFor(); ok(!await L('Building and street').count()&&!await L('Your name').count()&&!await L('Email').count(),'then only its name')
-await L('Business name').fill('Willow Bakery'); await L('Building and street').waitFor(); await p.waitForTimeout(900); ok(!await L('Your name').count()&&!await L('Email').count(),'then the address, still no name or email')
+await p.getByRole('option',{name:'Retail bakery'}).click(); await L('Business name').waitFor(); ok(await L('Building and street').isVisible()&&await L('Town or city').isVisible()&&await L('Postcode').isVisible(),'then its name and address, the whole card'); ok(!await L('Your name').count()&&!await L('Email').count(),'the contact waits')
+await L('Business name').fill('Willow Bakery'); 
 const T=p.getByRole('button',{name:small?'Menu':'Cover',exact:true}); await p.evaluate(()=>scrollTo(0,0)); await T.click(); const menu=p.locator('.site-menu'); await menu.getByRole('button',{name:/^Public liability/}).click(); await dialog.waitFor(); ok(!await menu.count()&&(await dialog.innerText()).includes('£1 million'),'a menu link opens its page')
 await p.keyboard.press('Escape'); await dialog.waitFor({state:'hidden'}); ok(await active()===(small?'Menu':'Cover'),'Escape returns to the menu button',await active()); ok(await L('Business name').inputValue()==='Willow Bakery','answers are still there')
 await T.click(); await p.keyboard.press('Escape'); ok(!await menu.count(),'Escape closes the menu'); await T.click(); await p.locator('main h1').click(small?{force:true,position:{x:5,y:5}}:{force:true}).catch(()=>{}); if(!small) ok(!await menu.count(),'so does a click outside'); else await p.keyboard.press('Escape')

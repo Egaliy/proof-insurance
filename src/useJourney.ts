@@ -48,12 +48,12 @@ export function useJourney() {
       const asked = (e.state as { screen?: Screen } | null)?.screen
       if (!asked) return
       if (s.request) { // stay with the running request
-        history.pushState({ screen: s.request.kind === 'payment' ? 'checkout' : s.request.kind === 'recalc' ? 'edit' : 'check' }, '')
+        history.pushState({ screen: s.request.kind === 'payment' ? 'checkout' : s.request.kind === 'recalc' ? 'quote' : 'questions' }, '')
         return
       }
       if (s.screen === 'rating') {
-        history.pushState({ screen: 'check' }, '')
-        dispatch({ type: 'go', screen: 'check' })
+        history.pushState({ screen: 'questions' }, '')
+        dispatch({ type: 'go', screen: 'questions' })
         return
       }
       history.replaceState({ screen: allowed(s, asked) }, '')

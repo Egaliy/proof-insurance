@@ -23,7 +23,8 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
 
   const fillAll = () => {
     dispatch({ type: 'answer', patch: SAMPLE })
-    FORM_STEPS.forEach(step => dispatch({ type: 'submitStep', step }))
+    // The last step stays open: its button asks for the price.
+    FORM_STEPS.slice(0, -1).forEach(step => dispatch({ type: 'submitStep', step }))
     setOpen(false)
   }
   return (

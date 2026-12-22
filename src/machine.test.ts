@@ -6,9 +6,10 @@ import { TEST_CARD, allowed, currentQuote, initial, isAccepted, isStale, nextUnf
 const run = (s: State, ...as: Action[]) => as.reduce(reducer, s)
 const settle = (s: State) => reducer(s, { type: 'settled', key: s.request!.key })
 const ready = run(initial, { type: 'answer', patch: SAMPLE },
-  ...(['details', 'cover', 'questions'] as const).map(step => ({ type: 'submitStep', step }) as Action))
-const quoted = settle(run(ready, { type: 'requestQuote' }))
-const editTo = (s: State, employees: string) => run(s, { type: 'openEdit', section: 'employees' }, { type: 'answer', patch: { employees } }, { type: 'saveEdit' })
+  ...(['details', 'cover'] as const).map(step => ({ type: 'submitStep', step }) as Action))
+const get: Action = { type: 'submitStep', step: 'questions' }
+const quoted = settle(run(ready, get))
+const editTo = (s: State, employees: string) => run(s, { type: 'openEdit', row: 'employees' }, { type: 'answer', patch: { employees } }, { type: 'saveEdit' })
 const corrected = settle(editTo(quoted, '4'))
 const atCheckout = run(corrected, { type: 'accept' }, { type: 'card', patch: TEST_CARD })
 
@@ -24,18 +25,19 @@ describe('employee count', () => {
 
 describe('quoting', () => {
   it('goes from answers to £65', () => {
-    expect(ready.screen).toBe('check')
+    expect(ready.screen).toBe('questions')
+    expect(run(ready, get)).toMatchObject({ screen: 'rating', request: { kind: 'quote' } })
     expect(currentQuote(quoted)).toMatchObject({ employees: 2, monthly: 65 })
     expect(quoted.screen).toBe('quote')
   })
   it('makes one quote however often it is sent', () => {
-    const s = run(ready, { type: 'requestQuote' }, { type: 'requestQuote' })
+    const s = run(ready, get, get, { type: 'requestQuote' })
     const once = settle(s)
     expect(reducer(once, { type: 'settled', key: s.request!.key })).toBe(once)
     expect(run(once, { type: 'requestQuote' }).quotes).toHaveLength(1)
   })
   it('keeps answers on failure and shows no price until a retry works', () => {
-    const failed = settle(run(ready, { type: 'failNext', kind: 'quote', on: true }, { type: 'requestQuote' }))
+    const failed = settle(run(ready, { type: 'failNext', kind: 'quote', on: true }, get))
     expect(failed).toMatchObject({ failed: 'quote', quotes: [], answers: ready.answers })
     expect(settle(run(failed, { type: 'requestQuote' })).quotes).toHaveLength(1)
   })
@@ -46,10 +48,10 @@ describe('quoting', () => {
     expect(currentQuote(s)).toMatchObject({ monthly: 65 })
   })
   it('never makes up a price: good answers without one end openly', () => {
-    const s = settle(run(ready, { type: 'answer', patch: { trade: 'florist', employees: '15', equipmentAmount: '40,000', claims: 'some' } }, { type: 'requestQuote' }))
+    const s = settle(run(ready, { type: 'answer', patch: { trade: 'florist', employees: '15', equipmentAmount: '40,000', claims: 'some' } }, get))
     expect(s).toMatchObject({ screen: 'noprice', quotes: [], quoteId: null })
     expect(limitsIn(s.answers)).toHaveLength(4)
-    expect(resume(parse(serialise(s))!).screen).toBe('check')
+    expect(resume(parse(serialise(s))!).screen).toBe('questions')
     const fixed = run(s, ...limitsIn(s.answers).map(l => ({ type: 'answer', patch: l.problem.fix![0].patch }) as Action), { type: 'requestQuote' })
     expect(currentQuote(settle(fixed))).toMatchObject({ monthly: 65 })
   })
@@ -59,6 +61,11 @@ describe('quoting', () => {
   it('opens a draft from when the first two steps were separate', () => {
     const old = { ...run(initial, { type: 'answer', patch: { trade: 'retail' } }), screen: 'activity', submitted: ['activity'], answers: { ...SAMPLE, premises: 'other' } }
     expect(resume(parse(JSON.stringify(old))!)).toMatchObject({ screen: 'details', submitted: [], answers: { premises: '' } })
+  })
+  it('opens a draft from when check and accept were pages of their own', () => {
+    expect(resume(parse(JSON.stringify({ ...ready, submitted: ['details', 'cover', 'questions'], screen: 'check' }))!).screen).toBe('questions')
+    expect(resume(parse(JSON.stringify({ ...quoted, screen: 'accept' }))!).screen).toBe('quote')
+    expect(parse(JSON.stringify({ ...quoted, screen: 'edit', draft: SAMPLE, editing: 'questions' }))!.editing).toBe('employees')
   })
   it('works out dates', () => {
     expect(coverDates(SAMPLE)).toBe('7 December 2026 to 6 December 2027')
@@ -74,7 +81,8 @@ describe('quoting', () => {
   it('resumes at the next unfinished step, even after going back', () => {
     const s = run(initial, { type: 'answer', patch: SAMPLE }, { type: 'submitStep', step: 'details' }, { type: 'go', screen: 'details' })
     expect(resume(parse(serialise(s))!).screen).toBe('cover')
-    expect(nextUnfinished(ready)).toBe('check')
+    expect(nextUnfinished(ready)).toBe('questions')
+    expect(nextUnfinished(quoted)).toBeNull()
   })
 })
 
@@ -85,15 +93,22 @@ describe('correcting', () => {
     expect(corrected.previousId).toBe('Q1')
   })
   it('cancel changes nothing', () => {
-    const s = run(quoted, { type: 'openEdit', section: 'employees' }, { type: 'answer', patch: { employees: '4' } }, { type: 'cancelEdit' })
+    const s = run(quoted, { type: 'openEdit', row: 'employees' }, { type: 'answer', patch: { employees: '4' } }, { type: 'cancelEdit' })
     expect(s).toEqual(quoted)
+  })
+  it('any step can be opened from the price, and changed answers wait for saving', () => {
+    const s = run(quoted, { type: 'go', screen: 'questions' }, { type: 'answer', patch: { employees: '4' } }, { type: 'go', screen: 'details' }, { type: 'answer', patch: { businessName: 'Oak' } })
+    expect(s).toMatchObject({ screen: 'details', answers: { employees: '2', businessName: SAMPLE.businessName }, draft: { employees: '4', businessName: 'Oak' } })
+    const saved = settle(run(s, { type: 'saveEdit' }))
+    expect(currentQuote(saved)).toMatchObject({ monthly: 82 })
+    expect(saved.answers.businessName).toBe('Oak')
+    expect(run(quoted, { type: 'go', screen: 'cover' }, { type: 'saveEdit' })).toEqual(quoted)
   })
   it('failure keeps the new count and blocks checkout', () => {
     const s = settle(editTo(run(quoted, { type: 'failNext', kind: 'recalc', on: true }), '4'))
     expect(s.answers.employees).toBe('4')
     expect(isStale(s)).toBe(true)
     expect(run(s, { type: 'accept' }).screen).toBe('quote')
-    expect(allowed(s, 'accept')).toBe('quote')
     expect(allowed(s, 'checkout')).toBe('quote')
     expect(currentQuote(settle(run(s, { type: 'saveEdit' })))!.monthly).toBe(82)
   })
@@ -113,7 +128,7 @@ describe('paying', () => {
     const s = settle(run(atCheckout, { type: 'pay' }, { type: 'pay' }))
     expect(s.charges).toEqual([{ key: 'Q2', amount: 82 }])
     expect(s.policy).toMatchObject({ employees: 4, monthly: 82, cardEnding: '4242' })
-    expect(run(s, { type: 'pay' }, { type: 'openEdit', section: 'employees' })).toEqual(s)
+    expect(run(s, { type: 'pay' }, { type: 'openEdit', row: 'employees' })).toEqual(s)
     expect(allowed(s, 'checkout')).toBe('done')
   })
   it('failure keeps the quote and card, and a retry charges once', () => {

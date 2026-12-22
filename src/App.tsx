@@ -1,25 +1,25 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react'
-import { FORM_STEPS, PRICES, isComplete, type FormStep } from './answers'
-import { allowed, currentQuote, isStale, previousQuote, reducer, type Action, type Screen, type State } from './machine'
-import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, FormScreen, NoPriceScreen, QuoteScreen, RatingScreen } from './screens'
+import { FORM_STEPS, PRICES, allComplete, isComplete, limitsIn, type FormStep } from './answers'
+import { allowed, currentQuote, isAccepted, isStale, nextUnfinished, previousQuote, reducer, type Action, type Screen, type State } from './machine'
+import { CheckoutScreen, DoneScreen, FormScreen, NoPriceScreen, QuoteScreen, RatingScreen } from './screens'
 import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
 import { SiteFooter, SiteHeader, SitePage } from './Site'
-import { Policy } from './Policy'
-import { Seal } from './look'
+import { Policy, shareDone } from './Policy'
+import { Eight } from './look'
+import { Slide } from './Slide'
 
 /** The whole way, from the first question to the payment. */
 const STAGES: { name: string; screens: Screen[] }[] = [
   { name: 'Your business', screens: ['details'] },
   { name: 'Your cover', screens: ['cover'] },
   { name: 'How you work', screens: ['questions'] },
-  { name: 'Check', screens: ['check', 'noprice'] },
-  { name: 'Your price', screens: ['quote', 'rating', 'edit'] },
-  { name: 'Accept and pay', screens: ['accept', 'checkout'] },
+  { name: 'Your price', screens: ['quote', 'rating', 'edit', 'noprice'] },
+  { name: 'Payment', screens: ['checkout'] },
 ]
 /** These use the full width. All others have the policy at their side. */
-const WIDE: Screen[] = ['rating', 'quote', 'done']
+const WIDE: Screen[] = ['rating', 'quote', 'edit', 'done']
 
 /** The price, once there is one. */
 function priceNow(state: State) {
@@ -31,7 +31,7 @@ function priceNow(state: State) {
   }
   if (isStale(state)) return <>Price <b>needs an update</b></>
   const typed = Number(state.draft?.employees)
-  if (state.screen === 'edit' && typed in PRICES && typed !== quote.employees) return <><b>£{quote.monthly}</b> until you save</>
+  if (state.draft && typed in PRICES && typed !== quote.employees) return <><b>£{quote.monthly}</b> until you save</>
   return <><b>£{quote.monthly}</b> a month{before && before.monthly !== quote.monthly && <span className="was-now">, was £{before.monthly}</span>}</>
 }
 
@@ -44,25 +44,35 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
     return () => removeEventListener('scroll', look)
   }, [state.screen])
   if (state.screen === 'done') return null
-  const buying = !!state.quoteId, stages = STAGES
+  const quoted = !!currentQuote(state), stages = STAGES
   const at = stages.findIndex(s => s.screens.includes(state.screen))
   // What would be open if the finished page was sent now.
-  const here = !buying && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers) ? state.screen as FormStep : null
+  const here = !quoted && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers) ? state.screen as FormStep : null
   const ahead = here ? reducer(state, { type: 'submitStep', step: here }) : state
-  const locked = !!state.request || state.screen === 'edit'
+  const sound = !!state.draft && allComplete(state.draft) && !limitsIn(state.draft).length
+  /** What a press on this step does, or nothing when it cannot be entered yet. */
+  const way = (i: number): Action[] | null => {
+    if (state.request || i === at) return null
+    const target = stages[i].screens[0], enter: Action = { type: 'go', screen: target }
+    if (target === 'checkout') return quoted && !state.draft && isAccepted(state) ? [enter] : null
+    // With a price every step stays open. What was changed there is saved on the way back.
+    if (quoted) return target !== 'quote' ? [enter] : !state.draft ? [enter] : sound ? [{ type: 'saveEdit' }] : null
+    const send: Action[] = here ? [{ type: 'submitStep', step: here }] : []
+    if (target === 'quote') return nextUnfinished(ahead) ? null : [...send, { type: 'requestQuote' }]
+    return i < at ? [enter] : allowed(ahead, target) === target ? [...send, enter] : null
+  }
   return (
     <nav ref={nav} className="progress" aria-label="Steps">
       <Blur />
       <p>Step {at + 1} of {stages.length}<span className="sr">: {stages[at].name}</span></p>
       <p className="price-top">{priceNow(state)}</p>
-      {!WIDE.includes(state.screen) && <Seal className="seal-mini" answers={state.draft ?? state.answers} />}
+      {!WIDE.includes(state.screen) && <Eight className="mini" part={shareDone(state)} />}
       <ol>{stages.map((s, i) => {
         // Every step the visitor may enter is a link, back or forward. The next one opens together with the main button.
-        const target = s.screens[0]
-        const open = !locked && i !== at && allowed(ahead, target) === target
+        const open = way(i)
         const look = i === at ? 'now' : i < at ? 'done' : ''
         return <li key={s.name} className={look} aria-current={i === at ? 'step' : undefined}>
-          {open ? <button onClick={() => { if (i > at && here) dispatch({ type: 'submitStep', step: here }); dispatch({ type: 'go', screen: target }) }}><span className="sr">Go to </span>{s.name}</button> : <span>{s.name}</span>}
+          {open ? <button onClick={() => open.forEach(dispatch)}><span className="sr">Go to </span>{s.name}</button> : <span>{s.name}</span>}
         </li>
       })}</ol>
     </nav>
@@ -75,12 +85,14 @@ export default function App() {
   const dispatch: Dispatch<Action> = a => { send(a); if (a.type === 'reset') { setRun(r => r + 1); dismissResumed() } }
   const p = { state, dispatch }
   const { screen } = state
-  useScreenFocus(screen === 'rating' && state.failed ? 'rating-failed' : `${screen}${run}`)
+  useScreenFocus(screen === 'rating' && state.failed ? 'rating-failed' : screen === 'edit' ? `quote${run}` : `${screen}${run}`)
   // The welcome back message belongs to the screen the visitor returned to.
   const landed = useRef(screen)
   useEffect(() => { if (screen !== landed.current) dismissResumed() })
-  // Nothing pulls away from the two screens where a decision and money are at stake.
-  const calm = screen === 'accept' || screen === 'checkout', wide = WIDE.includes(screen)
+  // A line that opens on the price page does not make it another page.
+  const view = `${screen === 'edit' ? 'quote' : screen}${run}`
+  // Nothing pulls away from the screen where money is at stake.
+  const calm = screen === 'checkout', wide = WIDE.includes(screen)
   const isForm = (FORM_STEPS as Screen[]).includes(screen)
 
   return (
@@ -96,17 +108,14 @@ export default function App() {
               <button className="quiet" onClick={() => { dismissResumed(); document.querySelector<HTMLElement>('main h1')?.focus() }}>Close<span className="sr"> message</span></button>
             </div>
           )}
-          <div className="screen" key={`${screen}${run}`}>
+          <Slide key={view} screen={screen}>
             {isForm && <FormScreen step={screen as FormStep} {...p} />}
-            {screen === 'check' && <CheckScreen {...p} />}
             {screen === 'rating' && <RatingScreen {...p} />}
             {screen === 'noprice' && <NoPriceScreen {...p} />}
-            {screen === 'quote' && <QuoteScreen {...p} />}
-            {screen === 'edit' && <EditScreen {...p} />}
-            {screen === 'accept' && <AcceptScreen {...p} />}
+            {(screen === 'quote' || screen === 'edit') && <QuoteScreen {...p} />}
             {screen === 'checkout' && <CheckoutScreen {...p} />}
             {screen === 'done' && <DoneScreen {...p} />}
-          </div>
+          </Slide>
         </main>
         {!wide && <Policy state={state} />}
       </div>

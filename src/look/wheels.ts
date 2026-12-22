@@ -1,0 +1,71 @@
+// A counter with number wheels, like an old adding machine. Going up, the old digit leaves at the bottom and the new one comes from above.
+interface Wheel { el: HTMLElement; a: HTMLElement; b: HTMLElement; at: number; goal: number; wide: number; full: number }
+const mod = (n: number) => ((n % 10) + 10) % 10
+const make = (tag: string, parent: HTMLElement, text = '') => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e }
+
+/**
+ * Lies exactly on top of the number inside `host` while the wheels turn, then gives way to the real text.
+ * The first child of `host` is where the number starts.
+ */
+export class Wheels {
+  private box?: HTMLElement; private row!: HTMLElement; private wheels: Wheel[] = []; private commas: { el: HTMLElement; wide: number; full: number }[] = []
+  private left = 0; private digit = 0; private comma = 0; private value = 0; private frame = 0; private last = 0
+  constructor(private host: HTMLElement, private prefix = '', private commasOn = false, private pull = 13) {}
+
+  private open(from: number) {
+    this.box = make('span', this.host); this.box.className = 'wheels'; this.box.setAttribute('aria-hidden', 'true')
+    this.row = make('span', this.box); this.wheels = []; this.commas = []
+    if (this.prefix) make('span', this.row, this.prefix)
+    const probe = make('span', this.row, '0000000000'); this.digit = probe.getBoundingClientRect().width / 10 / this.scale()
+    probe.textContent = ',,,,,,,,,,'; this.comma = probe.getBoundingClientRect().width / 10 / this.scale(); probe.remove()
+    this.host.dataset.rolling = ''
+    this.value = from; this.left = NaN
+    this.aim(from, true)
+  }
+  private scale() { return this.host.offsetWidth ? this.host.getBoundingClientRect().width / this.host.offsetWidth : 1 }
+  private aim(n: number, at_once = false) {
+    const text = String(n), up = n >= this.value
+    while (this.wheels.length < text.length) {
+      const k = this.wheels.length
+      if (this.commasOn && k && k % 3 === 0) { const el = make('span', this.row, ','); this.row.insertBefore(el, this.wheels[k - 1].el); this.commas.push({ el, wide: at_once ? this.comma : 0, full: this.comma }) }
+      const el = make('b', this.row); this.row.insertBefore(el, k ? (this.commasOn && k % 3 === 0 ? this.commas.at(-1)!.el : this.wheels[k - 1].el) : null)
+      this.wheels.push({ el, a: make('i', el), b: make('i', el), at: 0, goal: 0, wide: at_once ? this.digit : 0, full: this.digit })
+    }
+    this.wheels.forEach((w, k) => {
+      const on = k < text.length, d = on ? +text[text.length - 1 - k] : 0, now = mod(w.goal)
+      w.full = on ? this.digit : 0
+      if (d !== now) w.goal += up ? (d - now + 10) % 10 : -((now - d + 10) % 10)
+      // A fast drag must not leave the wheel many turns behind.
+      while (w.goal - w.at > 12) w.at += 10
+      while (w.at - w.goal > 12) w.at -= 10
+      if (at_once) { w.at = w.goal; w.wide = w.full }
+    })
+    this.commas.forEach((c, i) => { c.full = text.length > (i + 1) * 3 ? this.comma : 0 })
+    this.value = n
+  }
+  /** Turns to `n`. `from` is only used when the wheels were at rest. */
+  turn(from: number, n: number) {
+    if (!this.box) { this.open(from); this.last = performance.now(); this.frame = requestAnimationFrame(this.tick) }
+    this.aim(n)
+  }
+  private tick = (t: number) => {
+    const k = 1 - Math.exp(-Math.min(.05, (t - this.last) / 1000) * this.pull); this.last = t
+    let busy = false
+    const near = (v: number, to: number, least: number) => { if (Math.abs(to - v) < least) return to; busy = true; return v + (to - v) * k }
+    for (const w of this.wheels) {
+      w.at = near(w.at, w.goal, .006); w.wide = near(w.wide, w.full, .1)
+      const f = Math.floor(w.at), part = w.at - f
+      w.a.textContent = String(mod(f)); w.b.textContent = String(mod(f + 1))
+      w.a.style.transform = `translateY(${part * 100}%)`; w.b.style.transform = `translateY(${(part - 1) * 100}%)`
+      w.el.style.width = `${w.wide}px`; w.el.style.opacity = String(Math.min(1, w.wide / this.digit))
+    }
+    for (const c of this.commas) { c.wide = near(c.wide, c.full, .1); c.el.style.width = `${c.wide}px`; c.el.style.opacity = String(Math.min(1, c.wide / this.comma)) }
+    // The number may get wider or narrower. The wheels glide to where the real text now stands.
+    const real = (this.host.firstElementChild!.getBoundingClientRect().left - this.host.getBoundingClientRect().left) / this.scale() + (this.prefix ? 0 : 1)
+    this.left = Number.isNaN(this.left) ? real : near(this.left, real, .3)
+    this.row.style.transform = `translateX(${this.left}px)`
+    if (busy) this.frame = requestAnimationFrame(this.tick); else this.stop()
+  }
+  stop() { cancelAnimationFrame(this.frame); this.box?.remove(); this.box = undefined; delete this.host.dataset.rolling }
+  get turning() { return !!this.box }
+}

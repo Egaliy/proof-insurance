@@ -1,11 +1,10 @@
 // The whole journey as one explicit state machine. The reducer is pure:
 // timers and storage live outside it, so every rule here can be tested.
 import { placesFor } from './work'
-import { EMPTY, FORM_STEPS, PRICES, allComplete, isComplete, limitsIn, PREMISES, tidy, withTypical, type Answers, type FormStep } from './answers'
+import { EMPTY, FORM_STEPS, PRICES, ROWS, allComplete, isComplete, limitsIn, PREMISES, tidy, withTypical, type Answers, type FormStep, type Row } from './answers'
 
-export type Screen = FormStep | 'check' | 'rating' | 'noprice' | 'quote' | 'edit' | 'accept' | 'checkout' | 'done'
+export type Screen = FormStep | 'rating' | 'noprice' | 'quote' | 'edit' | 'checkout' | 'done'
 export type RequestKind = 'quote' | 'recalc' | 'payment'
-export type EditSection = FormStep | 'employees'
 
 export interface Quote { id: string; key: string; employees: number; monthly: number }
 export interface Card { name: string; number: string; expiry: string; cvc: string }
@@ -16,12 +15,11 @@ export interface State {
   screen: Screen
   /** Form steps the visitor has pressed Continue on. */
   submitted: FormStep[]
-  /** Set while a step is reopened from the check page. */
-  fromCheck: boolean
   answers: Answers
-  /** A separate copy while editing a saved quote. Cancel simply drops it. */
+  /** A separate copy while changing a saved quote, on the price page or in the steps. Cancel simply drops it. */
   draft: Answers | null
-  editing: EditSection | null
+  /** The line that is open on the price page. */
+  editing: Row | null
   quotes: Quote[]
   quoteId: string | null
   /** The quote shown before the latest recalculation, for the comparison. */
@@ -41,7 +39,7 @@ export const TEST_CARD: Card = { name: 'Alex Morgan', number: '4242 4242 4242 42
 const NO_CARD: Card = { name: '', number: '', expiry: '', cvc: '' }
 
 export const initial: State = {
-  version: 1, screen: 'details', submitted: [], fromCheck: false, answers: EMPTY,
+  version: 1, screen: 'details', submitted: [], answers: EMPTY,
   draft: null, editing: null, quotes: [], quoteId: null, previousId: null, acceptedId: null,
   card: NO_CARD, request: null, failed: null, charges: [], policy: null,
   failNext: { quote: false, recalc: false, payment: false },
@@ -53,7 +51,7 @@ export type Action =
   | { type: 'go'; screen: Screen }
   | { type: 'requestQuote' }
   | { type: 'settled'; key: string }
-  | { type: 'openEdit'; section: EditSection }
+  | { type: 'openEdit'; row: Row }
   | { type: 'cancelEdit' }
   | { type: 'saveEdit' }
   | { type: 'accept' }
@@ -70,13 +68,12 @@ export const previousQuote = (s: State) => s.quotes.find(q => q.id === s.previou
 export const isStale = (s: State) => { const q = currentQuote(s); return !!q && q.key !== keyOf(s.answers) }
 export const isAccepted = (s: State) => !!s.quoteId && s.acceptedId === s.quoteId && !isStale(s)
 
-export function nextUnfinished(s: State): Screen {
-  return FORM_STEPS.find(f => !s.submitted.includes(f) || !isComplete(f, s.answers)) ?? 'check'
-}
+/** The first step that still needs the visitor, or null when everything is there. */
+export const nextUnfinished = (s: State): FormStep | null => FORM_STEPS.find(f => !s.submitted.includes(f) || !isComplete(f, s.answers)) ?? null
 
 /** A new kind of business may not work where the old one did. Then that question is asked again. */
 const fitting = (s: State, a: Answers): Answers =>
-  s.screen === 'details' && a.trade && a.trade !== s.answers.trade && a.premises && !placesFor(a.trade).includes(a.premises) ? { ...a, premises: '' } : a
+  s.screen === 'details' && !s.draft && a.trade && a.trade !== s.answers.trade && a.premises && !placesFor(a.trade).includes(a.premises) ? { ...a, premises: '' } : a
 
 const isForm = (x: Screen): x is FormStep => (FORM_STEPS as Screen[]).includes(x)
 
@@ -85,16 +82,13 @@ export function allowed(s: State, target: Screen): Screen {
   if (s.policy) return 'done'
   if (s.request) return s.screen
   if (currentQuote(s)) {
-    if (target === 'edit' || target === 'check' || target === 'rating' || isForm(target)) return 'edit'
-    if (target === 'accept') return isStale(s) ? 'quote' : 'accept'
+    if (target === 'edit' || isForm(target)) return target
     if (target === 'checkout') return isAccepted(s) ? 'checkout' : 'quote'
     return 'quote'
   }
-  const next = nextUnfinished(s)
-  if (target === 'noprice') return next === 'check' && limitsIn(s.answers).length ? 'noprice' : next
-  const order: Screen[] = [...FORM_STEPS, 'check']
-  const at = order.indexOf(target)
-  return at >= 0 && at <= order.indexOf(next) ? target : next
+  const open = nextUnfinished(s), next = open ?? 'questions'
+  if (target === 'noprice') return !open && limitsIn(s.answers).length ? 'noprice' : next
+  return isForm(target) && FORM_STEPS.indexOf(target) <= FORM_STEPS.indexOf(next) ? target : next
 }
 
 export function reducer(s: State, a: Action): State {
@@ -107,7 +101,7 @@ export function reducer(s: State, a: Action): State {
 
   switch (a.type) {
     case 'answer':
-      return s.screen === 'edit' && s.draft
+      return s.draft
         ? { ...s, draft: { ...s.draft, ...a.patch } }
         : currentQuote(s) ? s : { ...s, answers: fitting(s, { ...s.answers, ...a.patch }), failed: null }
 
@@ -115,30 +109,27 @@ export function reducer(s: State, a: Action): State {
       if (currentQuote(s) || !isComplete(a.step, s.answers)) return s
       const next: State = {
         // The first time through, the next steps open with typical answers.
-        ...s, answers: a.step === 'details' && (!s.submitted.includes('details') || !s.answers.premises) ? withTypical(tidy(s.answers)) : tidy(s.answers), fromCheck: false,
+        ...s, answers: a.step === 'details' && (!s.submitted.includes('details') || !s.answers.premises) ? withTypical(tidy(s.answers)) : tidy(s.answers),
         submitted: s.submitted.includes(a.step) ? s.submitted : [...s.submitted, a.step],
       }
-      const following: Screen = FORM_STEPS[FORM_STEPS.indexOf(a.step) + 1] ?? 'check'
-      return { ...next, screen: s.fromCheck ? nextUnfinished(next) : following }
+      const following = FORM_STEPS[FORM_STEPS.indexOf(a.step) + 1]
+      return following ? { ...next, screen: following } : reducer(next, { type: 'requestQuote' })
     }
 
     case 'go': {
       const screen = allowed(s, a.screen)
-      if (screen === 'edit') {
-        if (s.screen === 'edit' && !isForm(a.screen)) return s
-        const editing = isForm(a.screen) ? a.screen : s.editing ?? 'employees'
-        return { ...s, screen, draft: s.draft ?? s.answers, editing }
-      }
-      return { ...s, screen, draft: null, editing: null, fromCheck: s.screen === 'check' && isForm(screen), failed: screen === 'quote' ? s.failed : null }
+      if (currentQuote(s) && (screen === 'edit' || isForm(screen)))
+        return { ...s, screen, draft: s.draft ?? s.answers, editing: screen === 'edit' ? s.editing ?? 'employees' : null }
+      return { ...s, screen, draft: null, editing: null, failed: screen === 'quote' ? s.failed : null }
     }
 
     case 'requestQuote':
-      if (currentQuote(s) || !allComplete(s.answers)) return s
+      if (currentQuote(s) || nextUnfinished(s)) return s
       return { ...s, screen: 'rating', failed: null, request: { kind: 'quote', key: keyOf(s.answers) } }
 
     case 'openEdit':
       if (!currentQuote(s)) return s
-      return { ...s, screen: 'edit', draft: s.draft ?? s.answers, editing: a.section }
+      return { ...s, screen: 'edit', draft: s.answers, editing: a.row }
 
     case 'cancelEdit':
       return currentQuote(s) ? { ...s, screen: 'quote', draft: null, editing: null } : s
@@ -155,7 +146,7 @@ export function reducer(s: State, a: Action): State {
     }
 
     case 'accept':
-      return currentQuote(s) && !isStale(s) ? { ...s, acceptedId: s.quoteId, screen: 'checkout', card: { ...s.card, name: s.card.name || s.answers.contactName } } : s
+      return currentQuote(s) && !isStale(s) ? { ...s, draft: null, editing: null, acceptedId: s.quoteId, screen: 'checkout', card: { ...s.card, name: s.card.name || s.answers.contactName } } : s
 
     case 'card':
       return { ...s, card: { ...s.card, ...a.patch } }
@@ -211,23 +202,23 @@ function known(a: Partial<Answers>): Answers {
   const all = Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, a[k as keyof Answers] ?? v])) as unknown as Answers
   return { ...all, premises: all.premises in PREMISES ? all.premises : '' }
 }
-/** The first two steps used to be separate. */
-const step = <T,>(x: T) => (x as unknown) === 'activity' ? 'details' as T : x
+/** Pages that are gone, and where their visitors belong now. */
+const MOVED: Record<string, Screen> = { activity: 'details', check: 'questions', accept: 'quote' }
 
 export function parse(raw: string | null): State | null {
   if (!raw) return null
   try {
     const s = JSON.parse(raw) as State
     if (s.version !== 1 || typeof s.answers !== 'object' || !Array.isArray(s.quotes)) return null
-    return { ...initial, ...s, screen: step(s.screen), editing: step(s.editing), submitted: s.submitted.filter(x => FORM_STEPS.includes(x)), answers: known(s.answers), draft: s.draft && known(s.draft) }
+    return { ...initial, ...s, screen: MOVED[s.screen] ?? s.screen, editing: s.editing && (s.editing in ROWS ? s.editing : 'employees'), submitted: s.submitted.filter(x => FORM_STEPS.includes(x)), answers: known(s.answers), draft: s.draft && known(s.draft) }
   } catch { return null }
 }
 
 /** On return, an unfinished questionnaire opens at the next unfinished step. */
 export function resume(s: State): State {
   if (s.request || s.policy || currentQuote(s)) return s
-  if (s.screen === 'rating' || s.screen === 'noprice') return { ...s, screen: 'check', failed: null }
-  return { ...s, screen: nextUnfinished(s), fromCheck: false }
+  if (s.screen === 'rating' || s.screen === 'noprice') return { ...s, screen: 'questions', failed: null }
+  return { ...s, screen: nextUnfinished(s) ?? 'questions' }
 }
 
 export const hasProgress = (s: State) => JSON.stringify(s.answers) !== JSON.stringify(EMPTY)

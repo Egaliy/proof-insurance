@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Check, CircleAlert, Info, Minus, Plus, X, type LucideIcon } from 'lucide-react'
 import { wholeNumber, type Answers, type Problem } from './answers'
+import { Wheels } from './look/wheels'
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -143,14 +144,11 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
   const [settling, setSettling] = useState(false)
   const settle = useRef(0), hold = useRef(0), held = useRef(false)
   const n = wholeNumber(value)
-  // Digits roll when the number changes by a press. Typing and dragging stay instant.
-  const rolling = useRef<{ from: string; dir: number } | null>(null), stopRoll = useRef<() => void>(null), rolledAt = useRef(0)
-  const jump = (v: string, dir: number) => {
-    stopRoll.current?.()
-    if (performance.now() - rolledAt.current > 160) rolling.current = { from: latest.current, dir }
-    rolledAt.current = performance.now()
-    latest.current = v; pause(); onChange(v)
-  }
+  // Number wheels turn when the number changes by a press or a drag. After a press the ruler glides there too, and the wheels count along.
+  const box = useRef<HTMLSpanElement>(null), wheels = useRef<Wheels>(null), turning = useRef<{ from: string; glide: boolean } | null>(null)
+  const [glide, setGlide] = useState<number | null>(null), glideFrame = useRef(0), seen = useRef(0)
+  const still = () => { cancelAnimationFrame(glideFrame.current); setGlide(null); wheels.current?.stop() }
+  const jump = (v: string) => { turning.current = { from: latest.current, glide: true }; latest.current = v; pause(); onChange(v) }
   const show = (v: number) => commas ? v.toLocaleString('en-GB') : String(v)
 
   // Passing through 3 on the way to 4 should not flash a message.
@@ -159,7 +157,7 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
     const now = wholeNumber(latest.current)
     const next = now === null ? first : dir > 0 ? (Math.floor(now / step) + 1) * step : (Math.ceil(now / step) - 1) * step
     const v = show(Math.min(max, Math.max(min, next)))
-    if (v !== latest.current) jump(v, dir)
+    if (v !== latest.current) jump(v)
   }
   const stop = () => clearTimeout(hold.current)
   const press = (dir: 1 | -1) => {
@@ -168,10 +166,10 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
     const again = () => { held.current = true; move(dir); wait = Math.max(45, wait * .72); hold.current = window.setTimeout(again, wait) }
     hold.current = window.setTimeout(again, wait)
   }
-  useEffect(() => () => { clearTimeout(settle.current); clearTimeout(hold.current) }, [])
+  useEffect(() => () => { clearTimeout(settle.current); clearTimeout(hold.current); cancelAnimationFrame(glideFrame.current); wheels.current?.stop() }, [])
 
   const type = (el: HTMLInputElement) => {
-    stopRoll.current?.()
+    still()
     // Letters and endless numbers never get in.
     const raw = [...el.value].filter(c => (loose ? /[\d,.\-−]/ : /[\d,]/).test(c)).join('')
     if (raw !== el.value.replace(/[£\s]/g, '') || raw.replace(/\D/g, '').length > digits) refuse(el)
@@ -181,8 +179,22 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
     onChange(Number(raw.replaceAll(',', '')).toLocaleString('en-GB'))
   }
   useLayoutEffect(() => {
-    const how = rolling.current; rolling.current = null
-    if (how?.from && input.current && !calm()) stopRoll.current = roll(input.current, how.from, how.dir)
+    const how = turning.current, from = wholeNumber(how?.from ?? ''), to = wholeNumber(value); turning.current = null
+    if (!how || from === null || to === null || calm()) return
+    const w = wheels.current ??= new Wheels(box.current!, prefix, commas)
+    cancelAnimationFrame(glideFrame.current)
+    if (!slider || !how.glide) { setGlide(null); return w.turn(from, to) }
+    const fit = (x: number) => Math.min(slider.max, Math.max(slider.min, x)), start = glide ?? fit(from), end = fit(to), steps = Math.abs(end - start) / slider.step
+    // One step is quick, a long way takes a little longer, never more than a second.
+    const time = Math.min(1000, 260 + 190 * Math.sqrt(steps)), begun = performance.now(); let last = glide === null ? from : seen.current
+    const tick = (now: number) => {
+      const t = Math.min(1, Math.max(0, (now - begun) / time)), e = t < .5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, x = start + (end - start) * e
+      const n = t === 1 ? to : steps <= 1 ? to : Math.round(x / slider.step) * slider.step
+      if (n !== last || !w.turning) { w.turn(last, n); last = seen.current = n }
+      setGlide(t === 1 ? null : x)
+      if (t < 1) glideFrame.current = requestAnimationFrame(tick)
+    }
+    glideFrame.current = requestAnimationFrame(tick)
   }, [value])
   useLayoutEffect(() => {
     if (caret.current === null || !input.current) return
@@ -202,13 +214,13 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
     </button>
   )
   const shown = settling && problem?.kind === 'limit' ? undefined : problem
-  const at = slider ? Math.min(slider.max, Math.max(slider.min, n ?? slider.min)) : 0
+  const at = slider ? Math.min(slider.max, Math.max(slider.min, n ?? slider.min)) : 0, drawn = glide ?? at
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className={`control number ${shown ? shown.kind : ''}`}>
         {button(-1)}
-        <span className="value" onClick={() => { const el = input.current!; el.focus(); if (fresh.current && el.selectionStart === el.selectionEnd) el.select(); fresh.current = false }}>
+        <span ref={box} className="value" onClick={() => { const el = input.current!; el.focus(); if (fresh.current && el.selectionStart === el.selectionEnd) el.select(); fresh.current = false }}>
           {prefix && value && <span aria-hidden="true">{prefix}</span>}
           <input ref={input} id={id} name={id} inputMode="numeric" autoComplete="off" value={value} style={{ width: `calc(${Math.max(value.replaceAll(',', '').length, 2)}ch + ${value.split(',').length - 1} * .27em + 4px)` }}
             aria-invalid={!!shown} aria-describedby={`${hint ? `${id}-hint ` : ''}${id}-note`}
@@ -218,12 +230,12 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
         {button(1)}
       </div>
       {slider && <div className={`ruler ${n === null ? 'empty' : ''}`}>
-        <Ruler count={Math.min(41, (slider.max - slider.min) / slider.step + 1)} at={n === null ? null : (at - slider.min) / (slider.max - slider.min)} />
-        <input className="slider" type="range" aria-label={`${label}, slider`} aria-valuetext={`${prefix ?? ''}${show(at)}`} min={slider.min} max={slider.max} step={slider.step} value={at}
-          onChange={e => { stopRoll.current?.(); pause(); onChange(show(+e.target.value)) }} />
+        <Ruler count={Math.min(41, (slider.max - slider.min) / slider.step + 1)} at={n === null ? null : (drawn - slider.min) / (slider.max - slider.min)} />
+        <input className="slider" type="range" aria-label={`${label}, slider`} aria-valuetext={`${prefix ?? ''}${show(at)}`} min={slider.min} max={slider.max} step={glide === null ? slider.step : 'any'} value={drawn}
+          onChange={e => { cancelAnimationFrame(glideFrame.current); setGlide(null); turning.current = { from: latest.current, glide: false }; const v = show(Math.round(+e.target.value / slider.step) * slider.step); latest.current = v; pause(); onChange(v) }} />
       </div>}
       {ends && <p className="ends" aria-hidden="true"><span>{ends[0]}</span><span>{ends[1]}</span></p>}
-      {quick && <div className="quick">{quick.map(q => <button type="button" key={q} aria-pressed={n === q} onClick={() => { if (n !== q) jump(show(q), q > (n ?? 0) ? 1 : -1); onBlur?.() }}>{prefix}{show(q)}</button>)}</div>}
+      {quick && <div className="quick">{quick.map(q => <button type="button" key={q} aria-pressed={n === q} onClick={() => { if (n !== q) jump(show(q)); onBlur?.() }}>{prefix}{show(q)}</button>)}</div>}
       {hint && !shown && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <Note id={`${id}-note`} problem={shown} onFix={onFix} />
     </div>
@@ -262,22 +274,17 @@ export function Choices<T extends string>({ id, legend, look = 'tiles', options,
   )
 }
 
-/** A price that counts to its new value. Screen readers get the final number at once. */
-export function Price({ value, from }: { value: number; from?: number }) {
-  const [n, setN] = useState(from ?? value)
-  useEffect(() => {
-    if (from === undefined || calm()) { setN(value); return }
-    let frame = 0
-    const start = performance.now() + 450
-    const tick = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - start) / 900))
-      setN(Math.round(from + (value - from) * (1 - (1 - t) ** 3)))
-      if (t < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [value, from])
-  return <><span className="sr">£{value}</span><span aria-hidden="true">£{n}</span></>
+/** A price on number wheels. It turns when the price changes, and once when it first arrives. Screen readers get the final number at once. */
+export function Price({ value }: { value: number }) {
+  const box = useRef<HTMLSpanElement>(null), was = useRef(0)
+  useLayoutEffect(() => {
+    if (was.current === value) return
+    const from = was.current, w = new Wheels(box.current!, '£', false, 4.2)
+    was.current = value
+    if (!calm()) w.turn(from, value)
+    return () => w.stop()
+  }, [value])
+  return <><span className="sr">£{value}</span><span className="price-box" aria-hidden="true" ref={box}><span>£</span><span>{value}</span></span></>
 }
 
 /** Where the visitor stands with the price. App fills it in, so every screen shows the same words. */
@@ -363,23 +370,6 @@ function ghostOf(control: HTMLElement, input: HTMLInputElement) {
     fontFamily: look.fontFamily, fontSize: look.fontSize, fontWeight: look.fontWeight, lineHeight: look.lineHeight, letterSpacing: look.letterSpacing, fontVariantNumeric: look.fontVariantNumeric, padding: look.padding, justifyContent: look.textAlign === 'center' ? 'center' : 'start',
   })
   return ghost
-}
-
-/** Changed digits slide out and the new ones slide in. Returns a way to stop early. */
-function roll(input: HTMLInputElement, from: string, dir: number) {
-  const control = input.closest<HTMLElement>('.control')!, to = input.value, ghost = ghostOf(control, input)
-  ;[...to].forEach((c, i) => {
-    const old = from[from.length - (to.length - i)], s = document.createElement('b')
-    s.textContent = c
-    ghost.append(s)
-    if (old === c) return
-    const wait = (to.length - 1 - i) * 18
-    s.animate([{ transform: `translateY(${dir * 75}%)`, opacity: 0, filter: 'blur(3px)' }, { transform: 'none', opacity: 1, filter: 'none' }], { duration: 260, delay: wait, fill: 'backwards', easing: 'cubic-bezier(.2, .8, .3, 1)' })
-  })
-  control.append(ghost); control.dataset.typing = ''
-  const stop = () => { clearTimeout(timer); if (ghost.isConnected) { ghost.remove(); delete control.dataset.typing } }
-  const timer = setTimeout(stop, 260 + to.length * 18)
-  return stop
 }
 
 /** Letters appear one by one over the real field, which already holds the full answer. Returns how long it takes. */

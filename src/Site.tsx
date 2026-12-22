@@ -1,6 +1,7 @@
 // The site around the quote: header, menus, footer. Every link opens a short page on top of the form, so no answer is lost.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Camera, ChevronDown, Coffee, Croissant, Flower2, Hammer, Menu, Phone, Scissors, ShieldCheck, ShoppingBag, SprayCan, Tag, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Wordmark } from './look'
 
 interface Page { title: string; lead: string; body: ReactNode }
 const List = ({ items }: { items: string[] }) => <ul>{items.map(t => <li key={t}>{t}</li>)}</ul>
@@ -62,7 +63,7 @@ export function SiteHeader({ open, calm }: { open: Open; calm?: boolean }) {
   return (
     <header className="site-head" ref={root}>
       <div className="wide">
-        <button className="logo" onClick={() => go('about')}><span>Proof</span> <small>Insurance</small></button>
+        <button className="logo" onClick={() => go('about')}><Wordmark /></button>
         {!calm && <nav aria-label="Site">
           <button {...toggle('cover')}>Cover<ChevronDown aria-hidden="true" /></button>
           <button {...toggle('trades')}>Businesses<ChevronDown aria-hidden="true" /></button>
@@ -91,7 +92,7 @@ export function SiteFooter({ open, calm, children }: { open: Open; calm?: boolea
   return (
     <footer className="site-foot" data-calm={calm || undefined}><div className="wide">
       {!calm && <div className="foot-top">
-        <div className="foot-brand"><p className="logo"><span>Proof</span> <small>Insurance</small></p><p>Insurance for small businesses, in plain words.</p></div>
+        <div className="foot-brand"><Wordmark /><p>Insurance for small businesses, in plain words.</p></div>
         {columns.map(([title, links]) => <nav key={title} aria-label={`${title} links`}><h2>{title}</h2><ul>{links.map(([id, name]) => <li key={id}><button onClick={() => open(id)}>{name}</button></li>)}</ul></nav>)}
       </div>}
       <p className="legal">Design assignment. Proof is not a real insurer, and nothing here is real cover.{children}</p>

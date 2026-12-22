@@ -4,7 +4,7 @@ import {
   Landmark, Laptop, MoonStar, Music, Package, PartyPopper, PawPrint, PenTool, Pencil, Sailboat, Scissors, Search, ShieldCheck, ShieldHalf, ShoppingBag, Sparkles, SprayCan, Sprout, TrainFront, TreeDeciduous, TreePine,
   Building2, CalendarCheck, CalendarDays, DoorOpen, FileClock, KeyRound, MapPin, ShieldOff, Store, Truck, Waves, Wheat, Wrench, X, type LucideIcon,
 } from 'lucide-react'
-import { TERMS, TODAY, wholeNumber, type Answers, type Field, type FormStep, type Problems } from './answers'
+import { TERMS, TODAY, wholeNumber, type Answers, type Field, type FormStep, type Problems, type Row } from './answers'
 import { areaOf, emailTypo, emails, formatPostcode, nameCase, postcodeRest, same, towns } from './suggest'
 import { example, findAddresses, findCodes, findTown, findTowns, useLive, type Found } from './lookup'
 import { leasedLabel, placesFor } from './work'
@@ -21,6 +21,8 @@ export interface FormProps {
   found: Problems
   /** Called when the visitor leaves a field, so it can be checked. */
   touch: (f: Field) => void
+  /** Just this one line of the price page. */
+  only?: Row
   /** How many cards are on the page. All of them when this is left out. */
   shown?: number
   /** Brings in the card with this number. */
@@ -126,7 +128,8 @@ function Crest({ town, plain }: { town: string; plain?: boolean }) {
   return <span className="crest" key={town} aria-hidden="true"><svg viewBox="0 0 28 32"><path d="M2 3.5C6 3.5 10.500 3 14 1c3.500 2 8 2.500 12 2.500V17c0 7-5.500 11.500-12 14C7.500 28.500 2 24 2 17Z" /></svg><I /></span>
 }
 
-function Details({ shown = 9, ...p }: FormProps) {
+function Details({ shown = 9, only, ...p }: FormProps) {
+  const has = (r: Row) => !only || only === r
   const { a, set, problems, found, touch } = p
   const text = (f: 'businessName' | 'street' | 'town' | 'postcode' | 'contactName' | 'email') =>
     ({ id: f, value: a[f], onChange: (v: string) => set({ [f]: v }), problem: problems[f], valid: !found[f], onBlur: () => { if (a[f].trim()) touch(f) } })
@@ -142,7 +145,7 @@ function Details({ shown = 9, ...p }: FormProps) {
   // One pick fills all it can and moves on to the first thing we cannot know.
   const use = (k: Found) => {
     const { street, town, postcode, lacks } = k, whole = postcode.length > 4
-    if (!lacks) { showFilled(a.contactName ? 'main .primary' : '#contactName'); set({ street, town, postcode }); return p.reveal?.(3) }
+    if (!lacks) { showFilled(a.contactName ? 'main .primary' : '#contactName'); set({ street, town, postcode }); return p.reveal?.(2) }
     set({ street: lacks === 'number' ? ` ${street}` : street, town, postcode })
     const next = document.getElementById(lacks === 'postcode' && !whole ? 'postcode' : 'street') as HTMLInputElement
     // The number goes in front of the street, the rest of the postcode after its letters.
@@ -171,11 +174,10 @@ function Details({ shown = 9, ...p }: FormProps) {
   }
   const typo = emailTypo(a.email)
   return <>
-    <Activity {...p} />
-    {shown > 1 && <div className="card reveal" data-card="1">
-      <TextField label="Business name" autoComplete="organization" {...text('businessName')} />
-      {/* The address grows out of the same card: both say which business this is. */}
-      {shown > 2 && <div className="more reveal" data-card="2" onFocus={e => setOn(e.target.id)} onBlur={() => { setOn(''); setTownTyped(false) }}>
+    {has('trade') && <Activity {...p} />}
+    {shown > 1 && (has('businessName') || has('address')) && <div className="card reveal" data-card="1">
+      {has('businessName') && <TextField label="Business name" autoComplete="organization" {...text('businessName')} />}
+      {has('address') && <div className="more" onFocus={e => setOn(e.target.id)} onBlur={() => { setOn(''); setTownTyped(false) }}>
       <TextField label="Building and street" autoComplete="off" suggest={places} status={status} source="Address search © OpenStreetMap contributors" hint="Type your street or postcode and pick your address." {...text('street')} />
       <div className="pair">
         <TextField label="Town or city" autoComplete="off" only={/[\p{L}\s'.-]/u} max={40} lead={<Crest town={a.town} />} {...text('town')}
@@ -187,7 +189,7 @@ function Details({ shown = 9, ...p }: FormProps) {
       </div>
       </div>}
     </div>}
-    {shown > 3 && <div className="card reveal" data-card="3">
+    {shown > 2 && has('contact') && <div className="card reveal" data-card="2">
       <TextField label="Your name" autoComplete="name" only={/[\p{L}\s'’.-]/u} max={60} {...text('contactName')} onBlur={() => { if (a.contactName.trim()) { set({ contactName: nameCase(a.contactName) }); touch('contactName') } }} />
       <TextField label="Email" type="email" inputMode="email" autoComplete="email" hint="For your quote and policy. This demo sends no emails." {...text('email')}
         suggest={emails(a.email).map(e => ({ key: e, label: e, pick: () => set({ email: e }) }))} />
@@ -196,7 +198,7 @@ function Details({ shown = 9, ...p }: FormProps) {
   </>
 }
 
-function Cover({ a, set, problems, touch }: FormProps) {
+function Cover({ a, set, problems, touch, only }: FormProps) {
   const option = (on: boolean, change: (v: boolean) => void, I: LucideIcon, name: string, amount: string, text: string) => (
     <label>
       <input type="checkbox" checked={on} onChange={e => change(e.target.checked)} />
@@ -223,7 +225,7 @@ function Cover({ a, set, problems, touch }: FormProps) {
           digits={7} ends={['£1,000', '£50,000 and up']} value={a.equipmentAmount} onChange={equipmentAmount => set({ equipmentAmount })} problem={problems.equipmentAmount} onBlur={() => touch('equipmentAmount')} quick={[5000, 10000, 15000, 25000]} onFix={set} />
       </div>
     )}
-    <Excluded />
+    {!only && <Excluded />}
   </>
 }
 
@@ -253,41 +255,42 @@ function turnoverNote(n: number | null) {
   if (n >= 1_000_000) return 'Seven figures. Congratulations, the drinks are on you.'
   return `Before costs. That is about £${Math.round(n / 12).toLocaleString('en-GB')} a month.`
 }
-function Questions({ hideEmployees, ...p }: FormProps & { hideEmployees?: boolean }) {
+function Questions({ only, ...p }: FormProps) {
+  const has = (r: Row) => !only || only === r
   const { a, set, problems, touch } = p
   const [other, setOther] = useState(!!a.startDate && a.startDate !== TODAY)
   const later = other
   const sales = wholeNumber(a.turnover)
   const fits = placesFor(a.trade), work = a.premises && !fits.includes(a.premises) ? [...fits, a.premises] : fits
   return <>
-    <div className="card" data-card="0">
+    {has('premises') && <div className="card" data-card="0">
       <Choices id="premises" legend="Where do you work from?" look="tiles icons" value={a.premises} onChange={premises => set({ premises })} problem={problems.premises} onFix={set}
         options={work.map(value => ({ value, ...WORK[value], ...(value === 'leased' ? { label: leasedLabel(a.trade), ...(leasedLabel(a.trade) === 'One leased shop' ? {} : { icon: DoorOpen }) } : {}) }))} />
-    </div>
-    <div className="card" data-card="1">
-      <NumberField id="turnover" label="Yearly turnover" hint={turnoverNote(sales)} prefix="£" commas
+    </div>}
+    {(has('turnover') || has('employees') || has('tradingSince')) && <div className="card" data-card="1">
+      {has('turnover') && <NumberField id="turnover" label="Yearly turnover" hint={turnoverNote(sales)} prefix="£" commas
         step={10000} min={0} first={100000} max={999_999_999} digits={9} slider={{ min: 0, max: 1_000_000, step: 5000 }} ends={['£0', '£1 million and up']} less="£10,000 less" more="£10,000 more"
-        value={a.turnover} onChange={turnover => set({ turnover })} problem={problems.turnover} onBlur={() => a.turnover && touch('turnover')} quick={[50000, 100000, 250000, 500000]} />
-      {!hideEmployees && <Employees {...p} />}
-      <YearField id="tradingSince" label="Trading since" value={a.tradingSince} onChange={tradingSince => set({ tradingSince })} problem={problems.tradingSince} onBlur={() => a.tradingSince && touch('tradingSince')} />
-    </div>
-    <div className="card" data-card="2">
-      <Choices id="claims" legend="Past insurance claims" look="switch" value={a.claims} onChange={claims => set({ claims })} problem={problems.claims} onFix={set}
-        options={[{ value: 'none', label: 'None', icon: ShieldCheck }, { value: 'some', label: 'One or more', icon: FileClock }]} />
-      <Choices id="start" legend="When should cover start?" look="switch" value={later ? 'later' : a.startDate === TODAY ? 'today' : ''}
+        value={a.turnover} onChange={turnover => set({ turnover })} problem={problems.turnover} onBlur={() => a.turnover && touch('turnover')} quick={[50000, 100000, 250000, 500000]} />}
+      {has('employees') && <Employees {...p} />}
+      {has('tradingSince') && <YearField id="tradingSince" label="Trading since" value={a.tradingSince} onChange={tradingSince => set({ tradingSince })} problem={problems.tradingSince} onBlur={() => a.tradingSince && touch('tradingSince')} />}
+    </div>}
+    {(has('claims') || has('startDate')) && <div className="card" data-card="2">
+      {has('claims') && <Choices id="claims" legend="Past insurance claims" look="switch" value={a.claims} onChange={claims => set({ claims })} problem={problems.claims} onFix={set}
+        options={[{ value: 'none', label: 'None', icon: ShieldCheck }, { value: 'some', label: 'One or more', icon: FileClock }]} />}
+      {has('startDate') && <Choices id="start" legend="When should cover start?" look="switch" value={later ? 'later' : a.startDate === TODAY ? 'today' : ''}
         onChange={v => { setOther(v === 'later'); set({ startDate: v === 'today' ? TODAY : '' }); if (v === 'later') follow('.date', '#startDate') }} problem={later ? undefined : problems.startDate} onFix={set}
         options={[{ value: 'today', label: 'Today, 7 Dec', icon: CalendarCheck }, { value: 'later', label: 'Another date', icon: CalendarDays }]}>
         {later && <div className="reveal date"><DateField id="startDate" label="Start date" value={a.startDate}
           onChange={startDate => set({ startDate })} problem={problems.startDate} onBlur={() => a.startDate && touch('startDate')} /></div>}
-      </Choices>
-    </div>
+      </Choices>}
+    </div>}
   </>
 }
 
-export function StepForm({ step, hideEmployees, ...p }: FormProps & { step: FormStep; hideEmployees?: boolean }) {
+export function StepForm({ step, ...p }: FormProps & { step: FormStep }) {
   switch (step) {
     case 'details': return <Details {...p} />
     case 'cover': return <Cover {...p} />
-    case 'questions': return <Questions {...p} hideEmployees={hideEmployees} />
+    case 'questions': return <Questions {...p} />
   }
 }

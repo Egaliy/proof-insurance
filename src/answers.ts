@@ -62,7 +62,7 @@ export const STEP_FIELDS: Record<FormStep, (keyof Answers)[]> = {
 
 /** Each step is one page. Its cards come one at a time, the next when the one before is answered. */
 export const STEP_CARDS: Record<FormStep, Field[][]> = {
-  details: [['trade'], ['businessName'], ['street', 'town', 'postcode'], ['contactName', 'email']],
+  details: [['trade'], ['businessName', 'street', 'town', 'postcode'], ['contactName', 'email']],
   cover: [['coverChoice', 'equipmentAmount']],
   questions: [['premises'], ['turnover', 'employees', 'tradingSince'], ['claims', 'startDate']],
 }
@@ -75,9 +75,16 @@ export function withTypical(a: Answers): Answers {
 }
 
 /** Answers that still are what we put in. An insurer has to ask about these again: the visitor signs for them. */
-export function stillTypical(a: Answers): string[] {
-  const names: [keyof Answers, string][] = [['turnover', 'yearly turnover'], ['employees', 'employees'], ['tradingSince', 'trading since']]
-  return names.filter(([f]) => a[f] === SAMPLE[f]).map(([, n]) => n)
+export const stillTypical = (row: Row, a: Answers) => (row === 'turnover' || row === 'employees' || row === 'tradingSince') && a[row] === SAMPLE[row]
+
+/** One line of the price page. Each opens on its own, right where it stands. */
+export type Row = 'trade' | 'businessName' | 'address' | 'contact' | 'cover' | 'premises' | 'turnover' | 'employees' | 'tradingSince' | 'claims' | 'startDate'
+export const ROWS: Record<Row, { step: FormStep; fields: Field[] }> = {
+  trade: { step: 'details', fields: ['trade'] }, businessName: { step: 'details', fields: ['businessName'] },
+  address: { step: 'details', fields: ['street', 'town', 'postcode'] }, contact: { step: 'details', fields: ['contactName', 'email'] },
+  cover: { step: 'cover', fields: ['coverChoice', 'equipmentAmount'] },
+  premises: { step: 'questions', fields: ['premises'] }, turnover: { step: 'questions', fields: ['turnover'] }, employees: { step: 'questions', fields: ['employees'] },
+  tradingSince: { step: 'questions', fields: ['tradingSince'] }, claims: { step: 'questions', fields: ['claims'] }, startDate: { step: 'questions', fields: ['startDate'] },
 }
 
 /** `error`: the answer is missing or wrong. `limit`: the answer is fine, but there is no price for it. */
@@ -207,24 +214,6 @@ export function coverDates(a: Answers) {
   return `${dateText(a.startDate)} to ${dateText(new Date(Date.UTC(y + 1, m - 1, d - 1)).toISOString().slice(0, 10))}`
 }
 
-export const SECTION_TITLES: Record<FormStep, string> = {
-  details: 'Your business', cover: 'Your cover', questions: 'How you work',
-}
-
-export function summary(step: FormStep, a: Answers): [label: string, value: string][] {
-  switch (step) {
-    case 'details': return [
-      ['Business activity', activityText(a)],
-      ['Business name', a.businessName], ['Address', addressText(a)],
-      ['Contact', a.contactName], ['Email', a.email]]
-    case 'cover': return [
-      ['Cover', listWords([a.liability && 'Public liability', a.equipment && 'business equipment'].filter(Boolean) as string[])],
-      ...(a.equipment ? [['Equipment cover amount', `£${a.equipmentAmount}`] as [string, string]] : [])]
-    case 'questions': return [
-      ['Premises', !a.premises ? '' : a.premises === 'leased' && leasedLabel(a.trade) !== 'One leased shop' ? leasedLabel(a.trade) : PREMISES[a.premises]],
-      ['Trading since', a.tradingSince], ['Yearly turnover', `£${a.turnover}`], ['Employees', a.employees],
-      ['Past insurance claims', a.claims === 'none' ? 'None' : 'One or more'], ['Cover starts', dateText(a.startDate)]]
-  }
-}
+export const premisesText = (a: Answers) => !a.premises ? '' : a.premises === 'leased' && leasedLabel(a.trade) !== 'One leased shop' ? leasedLabel(a.trade) : PREMISES[a.premises]
 
 export const TERMS = { liabilityLimit: '£1 million', excess: '£250', reference: 'DEMO-WB-001', payments: 12 }
