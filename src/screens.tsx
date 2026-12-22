@@ -207,11 +207,11 @@ export function QuoteScreen({ state, dispatch }: P) {
   walk.current = e => {
     const el = e.target as HTMLElement
     if (e.defaultPrevented || open || busy) return
-    const stops = [...document.querySelectorAll<HTMLElement>('main h1, main .answers .quiet, #agree')], at = stops.indexOf(el), box = document.getElementById('agree')
+    const stops = [...document.querySelectorAll<HTMLElement>('main h1, main .answers .quiet, #agree, #accept .primary')], at = stops.indexOf(el), box = document.getElementById('agree')
     if (at < 0) return
     const to = e.key === 'ArrowDown' ? stops[at + 1] : e.key === 'ArrowUp' ? stops[at - 1] : e.key === 'Enter' && el.matches('h1') ? box : null
     if (to) { e.preventDefault(); to.focus({ preventScroll: true }); to.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }) }
-    else if (e.key === 'Enter' && el === box && !ticked) { e.preventDefault(); if (!e.repeat) box.click() }
+    else if (e.key === 'Enter' && el === box) { e.preventDefault(); if (!e.repeat) box.click() }
   }
   const line = (row: Row) => <li key={row} data-open={open === row || undefined}>
     <h3 className={open === row && row !== 'cover' ? 'sr' : ''}>{NAMES[row]}</h3>

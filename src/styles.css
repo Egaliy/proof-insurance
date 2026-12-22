@@ -56,7 +56,7 @@ h2 { font-size: 18px; line-height: 1.35; font-weight: 650; letter-spacing: -.012
 .number { height: 60px; padding: 6px; } .number .value { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 21px; font-weight: 600; letter-spacing: -.01em; cursor: text; }
 .number .value input { flex: none; max-width: 100%; padding: 0 1px; font: inherit; font-variant-numeric: tabular-nums; text-align: center; letter-spacing: inherit; }
 .step { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 10px; background: var(--card); box-shadow: 0 1px 2px #16161626, 0 0 0 1px #1616160a; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .15s, background .15s; } .step svg { width: 19px; height: 19px; }
-.step:hover:not(:disabled) { background: var(--text); color: var(--card); } .step:active:not(:disabled) { transform: scale(.92); } .step:disabled { opacity: .35; box-shadow: none; cursor: default; }
+ .step:active:not(:disabled) { transform: scale(.92); } .step:disabled { opacity: .35; box-shadow: none; cursor: default; }
 @media (hover: none) { .step:hover:not(:disabled) { background: var(--card); color: inherit; } }
 .slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 32px; margin: 8px 0 0; background: none; cursor: pointer; }
 .slider::-webkit-slider-runnable-track { height: 6px; border-radius: 6px; background: linear-gradient(var(--text) 0 0) 0 / calc(12px + (100% - 24px) * var(--at)) 100% no-repeat var(--edge); }

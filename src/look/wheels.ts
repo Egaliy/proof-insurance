@@ -1,7 +1,8 @@
 // A counter with number wheels, like an old adding machine. Going up, the old digit leaves at the bottom and the new one comes from above.
 interface Wheel { el: HTMLElement; a: HTMLElement; b: HTMLElement; at: number; goal: number; wide: number; full: number }
 const mod = (n: number) => ((n % 10) + 10) % 10
-const fade = (off: number) => String(Math.max(0, 1 - (off * 1.2) ** 2))
+/** The digits sit on a drum: `off` is how far one has turned away, -1 above and 1 below. They stay near their place, so nothing has to be cut off. */
+const turnTo = (e: HTMLElement, off: number) => { e.style.transform = `perspective(4em) translateY(${off * 58}%) rotateX(${off * -78}deg)`; e.style.opacity = String(Math.max(0, 1 - (Math.abs(off) * 1.3) ** 2)) }
 const make = (tag: string, parent: HTMLElement, text = '') => { const e = document.createElement(tag); e.textContent = text; parent.append(e); return e }
 
 /**
@@ -60,9 +61,7 @@ export class Wheels {
       w.at = near(w.at, w.goal, .006); w.wide = near(w.wide, w.full, .1)
       const f = Math.floor(w.at), part = w.at - f
       w.a.textContent = String(mod(f)); w.b.textContent = String(mod(f + 1))
-      w.a.style.transform = `translateY(${part * 100}%)`; w.b.style.transform = `translateY(${(part - 1) * 100}%)`
-      // Nothing is cut off: a digit fades as it leaves its place.
-      w.a.style.opacity = fade(part); w.b.style.opacity = fade(1 - part)
+      turnTo(w.a, part); turnTo(w.b, part - 1)
       w.el.style.width = `${w.wide}px`; w.el.style.opacity = String(Math.min(1, w.wide / this.digit))
     }
     for (const c of this.commas) { c.wide = near(c.wide, c.full, .1); c.el.style.width = `${c.wide}px`; c.el.style.opacity = String(Math.min(1, c.wide / this.comma)) }

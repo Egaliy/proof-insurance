@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Check, CircleAlert, Info, Minus, Plus, X, type L
 import { wholeNumber, type Answers, type Problem } from './answers'
 import { Eight } from './look'
 import { Wheels } from './look/wheels'
-import { KeyHint, goOn, stand, stopsIn, withKeys } from './keys'
+import { goOn, stand, stopsIn, withKeys } from './keys'
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -183,9 +183,11 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
 
   const hold = useRef(0), held = useRef(false)
   useEffect(() => () => { clearTimeout(hold.current); cancelAnimationFrame(glideFrame.current); wheels.current?.stop() }, [])
-  const move = (dir: 1 | -1) => {
+  /** With Shift one press is ten. */
+  const move = (dir: 1 | -1, far = false) => {
+    const by = far ? step * 10 : step
     const now = wholeNumber(latest.current)
-    const next = now === null ? first : dir > 0 ? (Math.floor(now / step) + 1) * step : (Math.ceil(now / step) - 1) * step
+    const next = now === null ? first : dir > 0 ? far ? now + by : (Math.floor(now / by) + 1) * by : far ? now - by : (Math.ceil(now / by) - 1) * by
     const v = show(Math.min(max, Math.max(min, next)))
     if (v !== latest.current) jump(v)
   }
@@ -239,12 +241,12 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
   }, [value])
   const keys = (e: KeyboardEvent) => {
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
-    e.preventDefault(); move(e.key === 'ArrowUp' ? 1 : -1)
+    e.preventDefault(); move(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey)
   }
   const button = (dir: 1 | -1) => (
     <button type="button" className="step" aria-label={dir > 0 ? more : less} disabled={n !== null && (dir > 0 ? n >= max : n <= min)}
       onPointerDown={() => press(dir)} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={e => e.preventDefault()}
-      onClick={() => { if (!held.current) move(dir); held.current = false; onBlur?.() }}>
+      onClick={e => { if (!held.current) move(dir, e.shiftKey); held.current = false; onBlur?.() }}>
       {dir > 0 ? <Plus aria-hidden="true" /> : <Minus aria-hidden="true" />}
     </button>
   )
@@ -332,7 +334,6 @@ export function Actions({ children, back }: { children: ReactNode; back?: { labe
   return <><div className="clear-end" aria-hidden="true" />
     <div className="actions">
       <Blur />
-      <KeyHint />
       {back && <button type="button" className="quiet back" onClick={back.go}><Icon name="left" />{back.label ?? 'Back'}</button>}
       <p className="price-now">{useContext(PriceNow)}</p>
       {children}
