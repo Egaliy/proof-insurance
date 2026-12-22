@@ -1,39 +1,8 @@
 // The answers, how they are checked, and how they read back as text.
 
-/** Trades the search knows. Only the retail bakery has a price. `find` holds other words people type. */
-export const TRADES: { id: string; label: string; activity?: string; detail?: string; find?: string; common?: boolean }[] = [
-  { id: 'retail', label: 'Retail bakery', activity: 'Retail bakery selling bread, cakes and pastries', detail: 'Makes or sells bread, cakes and pastries', find: 'baker cake shop patisserie', common: true },
-  { id: 'cafe', label: 'Café or restaurant', find: 'cafe coffee shop food takeaway bar pub', common: true },
-  { id: 'salon', label: 'Hair or beauty salon', find: 'hairdresser barber nails spa', common: true },
-  { id: 'florist', label: 'Florist', find: 'flowers plants', common: true },
-  { id: 'shop', label: 'Shop', find: 'store retail clothes gifts books', common: true },
-  { id: 'builder', label: 'Builder', find: 'construction roofer plasterer' },
-  { id: 'plumber', label: 'Plumber', find: 'heating gas' },
-  { id: 'electrician', label: 'Electrician', find: 'wiring' },
-  { id: 'cleaner', label: 'Cleaner', find: 'cleaning window' },
-  { id: 'gardener', label: 'Gardener', find: 'landscaping' },
-  { id: 'garage', label: 'Garage', find: 'car mechanic repair' },
-  { id: 'gym', label: 'Gym or personal trainer', find: 'fitness yoga' },
-  { id: 'pets', label: 'Pet groomer', find: 'dog walker' },
-  { id: 'photo', label: 'Photographer', find: 'video film' },
-  { id: 'accountant', label: 'Accountant', find: 'bookkeeper tax' },
-  { id: 'design', label: 'Designer', find: 'graphic web studio' },
-  { id: 'consultant', label: 'Consultant', find: 'office agency it' },
-  { id: 'other', label: 'Something else', common: true },
-]
-const trade = (id: string) => TRADES.find(t => t.id === id)
-export const tradeLabel = (id: string) => trade(id)?.label ?? ''
+import { BAKERY, tradeOf } from './trades'
 
-const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-/** Trades where every typed word starts a word of the name or its other names. */
-export function findTrades(typed: string) {
-  const words = plain(typed).split(/\s+/).filter(Boolean)
-  if (!words.length) return TRADES.filter(t => t.common)
-  return TRADES.filter(t => {
-    const names = plain(`${t.label} ${t.find ?? ''}`).split(/\s+/)
-    return t.id !== 'other' && words.every(w => names.some(n => n.startsWith(w)))
-  })
-}
+export const tradeLabel = (id: string) => tradeOf(id)?.label ?? ''
 
 export interface Answers {
   /** An id from TRADES, or empty. */
@@ -109,14 +78,14 @@ function checkEmployees(raw: string): Problem | undefined {
   if (/^\d*[.,]\d+$/.test(s) && wholeNumber(s) === null) return error('Enter a whole number. Count a part-time person as 1.')
   const n = wholeNumber(s)
   if (n === null) return error('Enter a whole number using digits, like 2.')
-  if (!(n in PRICES)) return limit(`This demo only has prices for 2 or 4 employees, so it cannot price ${n}. Choose one to carry on.`, { label: 'Use 2', patch: { employees: '2' } }, { label: 'Use 4', patch: { employees: '4' } })
+  if (!(n in PRICES)) return limit(`${n >= 100 ? 'That is a lot of birthday cakes. ' : ''}This demo only has prices for 2 or 4 employees, so it cannot price ${n}. Choose one to carry on.`, { label: 'Use 2', patch: { employees: '2' } }, { label: 'Use 4', patch: { employees: '4' } })
 }
 
 export function problemsIn(step: FormStep, a: Answers): Problems {
   const p: Problems = {}
   if (step === 'activity') {
-    if (!a.trade) p.trade = error('Type your trade, or pick the closest one.')
-    else if (a.trade !== 'retail') p.trade = limit('This demo only has prices for a retail bakery.', { label: 'Use Retail bakery', patch: { trade: 'retail' } })
+    if (!tradeLabel(a.trade)) p.trade = error('Type what your business does, then pick it.')
+    else if (a.trade !== 'retail') p.trade = limit(`${tradeLabel(a.trade)}, nice. This demo only has prices for a retail bakery, though.`, { label: 'Use Retail bakery', patch: { trade: 'retail' } })
   }
   if (step === 'details') {
     if (!a.businessName.trim()) p.businessName = error('Enter the name of your business.')
@@ -178,7 +147,7 @@ export function tidy(a: Answers): Answers {
 export const listWords = (w: string[]) => w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w.at(-1)}`
 export const people = (n: number | string) => `${n} ${String(n) === '1' ? 'employee' : 'employees'}`
 
-export const activityText = (a: Answers) => trade(a.trade)?.activity ?? tradeLabel(a.trade)
+export const activityText = (a: Answers) => a.trade === BAKERY.id ? 'Retail bakery selling bread, cakes and pastries' : tradeLabel(a.trade)
 export const addressText = (a: Answers) => [a.street, a.town, a.postcode].filter(Boolean).join(', ')
 export function dateText(iso: string) {
   const [y, m, d] = iso.split('-').map(Number)

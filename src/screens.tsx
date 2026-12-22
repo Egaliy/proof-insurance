@@ -47,9 +47,8 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
         <button type="button" className="autofill" onClick={fill}><WandSparkles aria-hidden="true" />Autofill</button>
       </div>
       <StepForm step={step} a={state.answers} set={patch => dispatch({ type: 'answer', patch })} problems={shown} found={found} touch={touch} />
-      <Actions>
+      <Actions back={i > 0 && !state.fromCheck ? { go: () => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] }) } : undefined}>
         <Primary found={found}>{state.fromCheck ? 'Save and go back' : 'Continue'}</Primary>
-        {i > 0 && !state.fromCheck && <button type="button" className="quiet" onClick={() => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] })}>Back</button>}
       </Actions>
     </form>
   )
@@ -69,9 +68,8 @@ export function CheckScreen({ state, dispatch }: P) {
         <Summary rows={summary(step, state.answers)} />
       </section>
     ))}
-    <Actions>
+    <Actions back={{ go: () => dispatch({ type: 'go', screen: 'questions' }) }}>
       <button className="primary" onClick={() => dispatch({ type: 'requestQuote' })}>Get my price<Icon name="right" /></button>
-      <button className="quiet" onClick={() => dispatch({ type: 'go', screen: 'questions' })}>Back</button>
     </Actions>
   </>
 }
@@ -96,9 +94,8 @@ export function RatingScreen({ state, dispatch }: P) {
   if (state.failed) return (
     <div>
       <Heading note="Something went wrong on our side. All your answers are saved, and no quote was made.">We could not get your price</Heading>
-      <Actions>
+      <Actions back={{ label: 'Back to my answers', go: () => dispatch({ type: 'go', screen: 'check' }) }}>
         <button className="primary" onClick={() => dispatch({ type: 'requestQuote' })}>Try again</button>
-        <button className="quiet" onClick={() => dispatch({ type: 'go', screen: 'check' })}>Back to my answers</button>
       </Actions>
     </div>
   )
@@ -125,7 +122,7 @@ function CoverDetails() {
     <section className="card">
       <h2>What is covered</h2>
       <ul className="terms">
-        {row('Public liability', `Up to ${TERMS.liabilityLimit}`, 'If a customer or passer-by is hurt, or their things are damaged, because of your business.')}
+        {row('Public liability', `Up to ${TERMS.liabilityLimit}`, 'For when someone is hurt, or their things are damaged, because of your business.')}
         {row('Business equipment', '£15,000 of cover', 'For the things you use to do your work, like tools, machines or an oven.')}
         <li><span className="yes"><Icon name="info" /></span><div><h3>What you pay on an equipment claim</h3><p>This is called the excess. If a £1,000 mixer is covered by a claim, you pay £250 and we pay £750.</p></div><b>The first {TERMS.excess}</b></li>
       </ul>
@@ -146,9 +143,8 @@ export function QuoteScreen({ state, dispatch }: P) {
       <div className="price waiting"><span className="tag">Needs a new price</span><p className="amount">?</p><p>For {people(answers.employees)}</p></div>
     </div>
     <p className="plain">You can continue to payment once we have a current price.</p>
-    <Actions>
+    <Actions back={{ label: 'Change my answers', go: () => dispatch({ type: 'openEdit', section: 'employees' }) }}>
       <button className="primary" onClick={() => dispatch({ type: 'saveEdit' })}>Try again</button>
-      <button className="quiet" onClick={() => dispatch({ type: 'openEdit', section: 'employees' })}>Change my answers</button>
     </Actions>
   </>
 
@@ -173,7 +169,7 @@ export function QuoteScreen({ state, dispatch }: P) {
       <Summary rows={[['Business activity', activityText(answers)], ...summary('questions', answers).filter(([k]) => k !== 'Employees')]} />
     </section>
     <Actions>
-      <button className="primary" onClick={() => dispatch({ type: 'go', screen: 'accept' })}>Continue with £{quote.monthly} a month<Icon name="right" /></button>
+      <button className="primary" onClick={() => dispatch({ type: 'go', screen: 'accept' })}>Continue<Icon name="right" /></button>
     </Actions>
   </>
 }
@@ -216,7 +212,10 @@ export function EditScreen({ state, dispatch }: P) {
 
   return (
     <form onSubmit={save} noValidate>
-      <Heading note={stale ? 'Your last price is out of date. Save to get a new one.' : `Your £${quote.monthly} quote stays as it is until you save.`}>Change your answers</Heading>
+      <div className="heading-row">
+        <Heading note={stale ? 'Your last price is out of date. Save to get a new one.' : `Your £${quote.monthly} quote stays as it is until you save.`}>Change your answers</Heading>
+        <button type="button" className="autofill" onClick={() => { showFilled(); set({ employees: '4' }) }}><WandSparkles aria-hidden="true" />Autofill</button>
+      </div>
       <section className="card edit-count">
         <Employees {...form} found={found.questions} problems={show(found.questions)} hint={`Your quote has ${quote.employees}. Count everyone, full or part time.`} />
         {countChanged && !found.questions.employees && <p className="changed reveal"><strong>{saved.employees}</strong><Icon name="right" /><span className="sr">changes to</span><strong>{draft.employees.trim()}</strong><span>We will work out a new price when you save.</span></p>}
@@ -231,9 +230,8 @@ export function EditScreen({ state, dispatch }: P) {
             : <Summary rows={summary(step, draft).filter(([k]) => k !== 'Employees')} />}
         </section>
       ))}
-      <Actions>
+      <Actions back={{ label: 'Cancel', go: () => dispatch({ type: 'cancelEdit' }) }}>
         <button className="primary">{anything || stale ? 'Save and update price' : 'Keep my answers'}</button>
-        <button type="button" className="quiet" onClick={() => dispatch({ type: 'cancelEdit' })}>Cancel</button>
       </Actions>
     </form>
   )
@@ -245,6 +243,7 @@ export function AcceptScreen({ state, dispatch }: P) {
   const quote = currentQuote(state)!
   const [ticked, setTicked] = useState(isAccepted(state))
   const [problem, setProblem] = useState<Problem>()
+  const before = previousQuote(state)
   const total = quote.monthly * TERMS.payments
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -259,6 +258,7 @@ export function AcceptScreen({ state, dispatch }: P) {
         <ol className="schedule">
           <li><span>At checkout</span><b>£{quote.monthly}</b></li>
           <li><span>Then 11 monthly payments</span><b>£{quote.monthly} each</b></li>
+          {before && before.monthly !== quote.monthly && <li className="why"><span>£{Math.abs(quote.monthly - before.monthly)} {quote.monthly > before.monthly ? 'more' : 'less'} than your first price, because employees changed from {before.employees} to {quote.employees}</span></li>}
           <li><span>Total for 12 equal payments, no extra fees</span><b>£{total}</b></li>
         </ol>
       </section>
@@ -282,9 +282,8 @@ export function AcceptScreen({ state, dispatch }: P) {
         <p className="hint">If you change an answer later, you will need to accept again.</p>
         <Note id="agree-note" problem={problem} />
       </div>
-      <Actions>
-        <Primary ready={ticked}>Accept and go to payment</Primary>
-        <button type="button" className="quiet" onClick={() => dispatch({ type: 'go', screen: 'quote' })}>Back</button>
+      <Actions back={{ go: () => dispatch({ type: 'go', screen: 'quote' }) }}>
+        <Primary ready={ticked}>Accept and pay</Primary>
       </Actions>
     </form>
   )
@@ -349,9 +348,8 @@ export function CheckoutScreen({ state, dispatch }: P) {
       </div>
       <div className="card"><Summary rows={[['Due today', `£${quote.monthly}`], ['Then', `11 monthly payments of £${quote.monthly}`], ['Total', `£${quote.monthly * 12}, no extra fees`], ['Receipt for', state.answers.email]]} /></div>
       <p className="sr" role="status">{busy ? 'Processing your test payment' : ''}</p>
-      <Actions>
+      <Actions back={busy ? undefined : { go: () => dispatch({ type: 'go', screen: 'accept' }) }}>
         <Primary found={found} busy={busy}>{busy ? <><span className="spinner" aria-hidden="true" />Processing payment</> : state.failed === 'payment' ? `Try again, pay £${quote.monthly}` : `Pay £${quote.monthly} test payment`}</Primary>
-        {!busy && <button type="button" className="quiet" onClick={() => dispatch({ type: 'go', screen: 'accept' })}>Back</button>}
       </Actions>
     </form>
   )

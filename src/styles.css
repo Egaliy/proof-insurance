@@ -177,8 +177,8 @@ html { scroll-padding: 110px 0 130px; }
 
 /* Main button: grey with a count, then black fills in from the left */
 .primary { background: linear-gradient(var(--text) 0 0) 0 0 / 100% 100% no-repeat #dedee6; transition: background-size .45s var(--ease), color .3s, box-shadow .4s, filter .18s, transform .15s; } .primary:not([data-ready=false], [aria-disabled=true]):hover { --text: #33333d; }
-.primary[data-ready=false], [data-filling] .primary { background-size: 0% 100%; color: #565661; box-shadow: none; } [data-filling] .primary .end { opacity: 0; }
-.end { display: inline-flex; align-items: center; } .left { padding: 2px 9px; border-radius: 10px; background: #ffffffb3; font-size: 14px; font-variant-numeric: tabular-nums; }
+.primary[data-ready=false], [data-filling] .primary { background-size: 0% 100%; background-color: #ebebf0; color: #a6a6b2; box-shadow: none; cursor: not-allowed; } .primary[data-ready=false] .icon { transform: none !important; }
+.end { display: inline-flex; align-items: center; }
 .primary[aria-disabled=true] { background: var(--soft); }
 
 /* Autofill: letters come into focus one after another */
@@ -199,13 +199,43 @@ html { scroll-padding: 110px 0 130px; }
 .ruler { position: relative; height: 48px; margin-top: 12px; } .bars { position: absolute; inset: 0 10px; display: flex; justify-content: space-between; align-items: flex-end; } .bars i { width: 3px; height: 40px; margin-bottom: 4px; border-radius: 3px; background: #cfcfd9; transform-origin: bottom; transition: transform .25s var(--ease), background .2s; } .bars .on { background: var(--text); }
 .ruler .slider { position: absolute; inset: 0; height: 48px; margin: 0; touch-action: pan-y; } .ruler .slider::-webkit-slider-runnable-track { height: 48px; background: none; } .ruler .slider::-moz-range-track, .ruler .slider::-moz-range-progress { background: none; }
 .ruler .slider::-webkit-slider-thumb { width: 22px; height: 48px; margin: 0; border-radius: 11px; border: 7px solid transparent; background: var(--focus) padding-box; box-shadow: none; } .ruler .slider::-moz-range-thumb { width: 8px; height: 48px; border-radius: 8px; background: var(--focus); box-shadow: none; } .ruler .slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--focus-soft), 0 0 0 1px var(--focus); }
-.quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .quick button { flex: 1; min-height: 40px; padding: 0 10px; border-radius: 11px; background: var(--field); font-size: 15px; font-weight: 550; font-variant-numeric: tabular-nums; transition: background .18s, color .18s, transform .15s; } .quick button:hover { background: #e4e4eb; } .quick [aria-pressed=true] { background: var(--pick); color: #2f49d1; box-shadow: inset 0 0 0 1px var(--focus); }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .quick button { flex: 1; min-height: 40px; padding: 0 10px; border-radius: 11px; background: var(--field); font-size: 15px; font-weight: 550; font-variant-numeric: tabular-nums; transition: background .18s, color .18s, transform .15s; } .quick button:not([aria-pressed=true]):hover { background: #e4e4eb; } .quick [aria-pressed=true] { background: var(--pick); color: #2f49d1; box-shadow: inset 0 0 0 1px var(--focus); }
 .ruler + .hint, .quick + .hint { margin-top: 10px; }
-.team { display: flex; align-items: center; margin-top: 10px; } .team button { flex: 1; display: grid; place-items: center; height: 44px; color: #b9b9c6; transition: color .2s, transform .15s; } .team svg { width: 26px; height: 26px; fill: transparent; transition: fill .2s, transform .35s cubic-bezier(.3, 1.6, .5, 1); transform: scale(.82); } .team button:hover { color: var(--soft); } .team .on { color: var(--text); } .team .on svg { fill: currentColor; transform: none; } .team .more { width: 38px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; } .team .more:not(.on) { width: 0; }
 .ghost b { font-weight: inherit; }
-@media (max-width: 560px) { .quick { gap: 6px; } .quick button { padding: 0 6px; font-size: 14.5px; } .team svg { width: 24px; } .bars i { width: 2.5px; } }
+@media (max-width: 560px) { .quick { gap: 6px; } .quick button { padding: 0 6px; font-size: 14.5px; } .bars i { width: 2.5px; } }
 .progress:not([data-stuck]) .blur { display: none; }
 @media (max-width: 560px) { .quick { display: grid; grid-template-columns: repeat(4, 1fr); } .quick button { padding: 0; } }
 /* Where the bars do not stick, there is nothing to blur. */
 @media (max-width: 560px) { .actions:has(.secondary) .blur { display: none; } }
 @media (max-height: 480px) { .blur { display: none; } }
+
+/* Main bar: Back on the left edge, the price, the way forward on the right edge */
+.actions .primary { margin-left: auto; } .back { margin-left: -12px; padding: 0 12px; } .back .icon { transition: transform .2s var(--ease); } .back:hover .icon { transform: translateX(-3px); }
+.price-now, .price-top { color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; } .price-now { margin: 0 auto; } .price-now + .primary, .price-now + .primary ~ * { margin-left: 0; } .back ~ .price-now { margin-left: auto; } .actions > .blur + .price-now { margin-left: 0; } .price-now b, .price-top b { color: var(--text); } .price-now:empty { display: block; }
+.price-top { display: none; }
+.schedule .why { color: #2f49d1; font-size: 15px; }
+
+/* First question: the search leads */
+.search { height: 68px; border-radius: 18px; } .search > .icon { width: 24px; height: 24px; margin-left: 20px; } .search input { padding: 0 12px; font-size: 21px; font-weight: 550; } .search .rest { left: 56px; font-size: 21px; } .search .clear { margin-right: 10px; }
+.or { margin-top: 20px; font-size: 15px; color: var(--soft); } .or + .trades { margin-top: 10px; }
+.tiles.popular { grid-template-columns: repeat(4, 1fr); } .tiles.popular .pick { flex-direction: column; justify-content: center; gap: 9px; min-height: 104px; padding: 14px 6px; text-align: center; font-size: 15px; } .popular .tile-icon { width: 26px; height: 26px; } .popular .ok { display: none; }
+.tiles.found { grid-template-columns: 1fr; gap: 2px; } .tiles.found .pick { min-height: 58px; padding: 8px 12px; border-color: transparent; background: none; flex-direction: row; align-items: center; gap: 14px; } .tiles.found .pick:hover, .tiles.found .pick.active { background: var(--pick); box-shadow: none; } .tiles.one .pick { flex-direction: row; align-items: center; gap: 14px; }
+.tiles.one { grid-template-columns: 1fr; } mark { background: none; color: #2f49d1; }
+
+/* Town signs */
+.crest { position: relative; display: grid; place-items: center; flex: none; width: 28px; height: 32px; color: #fff; animation: pop .35s var(--ease); } .crest > svg:first-child { position: absolute; inset: 0; width: 28px; height: 32px; fill: #2b3a8c; } .crest > svg:last-child { position: relative; width: 15px; height: 15px; margin-bottom: 3px; stroke-width: 2.2; }
+.control > .crest { margin-left: 12px; } .control > .crest + input { padding-left: 10px; }
+.menu [role=option] { display: flex; align-items: center; gap: 12px; } .menu > p { padding: 8px 12px 5px; font-size: 13.5px; color: var(--soft); }
+
+/* Ruler ends */
+.ends { display: flex; justify-content: space-between; margin: 2px 10px 0; font-size: 13.5px; color: var(--soft); font-variant-numeric: tabular-nums; } .ends + .hint { margin-top: 8px; } .ruler.empty .slider::-webkit-slider-thumb { background-color: #b9b9c6; } .ruler.empty .slider::-moz-range-thumb { background-color: #b9b9c6; }
+@media (max-width: 700px) {
+  .price-now { display: none; } .price-top { display: block; position: absolute; right: 0; top: 12px; font-size: 13.5px; }
+  .tiles.popular { grid-template-columns: repeat(2, 1fr); gap: 8px; } .tiles.popular .pick { min-height: 88px; }
+  .search { height: 62px; } .search input, .search .rest { font-size: 19px; }
+  .actions .primary { margin-left: 0; } .actions > .primary:only-of-type { flex: 1; }
+}
+@media (max-width: 560px) { .progress > .price-top { position: absolute; right: 0; top: 12px; margin: 0; } }
+@media (max-width: 359px) { .progress > p { font-size: 12.5px !important; } .was-now { display: none; } }
+.tiles.trades.popular > .pick { align-items: center; text-align: center; }
+@media (min-width: 561px) { .price-now { display: block; } .price-top { display: none; } .actions .price-now + .primary { flex: none; } }

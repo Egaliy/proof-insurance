@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react'
-import { FORM_STEPS, type FormStep } from './answers'
-import { allowed, type Action, type Screen, type State } from './machine'
+import { FORM_STEPS, PRICES, type FormStep } from './answers'
+import { allowed, currentQuote, isStale, previousQuote, type Action, type Screen, type State } from './machine'
 import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, FormScreen, QuoteScreen, RatingScreen } from './screens'
 import { useJourney } from './useJourney'
-import { Blur, useScreenFocus } from './ui'
+import { Blur, PriceNow, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
 import './look'
 
@@ -19,6 +19,20 @@ const BUYING: { name: string; screens: Screen[] }[] = [
   { name: 'Accept', screens: ['accept'] },
   { name: 'Pay', screens: ['checkout'] },
 ]
+
+/** The price from the first question on. Before the quote there is no number, so it says when there will be one. */
+function priceNow(state: State) {
+  const quote = currentQuote(state), before = previousQuote(state)
+  if (state.request || state.policy || state.screen === 'rating') return null
+  if (!quote) {
+    const left = FORM_STEPS.length - [...FORM_STEPS as Screen[], 'check'].indexOf(state.screen)
+    return left ? <>Price in <b>{left + 1} steps</b></> : <>Your price is <b>next</b></>
+  }
+  if (isStale(state)) return <>Price <b>needs an update</b></>
+  const typed = Number(state.draft?.employees)
+  if (state.screen === 'edit' && typed in PRICES && typed !== quote.employees) return <><b>£{quote.monthly}</b> until you save</>
+  return <><b>£{quote.monthly}</b> a month{before && before.monthly !== quote.monthly && <span className="was-now">, was £{before.monthly}</span>}</>
+}
 
 function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action> }) {
   // The blur only shows once the page has moved under the steps.
@@ -37,10 +51,11 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
     <nav ref={nav} className="progress" aria-label="Steps">
       <Blur />
       <p>{buying ? 'Buying' : 'Quote'} step {at + 1} of {stages.length}<span className="sr">: {stages[at].name}</span></p>
+      <p className="price-top">{priceNow(state)}</p>
       <ol>{stages.map((s, i) => {
-        // Any step that is already open can be reached with one click.
+        // Finished steps are links back. The way forward is always the main button.
         const target = s.screens[0]
-        const open = !locked && i !== at && allowed(state, target) === target
+        const open = !locked && i < at && allowed(state, target) === target
         const look = i === at ? 'now' : i < at ? 'done' : ''
         return <li key={s.name} className={look} aria-current={i === at ? 'step' : undefined}>
           {open ? <button onClick={() => dispatch({ type: 'go', screen: target })}><span className="sr">Go to </span>{s.name}</button> : <span>{s.name}</span>}
@@ -63,7 +78,7 @@ export default function App() {
   const isForm = (FORM_STEPS as Screen[]).includes(screen)
 
   return (
-    <div className="app">
+    <PriceNow value={priceNow(state)}><div className="app">
       <div className="column">
         <header className="top">
           <p className="logo">Proof</p>
@@ -90,6 +105,6 @@ export default function App() {
         </main>
         <footer className="foot">Design assignment. Proof is not a real insurer, and nothing here is real cover.</footer>
       </div>
-    </div>
+    </div></PriceNow>
   )
 }

@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, CircleAlert, Info, Minus, Plus, UserRound, X, type LucideIcon } from 'lucide-react'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Info, Minus, Plus, X, type LucideIcon } from 'lucide-react'
 import { wholeNumber, type Answers, type Problem } from './answers'
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -39,7 +39,12 @@ export function Note({ id, problem, onFix }: { id: string; problem?: Problem; on
   )
 }
 
-export interface Suggestion { key: string; label: string; detail?: string; pick: () => void }
+/** A small shake says: that character does not belong here. */
+export function refuse(input: HTMLElement | null) {
+  if (!calm()) input?.closest('.control')?.animate([{ transform: 'none' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 220 })
+}
+
+export interface Suggestion { key: string; label: string; detail?: string; icon?: ReactNode; pick: () => void }
 interface TextProps {
   id: string; label: string; value: string; onChange: (v: string) => void
   hint?: ReactNode; problem?: Problem; onBlur?: () => void
@@ -50,8 +55,14 @@ interface TextProps {
   suggest?: Suggestion[]
   /** The rest of a fixed pattern, shown faintly after the typed text. */
   rest?: string
+  /** Shown at the start of the field. */
+  lead?: ReactNode
+  /** Only these characters can be typed. */
+  only?: RegExp; max?: number
+  /** A line under the suggestions. */
+  source?: string
 }
-export function TextField({ id, label, value, onChange, hint, problem, onBlur, type = 'text', inputMode, autoComplete, disabled, min, valid, suggest = [], rest }: TextProps) {
+export function TextField({ id, label, value, onChange, hint, problem, onBlur, type = 'text', inputMode, autoComplete, disabled, min, valid, suggest = [], rest, lead, only, max = 80, source }: TextProps) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const list = open ? suggest : []
@@ -68,20 +79,26 @@ export function TextField({ id, label, value, onChange, hint, problem, onBlur, t
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <div className={`control ${problem ? problem.kind : ''}`}>
-        <input id={id} name={id} type={type} inputMode={inputMode} autoComplete={autoComplete} value={value} disabled={disabled} min={min}
+        {lead}
+        <input id={id} name={id} type={type} maxLength={max} inputMode={inputMode} autoComplete={autoComplete} value={value} disabled={disabled} min={min}
           aria-invalid={!!problem} aria-describedby={`${hint ? `${id}-hint ` : ''}${id}-note`}
           {...(suggest.length || list.length ? { role: 'combobox', 'aria-expanded': !!list.length, 'aria-controls': `${id}-list`, 'aria-autocomplete': 'list' as const, 'aria-activedescendant': list[active] ? `${id}-${active}` : undefined } : {})}
           onFocus={() => setOpen(true)} onKeyDown={keys}
-          onChange={e => { onChange(e.target.value); setOpen(true); setActive(-1) }} onBlur={() => { setOpen(false); onBlur?.() }} />
+          onChange={e => {
+            const v = only ? [...e.target.value].filter(c => only.test(c)).join('') : e.target.value
+            if (v !== e.target.value) refuse(e.target)
+            onChange(v); setOpen(true); setActive(-1)
+          }} onBlur={() => { setOpen(false); onBlur?.() }} />
         {rest && <span className="rest" aria-hidden="true"><span>{value}</span>{rest}</span>}
         {valid && !problem && <span className="ok"><Icon name="check" /></span>}
         {!!list.length && (
           <div className="menu" id={`${id}-list`} role="listbox" aria-label={`Suggestions for ${label}`}>
             {list.map((s, i) => (
               <div key={s.key} id={`${id}-${i}`} role="option" aria-selected={i === active} className={i === active ? 'active' : ''} onMouseDown={e => e.preventDefault()} onClick={() => pick(s)}>
-                <strong>{s.label}</strong>{s.detail && <small>{s.detail}</small>}
+                {s.icon}<span><strong>{s.label}</strong>{s.detail && <small>{s.detail}</small>}</span>
               </div>
             ))}
+            {source && <p>{source}</p>}
           </div>
         )}
       </div>
@@ -102,12 +119,18 @@ interface NumberProps {
   commas?: boolean
   slider?: { min: number; max: number; step: number }
   less: string; more: string
+  /** Most digits that can be typed. */
+  digits: number
+  /** Lets a minus or a point in, so the message can explain why it does not fit. */
+  loose?: boolean
+  /** Words under the two ends of the ruler. */
+  ends?: [string, string]
   /** Common answers, one press each. */
   quick?: number[]
-  onFix?: OnFix; children?: ReactNode
+  onFix?: OnFix
 }
 /** Type it, press plus and minus, hold them, use the arrow keys, or drag. */
-export function NumberField({ id, label, value, onChange, onBlur, problem, hint, prefix, step, min = 0, max = Infinity, first, commas, slider, less, more, quick, onFix, children }: NumberProps) {
+export function NumberField({ id, label, value, onChange, onBlur, problem, hint, prefix, step, min = 0, max = Infinity, first, commas, slider, less, more, quick, onFix, digits, loose, ends }: NumberProps) {
   const input = useRef<HTMLInputElement>(null)
   const latest = useRef(value); latest.current = value
   const caret = useRef<number | null>(null)
@@ -143,11 +166,13 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
 
   const type = (el: HTMLInputElement) => {
     stopRoll.current?.()
-    const raw = el.value
-    // Anything that is not a plain number stays exactly as typed, so it can be corrected.
-    if (!commas || !/^[\d,]+$/.test(raw) || !raw.replaceAll(',', '')) return onChange(raw)
+    // Letters and endless numbers never get in.
+    const raw = [...el.value].filter(c => (loose ? /[\d,.\-−]/ : /[\d,]/).test(c)).join('')
+    if (raw !== el.value.replace(/[£\s]/g, '') || raw.replace(/\D/g, '').length > digits) refuse(el)
+    if (raw.replace(/\D/g, '').length > digits) return
+    if (!commas || !raw.replaceAll(',', '')) return onChange(raw.replace(/^,+$/, ''))
     caret.current = raw.slice(0, el.selectionStart ?? raw.length).replaceAll(',', '').length
-    onChange(Number(raw.replaceAll(',', '').slice(0, 12)).toLocaleString('en-GB'))
+    onChange(Number(raw.replaceAll(',', '')).toLocaleString('en-GB'))
   }
   useLayoutEffect(() => {
     const how = rolling.current; rolling.current = null
@@ -185,12 +210,12 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
         </span>
         {button(1)}
       </div>
-      {children}
-      {slider && <div className="ruler">
-        <Ruler at={n === null ? null : (at - slider.min) / (slider.max - slider.min)} />
+      {slider && <div className={`ruler ${n === null ? 'empty' : ''}`}>
+        <Ruler count={Math.min(41, (slider.max - slider.min) / slider.step + 1)} at={n === null ? null : (at - slider.min) / (slider.max - slider.min)} />
         <input className="slider" type="range" aria-label={`${label}, slider`} aria-valuetext={`${prefix ?? ''}${show(at)}`} min={slider.min} max={slider.max} step={slider.step} value={at}
           onChange={e => { stopRoll.current?.(); pause(); onChange(show(+e.target.value)) }} />
       </div>}
+      {ends && <p className="ends" aria-hidden="true"><span>{ends[0]}</span><span>{ends[1]}</span></p>}
       {quick && <div className="quick">{quick.map(q => <button type="button" key={q} aria-pressed={n === q} onClick={() => { if (n !== q) jump(show(q), q > (n ?? 0) ? 1 : -1); onBlur?.() }}>{prefix}{show(q)}</button>)}</div>}
       {hint && !shown && <p className="hint" id={`${id}-hint`}>{hint}</p>}
       <Note id={`${id}-note`} problem={shown} onFix={onFix} />
@@ -199,23 +224,11 @@ export function NumberField({ id, label, value, onChange, onBlur, problem, hint,
 }
 
 /** Bars that fill up to the number and rise around it. */
-function Ruler({ at }: { at: number | null }) {
-  const count = 41
+function Ruler({ at, count }: { at: number | null; count: number }) {
   return <span className="bars" aria-hidden="true">{Array.from({ length: count }, (_, i) => {
     const far = at === null ? 99 : Math.abs(i - at * (count - 1))
     return <i key={i} className={at !== null && i <= at * (count - 1) + .01 ? 'on' : ''} style={{ transform: `scaleY(${(.32 + .68 * Math.exp(-(far ** 2) / 9)).toFixed(3)})` }} />
   })}</span>
-}
-
-/** The team as people. Press one to set the number. The field above says the same to screen readers. */
-export function Team({ value, onPick }: { value: string; onPick: (v: string) => void }) {
-  const n = wholeNumber(value) ?? 0
-  return (
-    <div className="team" aria-hidden="true">
-      {Array.from({ length: 10 }, (_, i) => <button type="button" key={i} tabIndex={-1} className={i < n ? 'on' : ''} onClick={() => onPick(String(i + 1))}><UserRound /></button>)}
-      <span className={n > 10 ? 'more on' : 'more'}>{n > 10 ? `+${n - 10}` : ''}</span>
-    </div>
-  )
 }
 
 interface Option<T> { value: T; label: string; detail?: string; icon?: LucideIcon }
@@ -260,8 +273,19 @@ export function Price({ value, from }: { value: number; from?: number }) {
   return <><span className="sr">£{value}</span><span aria-hidden="true">£{n}</span></>
 }
 
-export function Actions({ children }: { children: ReactNode }) {
-  return <div className="actions"><Blur />{children}</div>
+/** Where the visitor stands with the price. App fills it in, so every screen shows the same words. */
+export const PriceNow = createContext<ReactNode>(null)
+
+/** Back on the left, the price in the middle, the way forward on the right. Tab order follows the eye. */
+export function Actions({ children, back }: { children: ReactNode; back?: { label?: string; go: () => void } }) {
+  return (
+    <div className="actions">
+      <Blur />
+      {back && <button type="button" className="quiet back" onClick={back.go}><Icon name="left" />{back.label ?? 'Back'}</button>}
+      <p className="price-now">{useContext(PriceNow)}</p>
+      {children}
+    </div>
+  )
 }
 
 /** Blur that grows towards the edge of the window. Each layer is stronger and shorter than the one before. */
@@ -270,23 +294,22 @@ export function Blur() {
 }
 
 /**
- * The main button. Grey with the number of answers left until the step is ready, then it wakes up.
- * It can still be pressed while grey: that shows what is missing, which a disabled button cannot do.
+ * The main button. Pale until the step is ready, then it wakes up.
+ * Pressing it early is not lost: that shows what is missing, which a truly disabled button cannot do.
  */
 export function Primary({ found = {}, ready = !Object.keys(found).length, busy, children }: { found?: Partial<Record<string, Problem>>; ready?: boolean; busy?: boolean; children: ReactNode }) {
   const el = useRef<HTMLButtonElement>(null)
-  const was = useRef(ready)
+  const was = useRef(ready), why = useId()
   useEffect(() => {
     if (ready && !was.current && el.current && !el.current.closest('[data-filling]')) wake(el.current)
     was.current = ready
   }, [ready])
-  const left = Object.values(found).filter(p => p?.kind === 'error').length
-  return (
-    <button ref={el} className="primary" data-ready={ready} aria-disabled={busy}>
-      {children}
-      {!busy && <span className="end">{!ready && left > 0 ? <span className="left">{left} left</span> : ready && <Icon name="right" />}</span>}
+  return <>
+    <button ref={el} className="primary" data-ready={ready} aria-disabled={busy} aria-describedby={ready ? undefined : why}>
+      {children}{!busy && <span className="end"><Icon name="right" /></span>}
     </button>
-  )
+    {!ready && <span className="sr" id={why}>Not ready yet. Press to see what is missing.</span>}
+  </>
 }
 
 function wake(button: Element) {
