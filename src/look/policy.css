@@ -129,13 +129,13 @@
 .hero-in { position: relative; transform: translateZ(34px); }
 .price-box .wheels b { height: .86em; }
 .solid { --w: 250px; position: relative; display: block; height: 190px; transform-style: preserve-3d; } .solid-in { position: absolute; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * .526); margin: calc(var(--w) * -.263) 0 0 calc(var(--w) * -.5); transform-style: preserve-3d; transform: translateZ(calc(var(--w) * .2)) rotateX(calc(14deg + var(--y) * -12deg)) rotateY(calc(-14deg + var(--x) * 18deg)) rotateZ(-20deg); }
-.solid i { position: absolute; inset: 0;  -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; background: #161616; transform: translateZ(calc(22px + var(--z) * 2.4px)); backface-visibility: visible; }
+.solid i { position: absolute; inset: 0;  -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; background: #6a675e; transform: translateZ(calc(22px + var(--z) * 2.4px)); backface-visibility: visible; }
 .floor { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 .shade { --w: 250px; --cx: 50%; --cy: calc(100% - 95px); position: absolute; left: var(--cx); top: var(--cy); width: var(--w); height: calc(var(--w) * .526); margin: calc(var(--w) * -.263) 0 0 calc(var(--w) * -.5); opacity: .22; }
 /* One light for both: what is higher above the card throws its shadow further to the side. The numbers after it are the turns of .solid-in. */
 .shade i { --cast: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, calc(.17 - var(--x) * .4), calc(.31 - var(--y) * .26), 1, 0, 0, 0, 0, 1); --deep: translateZ(calc(22px + var(--z) * 7.2px)); position: absolute; inset: 0; -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; background: #161616; transform: var(--cast) translateZ(calc(var(--w) * .2)) rotateX(calc(14deg + var(--y) * -12deg)) rotateY(calc(-14deg + var(--x) * 18deg)) rotateZ(-20deg) var(--deep); }
 .hero[data-busy] .shade i { animation: turn-shade 1.8s cubic-bezier(.5, .1, .5, .9) infinite; } @keyframes turn-shade { from { transform: var(--cast) translateZ(calc(var(--w) * .42)) scale(.82) rotateX(14deg) rotateY(-14deg) rotateZ(-20deg) var(--deep); } to { transform: var(--cast) translateZ(calc(var(--w) * .42)) scale(.82) rotateX(14deg) rotateY(346deg) rotateZ(-20deg) var(--deep); } }
-.solid .face { transform: translateZ(51.4px); background: var(--yellow); } .solid-in i:first-child { background: var(--yellow); }
+.solid .face { transform: translateZ(51.4px); background: #161616; } .solid-in i:first-child { background: #161616; }
 .hero[data-busy] .solid-in { animation: turn-over 1.8s cubic-bezier(.5, .1, .5, .9) infinite; } @keyframes turn-over { from { transform: translateZ(calc(var(--w) * .42)) scale(.82) rotateX(14deg) rotateY(-14deg) rotateZ(-20deg); } to { transform: translateZ(calc(var(--w) * .42)) scale(.82) rotateX(14deg) rotateY(346deg) rotateZ(-20deg); } } .hero[data-busy] .hero-bg .run { animation-duration: 2.6s !important; }
 @media (min-width: 641px) { .hero { min-height: 270px; grid-template-columns: minmax(0, 1fr) 42%; } .solid { height: auto; } .hero .solid { --w: 270px; } } @media (min-width: 1080px) { .hero { min-height: 330px; } .hero .solid { --w: 420px; } } @media (min-width: 1080px) and (max-height: 820px) { .hero { min-height: 250px; } .hero .solid { --w: 350px; } }
 .working { display: inline-flex; align-items: center; gap: 12px; margin-top: 44px; padding: 9px 18px 9px 12px; border-radius: 24px; background: var(--text); color: #fff; font-weight: 650; animation: in .35s var(--ease); } .working .eight { width: 40px; color: var(--yellow); } .to-pay[data-busy] b { opacity: .35; } .to-pay b { transition: opacity .3s; }
@@ -305,3 +305,12 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 .tiles.row > label { grid-template-columns: minmax(0, 1fr) !important; justify-content: stretch !important; } .tiles.row label > span { text-align: center; }
 @media (min-width: 861px) and (max-width: 1079px) { .bought { padding-top: 250px; } }
 .line .run, .wordmark .line .run { stroke-linejoin: bevel; }
+/* The sum glides to its other size, and the words under it come in softly */
+.hero .amount { transition: font-size .55s cubic-bezier(.3, .7, .2, 1); } .hero-in { box-sizing: border-box; } .hero-in > :is(.reason, .was) { animation: soft .5s var(--ease) backwards; } @keyframes soft { from { opacity: 0; transform: translateY(8px); } }
+
+/* Small phones and long words */
+.answers > li > *, .line-editor { min-width: 0; } .lead { overflow-wrap: anywhere; }
+@media (max-width: 720px) { .bank-low .control input { padding-inline: 14px 8px; } .bank-low .control > :not(input, .rest) { display: none; } }
+@media (max-width: 400px) { .hero[data-long] .hero-in { padding: 24px 20px; } .hero[data-long] .amount small { display: block; margin-top: 10px; } .actions .primary { min-width: 0; padding: 0 10px; } .actions .back { padding: 0 8px; } }
+@media (max-width: 375px) { .actions .primary { font-size: 16px; } .actions .primary .lucide-arrow-right { display: none; } .bank .control input { font-size: 16px; letter-spacing: -.02em; } .number .value { font-size: 21px; } }
+@media (max-width: 340px) { .hero:not([data-long]) .amount { font-size: 80px; } .hero-in { padding: 26px 22px; } .quick { grid-template-columns: 1fr 1fr; } .editor-end { flex-wrap: wrap; } .editor-end > * { flex: 1 0 100%; } .editor-end .primary { order: -1; } }

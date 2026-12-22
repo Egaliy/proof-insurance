@@ -34,7 +34,7 @@ export interface State {
   policy: Policy | null
   /** Reviewer switches. Each fails one attempt, then turns itself off. */
   failNext: Record<RequestKind, boolean>
-  /** Reviewer switch: a price for every team size, not just for 2 and 4. */
+  /** A price for every team size. Reviewers can switch it off, then there are only the two given prices, for 2 and 4. */
   anyTeam: boolean
 }
 
@@ -57,7 +57,7 @@ export const initial: State = {
   version: 1, screen: 'details', submitted: [], answers: EMPTY,
   draft: null, editing: null, quotes: [], quoteId: null, previousId: null, acceptedId: null,
   card: NO_CARD, request: null, failed: null, refusal: null, charges: [], policy: null,
-  failNext: { quote: false, recalc: false, payment: false }, anyTeam: false,
+  failNext: { quote: false, recalc: false, payment: false }, anyTeam: true,
 }
 
 export type Action =
@@ -224,21 +224,32 @@ export function serialise(s: State): string {
   return JSON.stringify({ ...s, card: isTest ? s.card : { ...NO_CARD, name: s.card.name } })
 }
 
-/** Drafts saved by an older version may hold questions that are gone. Only the current ones are read. */
+/** Saved data can be old, cut short or edited by hand. Every answer keeps its own kind, or starts empty. */
 function known(a: Partial<Answers>): Answers {
-  const all = Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, a[k as keyof Answers] ?? v])) as unknown as Answers
+  const all = Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => { const was = a[k as keyof Answers]; return [k, typeof was === typeof v && Array.isArray(was) === Array.isArray(v) ? was : v] })) as unknown as Answers
   return { ...all, premises: all.premises in PREMISES ? all.premises : '' }
 }
 /** Pages that are gone, and where their visitors belong now. */
 const MOVED: Record<string, Screen> = { activity: 'details', check: 'questions', noprice: 'questions', accept: 'quote' }
+const SCREENS: Screen[] = [...FORM_STEPS, 'rating', 'quote', 'edit', 'checkout', 'done']
+const isThing = (v: unknown): v is object => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 export function parse(raw: string | null): State | null {
   if (!raw) return null
   try {
     const s = JSON.parse(raw) as State
-    if (s.version !== 1 || typeof s.answers !== 'object' || !Array.isArray(s.quotes)) return null
-    const team = wholeNumber(s.answers.employees ?? '')
-    return { ...initial, ...s, anyTeam: s.anyTeam ?? (team !== null && !isGiven(team)), screen: s.request?.kind === 'recalc' ? 'quote' : MOVED[s.screen] ?? s.screen, editing: s.editing && (s.editing in ROWS ? s.editing : 'employees'), submitted: s.submitted.filter(x => FORM_STEPS.includes(x)), answers: known(s.answers), draft: s.draft && known(s.draft) }
+    if (s.version !== 1 || !isThing(s.answers) || !Array.isArray(s.quotes)) return null
+    const screen = s.request?.kind === 'recalc' ? 'quote' : MOVED[s.screen] ?? s.screen
+    const quote = s.quotes.find(q => q.id === s.quoteId)
+    // A page that needs a quote or a policy cannot open without one.
+    if (!SCREENS.includes(screen) || (screen === 'done' && !(s.policy && quote)) || ((screen === 'quote' || screen === 'edit' || screen === 'checkout') && !quote)) return { ...initial, answers: known(s.answers), anyTeam: s.anyTeam ?? true, screen: 'details' }
+    return {
+      ...initial, ...s, anyTeam: s.anyTeam ?? true, screen,
+      editing: s.editing && (s.editing in ROWS ? s.editing : 'employees'),
+      submitted: Array.isArray(s.submitted) ? s.submitted.filter(x => FORM_STEPS.includes(x)) : [],
+      answers: known(s.answers), draft: isThing(s.draft) ? known(s.draft) : null,
+      card: { ...NO_CARD, ...s.card }, failNext: { ...initial.failNext, ...s.failNext }, charges: Array.isArray(s.charges) ? s.charges : [],
+    }
   } catch { return null }
 }
 

@@ -39,7 +39,7 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
             <input type="checkbox" role="switch" checked={state.anyTeam} disabled={!!state.request || !!state.policy} onChange={e => dispatch({ type: 'anyTeam', on: e.target.checked })} />
             <span className="track" aria-hidden="true" />
             <Users className="demo-icon" aria-hidden="true" />
-            <span><strong>Any team size</strong><small>Off, there are two prices, for 2 and 4 employees, as the assignment asks.</small></span>
+            <span><strong>Any team size</strong><small>Turn it off to allow only 2 or 4 employees, the two prices in the assignment.</small></span>
           </label>
           <fieldset>
             <legend>See it break</legend>

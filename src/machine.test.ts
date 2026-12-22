@@ -11,7 +11,7 @@ const ready = run(initial, { type: 'answer', patch: SAMPLE },
   ...(['details', 'cover'] as const).map(step => ({ type: 'submitStep', step }) as Action))
 const get: Action = { type: 'submitStep', step: 'questions' }
 const quoted = settle(run(ready, get))
-const any: Action = { type: 'anyTeam', on: true }
+const any: Action = { type: 'anyTeam', on: true }, two: Action = { type: 'anyTeam', on: false }
 const editTo = (s: State, employees: string) => run(s, { type: 'openEdit', row: 'employees' }, { type: 'answer', patch: { employees } }, { type: 'saveEdit' })
 const corrected = settle(editTo(quoted, '4'))
 const atCheckout = run(corrected, { type: 'accept' }, { type: 'card', patch: TEST_CARD })
@@ -20,10 +20,11 @@ describe('employee count', () => {
   const check = (employees: string) => problemsIn('questions', { ...SAMPLE, employees }).employees
   it.each(['', ' ', '-2', '−2', '2.5', '2,5', '.5', 'two', '1e1', '--2'])('rejects %j', v => expect(check(v)?.kind).toBe('error'))
   it.each(['2', '4', ' 4 '])('has a price for %j', v => expect(check(v)).toBeUndefined())
-  it.each(['0', '1', '3', '1,000'])('has a price for %j only with the switch', v => {
+  it.each(['0', '1', '3', '1,000'])('has a price for %j unless the switch is off', v => {
     expect(check(v)?.kind).toBe('error')
     expect(problemsIn('questions', { ...SAMPLE, employees: v }, true)).toEqual({})
-    expect(editTo(quoted, v)).toMatchObject({ screen: 'edit', request: null })
+    expect(editTo(run(quoted, two), v)).toMatchObject({ screen: 'edit', request: null })
+    expect(editTo(quoted, v)).toMatchObject({ request: { kind: 'recalc' } })
   })
   it('keeps the two given prices and puts the rest on the line between them', () => {
     expect([2, 4].map(priceFor)).toEqual([65, 82])
@@ -41,14 +42,12 @@ describe('the switch for any team size', () => {
     expect(currentQuote(settle(run(s, { type: 'answer', patch: { employees: '4' } }, get)))).toMatchObject({ monthly: 82 })
   })
   it('leaves a price for 2 or 4 alone, and stays set after a reset', () => {
-    expect(run(corrected, any, off)).toEqual(corrected)
-    expect(run(big, { type: 'reset' }).anyTeam).toBe(true)
+    expect(run(corrected, off, any)).toEqual(corrected)
+    expect(run(corrected, off, { type: 'reset' }).anyTeam).toBe(false)
   })
   it('stays on for a price saved before there was a switch', () => {
     const old = JSON.parse(serialise(big)); delete old.anyTeam
     expect(parse(JSON.stringify(old))!.anyTeam).toBe(true)
-    const two = JSON.parse(serialise(quoted)); delete two.anyTeam
-    expect(parse(JSON.stringify(two))!.anyTeam).toBe(false)
   })
 })
 
@@ -212,4 +211,13 @@ describe('paying', () => {
     const s = run(atCheckout, { type: 'card', patch: { number: '5555 5555 5555 4444' } })
     expect(serialise(s)).not.toContain('5555')
   })
+})
+
+it('broken saved data never opens a page it cannot show', () => {
+  const base = JSON.parse(serialise(initial))
+  for (const bad of [{ screen: 'zzz' }, { screen: 'done', policy: null }, { screen: 'checkout', quoteId: null }, { screen: 'quote', quotes: [] }]) expect(parse(JSON.stringify({ ...base, ...bad }))?.screen).toBe('details')
+  const odd = parse(JSON.stringify({ ...base, submitted: 5, card: null, answers: { ...base.answers, businessName: 5, employees: {} } }))
+  expect(odd?.answers.businessName).toBe('')
+  expect(odd?.submitted).toEqual([])
+  expect(odd?.card.number).toBe('')
 })

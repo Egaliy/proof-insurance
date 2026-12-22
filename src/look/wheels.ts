@@ -60,7 +60,11 @@ export class Wheels {
     // The first turn is drawn at once. Without it the number would show for one frame at the left edge.
     if (rest) { this.last = performance.now(); this.tick(this.last) }
   }
+  private size = ''
   private tick = (t: number) => {
+    // The number may glide to another size while it turns. Its wheels follow.
+    const size = getComputedStyle(this.host).fontSize
+    if (size !== this.size) { if (this.size) { this.measure(); for (const w of this.wheels) if (w.full) w.full = this.digit; for (const c of this.commas) if (c.full) c.full = this.comma } this.size = size }
     const k = 1 - Math.exp(-Math.min(.05, (t - this.last) / 1000) * this.pull); this.last = t
     let busy = false
     const near = (v: number, to: number, least: number) => { if (Math.abs(to - v) < least) return to; busy = true; return v + (to - v) * k }

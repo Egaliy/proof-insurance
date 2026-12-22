@@ -6,9 +6,9 @@ import { Employees, StepForm, turnoverNote } from '../forms'
 import { Eight, Lines, Solid, Wordmark } from '../look'
 import { useTilt } from '../look/tilt'
 import { TEST_CARD, bankSays, initial, type Card, type Refusal } from '../machine'
-import { CardForm, REFUSALS, addsUp, cardProblems } from '../pay'
+import { CardForm, REFUSALS, cardProblems } from '../pay'
 import { Policy } from '../Policy'
-import { Autofill, Icon, Morph, NumberField, Price, Primary, TextField, Tick, calm } from '../ui'
+import { Autofill, Icon, Morph, NumberField, Price, Primary, Soft, TextField, Tick, calm } from '../ui'
 import { SCENES, put } from './scenes'
 
 const quiet = { problems: {} as Problems, found: {} as Problems, touch: () => {} }
@@ -80,9 +80,9 @@ function Jokes() {
     </div>
   </div>
 }
-/** New words come up line by line from below. */
+/** New words come up one after another. While only the amount in them changes, the words stay and the amount turns. */
 function Morphing({ text }: { text: string }) {
-  return <span key={text}>{text.split(' ').map((w, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{w} </span>)}</span>
+  return <span key={text.replace(/[\d,]+/g, '0')}>{text.split(' ').map((w, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{/^£[\d,]+$/.test(w) ? <Price value={wholeNumber(w.slice(1))!} /> : w} </span>)}</span>
 }
 
 function Sum() {
@@ -92,8 +92,8 @@ function Sum() {
   const price = priceFor(last.current)
   return <div className="t-sum">
     <section className="card hero leans" ref={hero} data-long={price > 999 || undefined} aria-label="Example price">
-      <div className="hero-in"><p className="amount"><Price value={price} /> <small>a month</small></p>
-        <p className="reason">{isGiven(last.current) ? `${people(last.current)}, paid monthly for 12 months, with no extra fees.` : 'An example price. The quote sells two: £65 for 2 people and £82 for 4. Demo tools has a switch for the rest.'}</p></div>
+      <Soft className="hero-in"><p className="amount"><Price value={price} /> <small>a month</small></p>
+        <p className="reason" key={String(isGiven(last.current))}>{isGiven(last.current) ? `${people(last.current)}, paid monthly for 12 months, with no extra fees.` : 'An example price. This demo was given £65 for 2 people and £82 for 4, and works out the rest from those.'}</p></Soft>
       <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span><Solid />
     </section>
     <div>
@@ -148,17 +148,6 @@ function Forgives() {
       <StepForm step="details" only="contact" a={b} set={p => setB(x => ({ ...x, ...p }))} {...quiet} found={problemsIn('details', b)} />
       <p className="t-note">It asks before it corrects your email. Leave the name field and the capitals come by themselves.</p>
     </div>
-  </div>
-}
-
-/** The check of a card number, with its working shown. */
-function CheckSum() {
-  const [d, setD] = useState([4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2])
-  const parts = d.map((n, i) => i % 2 ? n : n * 2 > 9 ? n * 2 - 9 : n * 2), sum = parts.reduce((a, b) => a + b, 0), good = addsUp(d.join(''))
-  return <div className="t-check" data-good={good || undefined}>
-    <ol>{d.map((n, i) => <li key={i}><button type="button" aria-label={`Digit ${i + 1} is ${n}. Press to change it.`} onClick={() => setD(x => x.map((v, k) => k === i ? (v + 1) % 10 : v))}><span key={n}>{n}</span></button><small>{i % 2 ? parts[i] : <b>{parts[i]}</b>}</small></li>)}</ol>
-    <div className="t-check-end"><p className="t-total">{sum}</p><p role="status">{good ? <><strong>It ends in 0, so this number is real enough to try.</strong> Press any digit to break it.</> : <><strong>It does not end in 0, so a digit is wrong.</strong> We know before the bank does.</>}</p>
-      <button type="button" className="secondary" onClick={() => setD([4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2, 4, 2])}><RotateCcw aria-hidden="true" />Put it back</button></div>
   </div>
 }
 
@@ -230,9 +219,6 @@ export default function Tour() {
       </Part>
       <Part id="typing" title="It forgives your typing" text="Nobody should fail a form because of one letter.">
         <Forgives />
-      </Part>
-      <Part id="check" className="t-black" title="Your card number has to add up" text="Every second digit counts double, and all of them together must end in 0. One wrong digit always breaks the sum.">
-        <CheckSum />
       </Part>
       <Part id="pay" title="Eight ways a payment can end" text="The form is the card itself. Pick a test card below it and see what the bank says.">
         <Pay />

@@ -325,6 +325,19 @@ export function Price({ value, busy }: { value: number; busy?: boolean }) {
   return <><span className="sr">£{value.toLocaleString('en-GB')}</span><span className="price-box" aria-hidden="true" ref={box}><span>£</span><span>{value.toLocaleString('en-GB')}</span></span></>
 }
 
+/** A box that glides to its new height when the words inside it change. */
+export function Soft({ className, children }: { className: string; children: ReactNode }) {
+  const el = useRef<HTMLDivElement>(null), was = useRef({ height: 0, width: 0 }), move = useRef<Animation>(null)
+  useLayoutEffect(() => {
+    const box = el.current!, from = move.current?.playState === 'running' ? box.offsetHeight : was.current.height
+    move.current?.cancel()
+    const now = { height: box.offsetHeight, width: box.offsetWidth }
+    if (from && from !== now.height && was.current.width === now.width && !calm()) move.current = box.animate([{ height: `${from}px` }, { height: `${now.height}px` }], { duration: 520, easing: 'cubic-bezier(.3, .7, .2, 1)' })
+    was.current = now
+  })
+  return <div ref={el} className={className}>{children}</div>
+}
+
 /** Where the visitor stands with the price. App fills it in, so every screen shows the same words. */
 export const PriceNow = createContext<ReactNode>(null)
 

@@ -6,6 +6,9 @@ export const WAIT = { quote: 3000, recalc: 2200, payment: 2200 }
 const read = () => { try { return localStorage.getItem(STORAGE_KEY) } catch { return null } }
 const write = (v: string) => { try { localStorage.setItem(STORAGE_KEY, v) } catch { /* private mode: the demo still works, it just cannot resume */ } }
 
+/** Safari stops history writes that come too fast. The back button then misses a step, the page goes on. */
+const mark = (how: 'push' | 'replace', at: { screen: Screen }) => { try { history[how === 'push' ? 'pushState' : 'replaceState'](at, '') } catch { /* too fast */ } }
+
 export function useJourney() {
   const [state, dispatch] = useReducer(reducer, initial, s => { const saved = parse(read()); return saved ? resume(saved) : s })
   const [resumed, setResumed] = useState(() => hasProgress(state) && !state.policy)
@@ -38,8 +41,8 @@ export function useJourney() {
   useEffect(() => {
     if (state.screen === 'rating') return
     const at = (history.state as { screen?: Screen } | null)?.screen
-    if (!at) history.replaceState({ screen: state.screen }, '')
-    else if (at !== state.screen) history.pushState({ screen: state.screen }, '')
+    if (!at) mark('replace', { screen: state.screen })
+    else if (at !== state.screen) mark('push', { screen: state.screen })
   }, [state.screen])
 
   useEffect(() => {
@@ -48,15 +51,15 @@ export function useJourney() {
       const asked = (e.state as { screen?: Screen } | null)?.screen
       if (!asked) return
       if (s.request) { // stay with the running request
-        history.pushState({ screen: s.request.kind === 'payment' ? 'checkout' : s.request.kind === 'recalc' ? 'quote' : 'questions' }, '')
+        mark('push', { screen: s.request.kind === 'payment' ? 'checkout' : s.request.kind === 'recalc' ? 'quote' : 'questions' })
         return
       }
       if (s.screen === 'rating') {
-        history.pushState({ screen: 'questions' }, '')
+        mark('push', { screen: 'questions' })
         dispatch({ type: 'go', screen: 'questions' })
         return
       }
-      history.replaceState({ screen: allowed(s, asked) }, '')
+      mark('replace', { screen: allowed(s, asked) })
       dispatch({ type: 'go', screen: asked })
     }
     addEventListener('popstate', onPop)

@@ -16,6 +16,8 @@ function copyOf(el: HTMLElement, screen: Screen) {
   stage.className = 'leaving'; stage.inert = true; stage.setAttribute('aria-hidden', 'true'); stage.dataset.screen = screen
   stage.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`
   stage.append(page)
+  // A copy has no React behind it, so its form must never send itself.
+  stage.addEventListener('submit', e => e.preventDefault())
   return stage
 }
 
