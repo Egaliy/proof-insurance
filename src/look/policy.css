@@ -314,3 +314,5 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 @media (max-width: 400px) { .hero[data-long] .hero-in { padding: 24px 20px; } .hero[data-long] .amount small { display: block; margin-top: 10px; } .actions .primary { min-width: 0; padding: 0 10px; } .actions .back { padding: 0 8px; } }
 @media (max-width: 375px) { .actions .primary { font-size: 16px; } .actions .primary .lucide-arrow-right { display: none; } .bank .control input { font-size: 16px; letter-spacing: -.02em; } .number .value { font-size: 21px; } }
 @media (max-width: 340px) { .hero:not([data-long]) .amount { font-size: 80px; } .hero-in { padding: 26px 22px; } .quick { grid-template-columns: 1fr 1fr; } .editor-end { flex-wrap: wrap; } .editor-end > * { flex: 1 0 100%; } .editor-end .primary { order: -1; } }
+/* The words are in front by order too, not only by depth: some browsers do not sort by depth. */
+.hero-in, .paid > :not(.hero-bg, .solid, .floor) { z-index: 2; } .leans > .solid { z-index: 1; }
