@@ -42,7 +42,7 @@ h2 { font-size: 18px; line-height: 1.35; font-weight: 650; letter-spacing: -.012
 .field > label, legend { display: block; margin-bottom: 8px; padding: 0; font-size: 15px; font-weight: 600; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
 .control { display: flex; align-items: center; height: 52px; border: 1px solid var(--edge); border-radius: 13px; background: var(--field); transition: background .18s, border-color .18s, box-shadow .18s; }
-.control:hover { background: var(--field-hover); }
+
 .control:focus-within:not(:has(button:focus)) { background: var(--card); border-color: var(--focus); box-shadow: 0 0 0 4px var(--focus-soft); }
 .control.error { background: var(--bad-soft); border-color: var(--bad); } .control.error:focus-within { border-color: var(--bad); box-shadow: 0 0 0 4px #cf2a1e1f; }
 .control input { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0 16px; border: 0; background: none; font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; border-radius: 12px; }

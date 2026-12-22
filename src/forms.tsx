@@ -279,7 +279,7 @@ export function Employees({ a, set, problems, touch, hint }: FormProps & { hint?
 }
 
 /** Dry facts for normal numbers, a smile for the unusual ones. */
-function turnoverNote(n: number | null) {
+export function turnoverNote(n: number | null) {
   if (!n) return 'Total sales in a year, before costs.'
   if (n < 1000) return 'Everyone starts somewhere. Is this for the whole year?'
   if (n >= 100_000_000) return 'With that you could buy the insurer. Worth counting the zeros again.'

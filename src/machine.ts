@@ -28,6 +28,7 @@ export interface State {
   card: Card
   request: { kind: RequestKind; key: string } | null
   failed: RequestKind | null
+  refusal: Refusal | null
   /** One entry per completed charge. The key stops a second one. */
   charges: { key: string; amount: number }[]
   policy: Policy | null
@@ -36,12 +37,24 @@ export interface State {
 }
 
 export const TEST_CARD: Card = { name: 'Alex Morgan', number: '4242 4242 4242 4242', expiry: '12 / 30', cvc: '123' }
+/** Published test numbers. The first one pays, each other one is refused in its own way. */
+export const TEST_NUMBERS: Record<string, Refusal | 'pays'> = { '4242424242424242': 'pays', '4000000000000002': 'refused', '4000000000009995': 'funds', '4000000000000069': 'expired' }
+/** Why a payment did not go through. `system` is a fault on our side, the rest is what the bank says. */
+export type Refusal = 'system' | 'refused' | 'funds' | 'expired' | 'code' | 'unknown'
+const digits = (v: string) => v.replace(/\D/g, '')
+/** The answer of the pretend bank. */
+export function bankSays(c: Card): Refusal | null {
+  const known = TEST_NUMBERS[digits(c.number)]
+  if (!known) return 'unknown'
+  if (known !== 'pays') return known
+  return digits(c.cvc) === TEST_CARD.cvc ? null : 'code'
+}
 const NO_CARD: Card = { name: '', number: '', expiry: '', cvc: '' }
 
 export const initial: State = {
   version: 1, screen: 'details', submitted: [], answers: EMPTY,
   draft: null, editing: null, quotes: [], quoteId: null, previousId: null, acceptedId: null,
-  card: NO_CARD, request: null, failed: null, charges: [], policy: null,
+  card: NO_CARD, request: null, failed: null, refusal: null, charges: [], policy: null,
   failNext: { quote: false, recalc: false, payment: false },
 }
 
@@ -150,10 +163,11 @@ export function reducer(s: State, a: Action): State {
       return currentQuote(s) && !isStale(s) ? { ...s, draft: null, editing: null, acceptedId: s.quoteId, screen: 'checkout', card: { ...s.card, name: s.card.name || s.answers.contactName } } : s
 
     case 'card':
-      return { ...s, card: { ...s.card, ...a.patch } }
+      // A changed card is a new try, so the old refusal is gone.
+      return { ...s, card: { ...s.card, ...a.patch }, failed: s.failed === 'payment' ? null : s.failed, refusal: null }
 
     case 'pay':
-      return isAccepted(s) ? { ...s, failed: null, request: { kind: 'payment', key: s.quoteId! } } : s
+      return isAccepted(s) ? { ...s, failed: null, refusal: null, request: { kind: 'payment', key: s.quoteId! } } : s
   }
 }
 
@@ -163,11 +177,13 @@ function settle(s: State, key: string): State {
   if (!r || r.key !== key) return s
   if (s.failNext[r.kind]) {
     return {
-      ...s, request: null, failed: r.kind, failNext: { ...s.failNext, [r.kind]: false },
+      ...s, request: null, failed: r.kind, refusal: r.kind === 'payment' ? 'system' : null, failNext: { ...s.failNext, [r.kind]: false },
       screen: r.kind === 'recalc' ? 'quote' : s.screen,
     }
   }
   if (r.kind === 'payment') {
+    const refusal = bankSays(s.card)
+    if (refusal) return { ...s, request: null, failed: 'payment', refusal }
     const q = currentQuote(s)!
     const charges = s.charges.some(c => c.key === key) ? s.charges : [...s.charges, { key, amount: q.monthly }]
     return {
@@ -191,8 +207,8 @@ function settle(s: State, key: string): State {
 export const STORAGE_KEY = 'proof-demo-v2'
 
 export function serialise(s: State): string {
-  // Never keep anything that is not the published test card.
-  const isTest = s.card.number.replace(/\D/g, '') === '4242424242424242'
+  // Never keep anything that is not a published test card.
+  const isTest = digits(s.card.number) in TEST_NUMBERS
   return JSON.stringify({ ...s, card: isTest ? s.card : { ...NO_CARD, name: s.card.name } })
 }
 

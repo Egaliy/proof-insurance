@@ -49,7 +49,7 @@
 .bank { position: relative; border-radius: 26px; color: #fff; transition: transform .6s var(--ease), box-shadow .6s; } .bank .field { margin: 0; } .bank label { font-size: 14px; font-weight: 600; } .bank .control { height: 54px; border-color: transparent; color: var(--text); } .bank .problem { color: #ffb4a8; font-size: 14px; } .bank .hint { color: #c9c6bd; }
 .bank.front { z-index: 2; overflow: hidden; display: grid; gap: 18px; padding: 24px 26px 26px; background: var(--text); box-shadow: 0 26px 44px -18px #161616a0; } .bank-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 34px; font-size: 14px; font-weight: 600; color: #c9c6bd; } .bank-top .wordmark { height: 34px; color: #fff; }
 .bank-low { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; align-items: start; } .bank > .eight { position: absolute; z-index: -1; top: 30px; right: 26px; width: 0; }
-.bank.front { isolation: isolate; } .bank.front > .eight { width: 250px; top: -14px; right: -64px; color: var(--yellow); rotate: -24deg; } .bank.front > .eight .track { opacity: 1; color: #34322d; }
+.bank.front { isolation: isolate; } .bank.front > .eight { width: 250px; top: -14px; right: -64px; color: var(--yellow); rotate: -24deg; } .bank.front > .eight .track { opacity: 1; color: #282723; }
 .bank-top span { position: absolute; left: 26px; top: 66px; }
 .bank.rear { z-index: 1; height: 84%; margin-left: -46px; padding: 0 18px 0 62px; display: flex; align-items: flex-end; padding-bottom: 26px; background: #2f2d28; } .bank.rear::before { content: ''; position: absolute; left: 0; right: 0; top: 30px; height: 46px; background: #0c0c0b; } .bank.rear .field { width: 100%; } .bank.rear label { white-space: nowrap; }
 .cards[data-at=cardCvc] .rear { transform: translateX(8px); } .cards[data-at=cardCvc] .front { transform: translateX(-10px) rotate(-1deg); } .pay[data-busy] .front { transform: translateX(6%) scale(.97); } .pay[data-busy] .rear { transform: translateX(-46%) scale(.94); }
@@ -60,6 +60,8 @@
   .due { display: none; } .column:not([data-wide]) .price-now { display: none; } .actions .primary { margin-left: auto; }
   h1 { font-size: 46px; line-height: 1.02; letter-spacing: -.055em; } .lead { margin-top: 12px; } .heading { margin-bottom: 30px; } .heading-row .autofill { margin-top: 5px; }
 
+}
+/* The policy itself. Small screens of the quote leave it out. */
   .policy { position: relative; z-index: 3; }
   .policy-in { position: sticky; top: 96px; display: flex; flex-direction: column; min-height: min(660px, 100svh - 200px); margin-bottom: 24px; overflow: hidden; border-radius: 36px; background: var(--card); }
   .poster { position: relative; flex: 1; display: grid; place-items: center; min-height: 190px; padding: 52px 30px 34px; background: var(--yellow); } .poster .eight { width: 100%; max-height: 210px; }
@@ -68,6 +70,7 @@
   .policy dl { margin: 14px 0 20px; } .policy dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 5px 0; font-size: 15px; } .policy dt { flex: none; color: var(--soft); } .policy dd { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; animation: in .5s var(--ease); } .policy .blank::after { content: ''; align-self: center; width: 76px; height: 3px; border-radius: 3px; background: var(--line); }
   .policy-price { display: flex; align-items: baseline; gap: 10px; font-size: 16px; font-weight: 650; color: var(--soft); } .policy-price b { font-size: 64px; font-weight: 800; line-height: .82; letter-spacing: -.07em; color: var(--text); font-variant-numeric: tabular-nums; }
 
+@media (min-width: 1080px) {
   .hero { grid-template-columns: minmax(0, 1fr) 40%; min-height: 330px; margin-bottom: 16px; border-radius: 36px; } .hero-in { align-self: center; padding: 34px 48px; } .hero .amount { font-size: 176px; line-height: .8; } .hero .amount small { font-size: 26px; } .hero .reason { max-width: 46ch; font-size: 17.5px; } .hero .amount + .reason { margin-top: 26px; } .hero .was { margin-top: 24px; font-size: 18px; }
   [data-screen=quote] .heading, [data-screen=edit] .heading { margin-bottom: 22px; } :is([data-screen=quote], [data-screen=edit]) .progress { margin-bottom: 34px; }
   .beside { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 56px; } .beside .card { padding: 30px 32px; } .beside .line-editor .card { padding: 0; }
@@ -193,7 +196,7 @@ main .field:has(.number, #trade) > label, main legend:not(.sr) { font-size: 19px
 @media (max-width: 860px) { .paid > .solid { --w: 116px; top: 18px; right: 8px; width: 130px; height: 90px; } }
 
 /* What someone types is set on the policy letter by letter */
-.policy .policy-name { font-size: calc(var(--size) * 1px); line-height: 1; word-spacing: .06em; transition: font-size .4s var(--ease); } .policy-name[data-empty] { color: var(--soft); } .written i { font-style: normal; display: inline-block; } .written .word { display: inline-block; max-width: 100%; }
+.policy .policy-name { font-size: calc(var(--size) * 1px); line-height: 1; word-spacing: .06em; transition: font-size .4s var(--ease); } .policy-name[data-empty] { color: #c4c0b4; } .written i { font-style: normal; display: inline-block; } .written .word { display: inline-block; max-width: 100%; }
 .policy dd .new { animation: letter .3s var(--wait, 0ms) var(--ease) backwards; } @keyframes letter { from { opacity: 0; transform: translateY(.35em); } }
 .policy-name .new { transform-origin: 0 100%; animation: stamp .5s var(--wait, 0ms) cubic-bezier(.3, 1.5, .5, 1) backwards; } @keyframes stamp { from { opacity: 0; color: var(--yellow-deep); transform: translateY(.55em) rotate(14deg) scale(.5); } 45% { opacity: 1; color: var(--yellow-deep); } }
 .caret { position: relative; display: inline-block; width: 0; height: .74em; } .caret::before { content: ''; position: absolute; left: .1em; top: .02em; width: .1em; height: 100%; border-radius: .05em; background: var(--yellow); opacity: 0; transform: scaleY(.2); transform-origin: 0 100%; transition: opacity .3s, transform .3s var(--ease); } .caret[data-on]::before { opacity: 1; transform: none; }
@@ -209,7 +212,7 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 .m-about .shade { --w: 330px; --cx: calc(79.17% - 23px); --cy: 50%; }
 
 /* Covered: grey paths on black, and yellow that fills them and goes on along them */
-.ways > .line > .way { stroke: #34322d; } .ways > .line > .run { stroke-dasharray: .58 .42; animation: fill 2s cubic-bezier(.6, 0, .25, 1) calc(.3s + var(--i) * .2s) backwards, run 16s linear infinite; } .ways > .line:nth-child(even) > .run { animation-duration: 2s, 21s; animation-direction: normal, reverse; } @keyframes fill { from { stroke-dasharray: 0 1; } }
+.ways > .line > .way { stroke: #242320; } .ways > .line > .run { stroke-dasharray: .58 .42; animation: fill 2s cubic-bezier(.6, 0, .25, 1) calc(.3s + var(--i) * .2s) backwards, run 16s linear infinite; } .ways > .line:nth-child(even) > .run { animation-duration: 2s, 21s; animation-direction: normal, reverse; } @keyframes fill { from { stroke-dasharray: 0 1; } }
 
 .demo-panel svg, .demo-button svg { flex: none; width: 18px; height: 18px; } .demo-button svg { width: 15px; height: 15px; } .counts dt { display: flex; align-items: center; gap: 10px; } .counts svg { color: var(--soft); }
 .flip > .demo-icon { box-sizing: border-box; width: 40px; height: 40px; padding: 11px; border-radius: 12px; background: var(--field); transition: background .2s; } .flip:has(:checked) > .demo-icon { background: var(--yellow); }
@@ -225,3 +228,35 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 /* The helper is a filled button with a filled wand */
 .autofill, .heading-row .autofill { background: var(--text); color: #fff; } .autofill:hover, .heading-row .autofill:hover { background: #33312c; } .autofill svg { color: var(--yellow); } .autofill .fill-icon > svg:first-child :is(path:first-child, path:nth-child(2)) { fill: currentColor; } .autofill:not([data-phase]) .fill-icon > svg:first-child { stroke-width: 2.4; }
 @media (max-width: 640px) { .stopped-go > * { flex: 1 0 100%; } .stopped-prices { gap: 16px 32px; } .stopped-prices dt { font-size: 14.5px; } .stopped-prices dd { font-size: 52px; } .stopped .eight { width: min(260px, 60vw); } }
+
+/* Buttons change softly: the colour, the words and the width */
+@property --btn { syntax: '<color>'; inherits: false; initial-value: #ffd60a; }
+.morph { position: relative; display: inline-flex; justify-content: center; } .morph-in { flex: none; display: inline-flex; align-items: center; gap: 8px; } .morph-old { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.primary { --btn: var(--yellow); background-image: linear-gradient(var(--btn) 0 0); transition: --btn .35s, background-size .45s var(--ease), background-color .35s, color .35s, box-shadow .35s, transform .25s var(--ease); }
+.primary[aria-disabled=true] { background: linear-gradient(var(--btn) 0 0) 0 0 / 0% 100% no-repeat var(--pick); }
+.secondary, .quiet, .autofill, .demo-button, .step, .quick button, .days button, .site-foot li button { transition: background-color .3s, color .3s, box-shadow .3s, border-color .3s, opacity .3s, transform .25s var(--ease); }
+/* The bank's answer */
+.banner.bad { align-items: center; gap: 20px; padding: 24px 26px; border: 0; border-radius: 28px; background: var(--card); animation: rise-in .5s var(--ease); } .banner.bad strong { font-size: 22px; font-weight: 800; letter-spacing: -.035em; line-height: 1.15; } .banner.bad p { margin-top: 5px; text-wrap: pretty; }
+.bad-icon { position: relative; flex: none; display: grid; place-items: center; align-self: flex-start; width: 56px; height: 56px; border-radius: 18px; background: var(--yellow); } .banner .bad-icon svg { width: 26px; height: 26px; margin: 0; color: var(--text); } .banner .bad-icon svg:last-child { box-sizing: border-box; position: absolute; right: -5px; bottom: -5px; width: 24px; height: 24px; padding: 4px; border-radius: 50%; background: var(--bad); color: #fff; stroke-width: 3.4; box-shadow: 0 0 0 3px var(--card); }
+/* Cards to try */
+.try { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 18px; } .try button { display: grid; gap: 1px; padding: 10px 6px; border-radius: 14px; background: #fff7; color: var(--text); text-align: center; transition: background-color .3s, color .3s, transform .25s var(--ease); } .try b { font-size: 14px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; } .try span { font-size: 13px; font-variant-numeric: tabular-nums; opacity: .72; } .try button:hover:not(:disabled) { background: #fff; } .try button:active { transform: scale(.96); } .try [aria-pressed=true], .try [aria-pressed=true]:hover:not(:disabled) { background: var(--text); color: #fff; } .try button:focus-visible { outline: 1.5px solid var(--text); outline-offset: 2px; } .pay[data-busy] .try { opacity: .5; }
+@media (max-width: 860px) { .try { grid-template-columns: repeat(3, 1fr); } }
+
+.banner.bad { box-shadow: none; }
+/* Second buttons get a shade darker under the pointer, never the opposite colour */
+.secondary:hover, .demo-panel .secondary:hover { background: #e9e6dc; color: var(--text); } .demo-panel .secondary { box-shadow: none; }
+.done-actions .secondary:hover { background: #ffffff38; color: #fff; } .stopped .secondary:hover { background: #1616162e; }
+.done-actions .copy[aria-disabled=true], .done-actions .copy[aria-disabled=true]:hover { background: #fff0; box-shadow: inset 0 0 0 1.5px #ffffff4d; cursor: default; } .done-actions .copy[aria-disabled=true] svg { color: var(--yellow); } .done-actions button svg { width: 19px; height: 19px; }
+/* Every icon answers the pointer in its own way */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button:hover > .lucide-rotate-ccw { animation: i-turn .7s var(--ease); } @keyframes i-turn { to { rotate: -1turn; } }
+  button:hover > .lucide-wand-sparkles, .autofill:not([data-phase]):hover .lucide-wand-sparkles { animation: i-wave .7s var(--ease); } @keyframes i-wave { 25% { rotate: -22deg; } 55% { rotate: 16deg; scale: 1.15; } }
+  button:hover .lucide-copy { animation: i-hop .55s var(--ease); } @keyframes i-hop { 40% { translate: 2px -4px; rotate: -8deg; } }
+  button:hover .lucide-printer { animation: i-print .6s var(--ease); } @keyframes i-print { 30% { translate: 0 -3px; } 60% { translate: 0 2px; } }
+  button:hover > .lucide-sliders-horizontal { animation: i-slide .6s var(--ease); } @keyframes i-slide { 35% { scale: -1 1; } }
+  .flip:hover > .demo-icon { animation: i-hop .55s var(--ease); }
+  .try button:hover b { translate: 0 -1px; } .try b { transition: translate .25s var(--ease); }
+}
+.flip .track { background: #edebe4; transition: background .35s; } .flip .track::after { box-shadow: 0 1px 4px #16161640; transition: transform .35s var(--ease); } .flip :checked + .track { background: var(--text); }
+.card > .more > .field:not(:last-child) { margin-bottom: 22px; }
+.demo-panel a.secondary { width: 100%; justify-content: center; margin-bottom: 8px; color: var(--text); text-decoration: none; }

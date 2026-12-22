@@ -359,10 +359,29 @@ export function Primary({ found = {}, ready = !Object.keys(found).length, busy, 
   }, [ready])
   return <>
     <button ref={el} className="primary" data-ready={ready} aria-disabled={busy} aria-describedby={ready ? undefined : why}>
-      {children}{!busy && <span className="end"><Icon name="right" /></span>}
+      <Morph id={`${busy ? 'busy' : ''}${typeof children === 'string' ? children : ''}`}>{children}{!busy && <span className="end"><Icon name="right" /></span>}</Morph>
     </button>
     {!ready && <span className="sr" id={why}>Not ready yet. Press to see what is missing.</span>}
   </>
+}
+
+/** The words of a button. When they change, the old ones leave, the new ones come, and the button grows or shrinks to fit. */
+export function Morph({ id, children }: { id: string; children: ReactNode }) {
+  const el = useRef<HTMLSpanElement>(null), was = useRef<{ id: string; width: number; copy: Node } | null>(null)
+  useLayoutEffect(() => {
+    const box = el.current!, words = box.firstElementChild as HTMLElement, before = was.current
+    box.getAnimations().forEach(a => a.cancel())
+    const width = box.offsetWidth
+    was.current = { id, width, copy: words.cloneNode(true) }
+    if (!before || before.id === id || calm()) return
+    box.querySelectorAll('.morph-old').forEach(o => o.remove())
+    const old = before.copy as HTMLElement, ease = 'cubic-bezier(.3, .7, .2, 1)'
+    old.classList.add('morph-old'); old.setAttribute('aria-hidden', 'true'); box.append(old)
+    old.animate([{ opacity: 1, transform: 'translate(-50%, -50%)' }, { opacity: 0, transform: 'translate(-50%, -115%)' }], { duration: 300, easing: ease, fill: 'forwards' }).onfinish = () => old.remove()
+    words.animate([{ opacity: 0, transform: 'translateY(65%)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 90, easing: ease, fill: 'backwards' })
+    if (before.width !== width) box.animate([{ width: `${before.width}px` }, { width: `${width}px` }], { duration: 460, easing: ease })
+  })
+  return <span className="morph" ref={el}><span className="morph-in">{children}</span></span>
 }
 
 function wake(button: Element) {

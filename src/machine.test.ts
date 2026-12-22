@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SAMPLE, coverDates, isoOf, problemsIn, withTypical, priceFor } from './answers'
 import { maskDate } from './dates'
+import { addsUp } from './pay'
 import { TEST_CARD, allowed, currentQuote, initial, isAccepted, isStale, nextUnfinished, parse, reducer, resume, serialise, type Action, type State } from './machine'
 
 const run = (s: State, ...as: Action[]) => as.reduce(reducer, s)
@@ -136,6 +137,20 @@ describe('paying', () => {
     expect(s.policy).toMatchObject({ employees: 4, monthly: 82, cardEnding: '4242' })
     expect(run(s, { type: 'pay' }, { type: 'openEdit', row: 'employees' })).toEqual(s)
     expect(allowed(s, 'checkout')).toBe('done')
+  })
+  it.each([['4000 0000 0000 0002', '123', 'refused'], ['4000 0000 0000 9995', '123', 'funds'], ['4000 0000 0000 0069', '123', 'expired'], ['4242 4242 4242 4242', '321', 'code'], ['5555 5555 5555 4444', '123', 'unknown']])('%s with %s is not charged: %s', (number, cvc, refusal) => {
+    const s = settle(run(atCheckout, { type: 'card', patch: { number, cvc } }, { type: 'pay' }))
+    expect(s).toMatchObject({ failed: 'payment', refusal, charges: [], policy: null, screen: 'checkout' })
+    expect(isAccepted(s)).toBe(true)
+    const paid = settle(run(s, { type: 'card', patch: TEST_CARD }, { type: 'pay' }))
+    expect(paid).toMatchObject({ failed: null, refusal: null, screen: 'done' }); expect(paid.charges).toHaveLength(1)
+  })
+  it('keeps no number that is not a test card', () => {
+    expect(serialise(run(atCheckout, { type: 'card', patch: { number: '5555 5555 5555 4444' } }))).not.toContain('5555')
+  })
+  it('the check sum finds a mistyped digit', () => {
+    expect(['4242 4242 4242 4242', '4000 0000 0000 9995', '5555 5555 5555 4444'].every(addsUp)).toBe(true)
+    expect(['4242 4242 4242 4243', '4242 4242 4242 2442', '4000 0000 0000 9959'].some(addsUp)).toBe(false)
   })
   it('failure keeps the quote and card, and a retry charges once', () => {
     const s = settle(run(atCheckout, { type: 'failNext', kind: 'payment', on: true }, { type: 'pay' }))

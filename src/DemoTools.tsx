@@ -1,4 +1,4 @@
-import { CreditCard, RotateCcw, ShieldCheck, SlidersHorizontal, Tag, Users, WandSparkles, type LucideIcon } from 'lucide-react'
+import { CreditCard, Eye, RotateCcw, ShieldCheck, SlidersHorizontal, Tag, Users, WandSparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { FORM_STEPS, SAMPLE } from './answers'
 import type { Action, RequestKind, State } from './machine'
@@ -34,6 +34,7 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
       {open && (
         <section id="demo-panel" className="demo-panel" aria-label="Demo tools for reviewers">
           <p>For reviewers. Customers would not see this.</p>
+          <a className="secondary" href="./tour.html" target="_blank" rel="noopener"><Eye aria-hidden="true" />What you may have missed</a>
           {!state.quoteId && !state.request && <button className="secondary" onClick={fillAll}><WandSparkles aria-hidden="true" />Autofill all steps</button>}
           <fieldset>
             <legend>Try a failure</legend>

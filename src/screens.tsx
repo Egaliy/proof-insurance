@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type ReactNode } from 'react'
-import { Copy, RotateCcw } from 'lucide-react'
+import { Check, Copy, CreditCard, Printer, RotateCcw, X } from 'lucide-react'
 import { FORM_STEPS, ROWS, SAMPLE, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, isComplete, isGiven, people, pounds, premisesText, problemsIn, stillTypical, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
 import { currentQuote, isAccepted, isStale, keyOf, previousQuote, type Action, type Card, type State } from './machine'
 import { Excluded, StepForm } from './forms'
-import { Actions, Autofill, Primary, Heading, Icon, Note, Price, Tick, calm, focusFirstProblem, follow, showFilled } from './ui'
+import { Actions, Autofill, Primary, Heading, Icon, Note, Price, Tick, calm, focusFirstProblem, follow, showFilled, Morph } from './ui'
 import { enterGoesOn, stand, stopsIn, withKeys } from './keys'
-import { CardForm, cardProblems } from './pay'
+import { CardForm, REFUSALS, cardProblems } from './pay'
 import { Eight, Lines, Solid } from './look'
 import { useTilt } from './look/tilt'
 import { WAIT } from './useJourney'
@@ -280,7 +280,7 @@ export function CheckoutScreen({ state, dispatch }: P) {
   const busy = !!state.request
   const { card } = state
   const [all, setAll] = useState(false)
-  const found = cardProblems(card)
+  const found = cardProblems(card), refused = REFUSALS[state.refusal ?? 'system'](pounds(quote.monthly))
   const set = (patch: Partial<Card>) => dispatch({ type: 'card', patch })
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -288,21 +288,21 @@ export function CheckoutScreen({ state, dispatch }: P) {
     if (Object.keys(found).length) { setAll(true); focusFirstProblem(); return }
     dispatch({ type: 'pay' })
   }
-  useEffect(() => { if (state.failed && !busy && withKeys()) document.querySelector<HTMLElement>('main .primary')?.focus() }, [state.failed, busy])
+  useEffect(() => { if (state.failed && state.refusal === 'system' && !busy && withKeys()) document.querySelector<HTMLElement>('main .primary')?.focus() }, [state.failed, busy])
   return (
     <form className="asks" aria-labelledby="step-title" onSubmit={submit} noValidate aria-busy={busy}>
       <Heading note={`The first of 12 payments. Your cover starts on ${dateText(state.answers.startDate)}.`}>Pay {pounds(quote.monthly)} today</Heading>
       {state.failed === 'payment' && !busy && (
         <div className="banner bad" role="alert">
-          <Icon name="alert" />
-          <div><strong>The payment did not go through</strong><p>You have not been charged. Your accepted {pounds(quote.monthly)} quote and the test card details are still here, so you can try again.</p></div>
+          <span className="bad-icon" aria-hidden="true"><CreditCard /><X /></span>
+          <div><strong>{refused[0]}</strong><p>{refused[1]}</p></div>
         </div>
       )}
       <div className="card due"><Summary rows={[['Due today', `${pounds(quote.monthly)}`], ['Then', `11 monthly payments of ${pounds(quote.monthly)}`], ['Total', `${pounds(quote.monthly * 12)}, no extra fees`]]} /></div>
-      <CardForm card={card} set={set} all={all} busy={busy} name={state.answers.contactName} onFill={() => setAll(false)} />
+      <CardForm card={card} set={set} all={all} busy={busy} refusal={busy ? null : state.refusal} name={state.answers.contactName} onFill={() => setAll(false)} />
       <p className="sr" role="status">{busy ? 'Processing your test payment' : ''}</p>
       <Actions back={busy ? undefined : { go: () => dispatch({ type: 'go', screen: 'quote' }) }}>
-        <Primary found={found} busy={busy}>{busy ? <><Eight spin />Processing payment</> : state.failed === 'payment' ? `Try again, pay ${pounds(quote.monthly)}` : `Pay ${pounds(quote.monthly)} test payment`}</Primary>
+        <Primary found={found} busy={busy}>{busy ? <><Eight spin />Processing payment</> : state.refusal === 'system' ? `Try again, pay ${pounds(quote.monthly)}` : `Pay ${pounds(quote.monthly)} test payment`}</Primary>
       </Actions>
     </form>
   )
@@ -313,6 +313,7 @@ export function CheckoutScreen({ state, dispatch }: P) {
 export function DoneScreen({ state, dispatch }: P) {
   const p = state.policy!
   const [copied, setCopied] = useState(false)
+  useEffect(() => { if (!copied) return; const t = setTimeout(() => setCopied(false), 2400); return () => clearTimeout(t) }, [copied])
   const copy = () => { navigator.clipboard?.writeText(TERMS.reference).then(() => setCopied(true), () => {}) }
   const a = state.answers, now = a.startDate === TODAY, paid = useTilt<HTMLElement>()
   return <>
@@ -320,8 +321,8 @@ export function DoneScreen({ state, dispatch }: P) {
       <div>
         <Heading note={`Thank you, ${a.contactName}. ${now ? 'Your demo policy is active and the' : 'The'} first payment went through.${now ? '' : ` Your cover starts on ${dateText(a.startDate)}.`}`}>{a.businessName} is covered</Heading>
         <div className="done-actions">
-          <button className="primary" onClick={() => print()}>Print receipt</button>
-          <button className="secondary" onClick={copy}><Copy aria-hidden="true" />{copied ? 'Copied' : 'Copy reference'}</button>
+          <button className="primary" onClick={() => print()}><Printer aria-hidden="true" />Print receipt</button>
+          <button className="secondary copy" aria-disabled={copied} onClick={() => { if (!copied) copy() }}><Morph id={copied ? 'copied' : 'copy'}>{copied ? <><Check aria-hidden="true" />Copied</> : <><Copy aria-hidden="true" />Copy reference</>}</Morph></button>
         </div>
       </div>
       <Lines ways plain run />
