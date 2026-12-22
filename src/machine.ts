@@ -91,7 +91,8 @@ export function allowed(s: State, target: Screen): Screen {
 }
 
 export function reducer(s: State, a: Action): State {
-  if (a.type === 'reset') return initial
+  // The switches are set up for the next run, so starting again keeps them.
+  if (a.type === 'reset') return { ...initial, failNext: s.failNext }
   if (a.type === 'hydrate') return a.state
   if (a.type === 'failNext') return { ...s, failNext: { ...s.failNext, [a.kind]: a.on } }
   if (a.type === 'settled') return settle(s, a.key)

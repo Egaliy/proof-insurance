@@ -106,6 +106,10 @@ describe('correcting', () => {
     expect(saved.answers.businessName).toBe('Oak')
     expect(run(quoted, { type: 'go', screen: 'cover' }, { type: 'saveEdit' })).toEqual(quoted)
   })
+  it('starting again clears everything but the failure switches', () => {
+    const s = run(quoted, { type: 'failNext', kind: 'payment', on: true }, { type: 'reset' })
+    expect(s).toMatchObject({ quotes: [], quoteId: null, failNext: { quote: false, recalc: false, payment: true } })
+  })
   it('failure keeps the new count and blocks checkout', () => {
     const s = settle(editTo(run(quoted, { type: 'failNext', kind: 'recalc', on: true }), '4'))
     expect(s.answers.employees).toBe('4')

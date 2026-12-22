@@ -46,17 +46,17 @@ export function Eight({ part, draw, spin, className = '' }: { part?: number; dra
   </svg>
 }
 
-/** The same eight as a picture, to cut foil and card with. */
+/** The same eight as a picture, to cut the solid one with. */
 const SHAPE = (() => {
   const pad = R + W / 2, cut = (d: string, w: number) => `<path d='${d}' stroke='#000' stroke-width='${w}'/>`, box = `x='-200' y='-200' width='${D + 400}' height='400'`
   const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${-pad} ${-pad} ${D + pad * 2} ${pad * 2}' fill='none'><mask id='a' maskUnits='userSpaceOnUse' ${box}><rect ${box} fill='#fff'/>${cut(UNDER, W + GAP * 2)}${cut(EDGE, GAP)}</mask><mask id='b' maskUnits='userSpaceOnUse' ${box}><rect ${box} fill='#fff'/>${cut(EDGE, GAP)}</mask><g stroke='#000' stroke-width='${W}'><path mask='url(#a)' d='${LINE}'/><path mask='url(#b)' d='${TOP}'/></g></svg>`
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
 })()
-/** The eight with real thickness: black slices stacked in depth, and foil on top. */
+/** The eight with real thickness: light slices stacked in depth, and a glossy black face on top. Its shadow lies on the card, and the card cuts it off. */
 export function Solid() {
-  return <span className="solid" aria-hidden="true" style={{ '--shape': SHAPE } as object}><i className="shade" /><span className="solid-in">
+  return <><span className="floor" aria-hidden="true" style={{ '--shape': SHAPE } as object}><i className="shade" /></span><span className="solid" aria-hidden="true" style={{ '--shape': SHAPE } as object}><span className="solid-in">
     {Array.from({ length: 12 }, (_, i) => <i key={i} style={{ '--z': i } as object} />)}<i className="face" />
-  </span></span>
+  </span></span></>
 }
 
 /** Straight runs with round corners. */
@@ -70,7 +70,7 @@ function bend(points: number[][], r: number) {
   }
   return `${d}L${points.at(-1)}`
 }
-/** The first two come in from the left. A pattern that has no edge there goes without them. */
+/** The first two come in from the left. A pattern that has no edge there takes the paths of `OPEN`. */
 const PATTERN = [
   [[-60, 300], [110, 100], [340, 210], [430, -60]],
   [[-60, 560], [130, 400], [230, 650], [70, 800], [190, 980]],
@@ -78,11 +78,16 @@ const PATTERN = [
   [[640, -60], [740, 110], [980, 130], [1080, -60]],
   [[1270, 210], [1010, 300], [1110, 560], [880, 700], [1010, 980]],
 ].map(p => bend(p, 96))
+const OPEN = [
+  [[300, 980], [230, 640], [430, 380], [700, 420], [760, 640], [610, 980]],
+  [[250, -60], [330, 130], [560, 190], [840, 110], [900, -60]],
+  [[1270, 210], [1010, 300], [1110, 560], [880, 700], [1010, 980]],
+].map(p => bend(p, 170))
 
-/** The background: the line on a walk, with the eight in it unless it is `plain`. `run` keeps it moving. It uses the ink and the ground of its place. */
-export function Lines({ draw, open, plain, run }: { draw?: boolean; open?: boolean; plain?: boolean; run?: boolean }) {
-  return <svg className={`lines ${draw ? 'draws' : ''} ${run ? 'runs' : ''}`} viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    {PATTERN.slice(open ? 2 : 0).map((d, i) => <g key={d} className="line" style={{ '--i': i } as object}><path className="ground" d={d} /><path className="run" d={d} pathLength={1} /></g>)}
+/** The background: the line on a walk, with the eight in it unless it is `plain`. `run` keeps it moving, `ways` shows the whole path under it. It uses the ink and the ground of its place. */
+export function Lines({ ways, plain, run }: { ways?: boolean; plain?: boolean; run?: boolean }) {
+  return <svg className={`lines ${ways ? 'ways' : ''} ${run ? 'runs' : ''}`} viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    {(ways ? OPEN : PATTERN).map((d, i) => <g key={d} className="line" style={{ '--i': i } as object}><path className="ground" d={d} />{ways && <path className="way" d={d} />}<path className="run" d={d} pathLength={1} /></g>)}
     {!plain && <g transform="translate(600 450) rotate(-32) scale(1.5) translate(-96.5 0)" style={{ '--i': 2 } as object}><g className="line"><path className="ground" d={LINE} /></g><Loops /></g>}
   </svg>
 }

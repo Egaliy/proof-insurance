@@ -1,11 +1,12 @@
+import { CreditCard, RotateCcw, ShieldCheck, SlidersHorizontal, Tag, Users, WandSparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { FORM_STEPS, SAMPLE } from './answers'
 import type { Action, RequestKind, State } from './machine'
 
-const FAILS: { kind: RequestKind; label: string; when: string }[] = [
-  { kind: 'quote', label: 'Fail the next quote', when: 'Then press Get my price.' },
-  { kind: 'recalc', label: 'Fail the next price update', when: 'Then change employees and save.' },
-  { kind: 'payment', label: 'Fail the next payment', when: 'Then pay with the test card.' },
+const FAILS: { kind: RequestKind; Icon: LucideIcon; label: string; when: string }[] = [
+  { kind: 'quote', Icon: Tag, label: 'Fail the next quote', when: 'Then press Get my price.' },
+  { kind: 'recalc', Icon: Users, label: 'Fail the next price update', when: 'Then change employees and save.' },
+  { kind: 'payment', Icon: CreditCard, label: 'Fail the next payment', when: 'Then pay with the test card.' },
 ]
 
 /** For the person reviewing this demo. Kept apart from the customer journey. */
@@ -29,28 +30,29 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
   }
   return (
     <div className="demo" ref={root}>
-      <button ref={button} className="demo-button" aria-expanded={open} aria-controls="demo-panel" onClick={() => setOpen(o => !o)}>Demo tools</button>
+      <button ref={button} className="demo-button" aria-expanded={open} aria-controls="demo-panel" onClick={() => setOpen(o => !o)}><SlidersHorizontal aria-hidden="true" />Demo tools</button>
       {open && (
         <section id="demo-panel" className="demo-panel" aria-label="Demo tools for reviewers">
           <p>For reviewers. Customers would not see this.</p>
-          {!state.quoteId && !state.request && <button className="secondary" onClick={fillAll}>Autofill all steps</button>}
+          {!state.quoteId && !state.request && <button className="secondary" onClick={fillAll}><WandSparkles aria-hidden="true" />Autofill all steps</button>}
           <fieldset>
             <legend>Try a failure</legend>
             {FAILS.map(f => (
               <label key={f.kind} className="flip">
                 <input type="checkbox" role="switch" checked={state.failNext[f.kind]} onChange={e => dispatch({ type: 'failNext', kind: f.kind, on: e.target.checked })} />
                 <span className="track" aria-hidden="true" />
+                <f.Icon className="demo-icon" aria-hidden="true" />
                 <span><strong>{f.label}</strong><small>{f.when}</small></span>
               </label>
             ))}
-            <p className="hint">Each switch works once, so trying again succeeds.</p>
+            <p className="hint">Each switch works once, so trying again succeeds. They stay on when you start again.</p>
           </fieldset>
           <dl className="counts">
-            <div><dt>Quotes made</dt><dd>{state.quotes.length}</dd></div>
-            <div><dt>Payments taken</dt><dd>{state.charges.length}</dd></div>
-            <div><dt>Policies</dt><dd>{state.policy ? 1 : 0}</dd></div>
+            <div><dt><Tag aria-hidden="true" />Quotes made</dt><dd>{state.quotes.length}</dd></div>
+            <div><dt><CreditCard aria-hidden="true" />Payments taken</dt><dd>{state.charges.length}</dd></div>
+            <div><dt><ShieldCheck aria-hidden="true" />Policies</dt><dd>{state.policy ? 1 : 0}</dd></div>
           </dl>
-          <button className="secondary" onClick={() => { dispatch({ type: 'reset' }); setOpen(false) }}>Reset and start again</button>
+          <button className="secondary" onClick={() => { dispatch({ type: 'reset' }); setOpen(false) }}><RotateCcw aria-hidden="true" />Reset and start again</button>
         </section>
       )}
     </div>

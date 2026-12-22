@@ -31,3 +31,4 @@ aside nav { display: grid; justify-items: start; gap: 2px; } aside nav a { paddi
 .system [data-card] + [data-card] { margin-top: 14px; }
 
 .system .hero .solid { --w: 240px; height: 190px; }
+.system .hero .shade { --w: 240px; --cx: 50%; --cy: calc(100% - 95px); }

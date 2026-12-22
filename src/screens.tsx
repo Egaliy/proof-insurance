@@ -314,7 +314,7 @@ export function DoneScreen({ state, dispatch }: P) {
           <button className="secondary" onClick={copy}><Copy aria-hidden="true" />{copied ? 'Copied' : 'Copy reference'}</button>
         </div>
       </div>
-      <Lines draw open run />
+      <Lines ways plain run />
     </div>
     <article className="receipt" aria-label="Demo policy and receipt">
       <section className="card">
