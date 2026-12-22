@@ -1,6 +1,6 @@
 import { useEffect, useState, type Dispatch, type FormEvent } from 'react'
 import { Copy, WandSparkles } from 'lucide-react'
-import { FORM_STEPS, SAMPLE, SECTION_TITLES, STEP_FIELDS, TERMS, addressText, activityText, people, problemsIn, summary, type Answers, type Field, type FormStep, type Problem, type Problems } from './answers'
+import { FORM_STEPS, SAMPLE, SECTION_TITLES, STEP_FIELDS, TERMS, TODAY, addressText, activityText, coverDates, dateText, limitsIn, people, problemsIn, summary, type Answers, type Field, type FormStep, type Problem, type Problems } from './answers'
 import { TEST_CARD, currentQuote, isAccepted, isStale, previousQuote, type Action, type Card, type State } from './machine'
 import { Employees, Excluded, StepForm } from './forms'
 import { Actions, Primary, Heading, Icon, Note, Price, TextField, focusFirstProblem, showFilled } from './ui'
@@ -18,15 +18,14 @@ function useProblems(step: FormStep, a: Answers) {
   return {
     shown, found, touch: (f: Field) => setTouched(t => new Set(t).add(f)),
     /** True when everything is fine. Otherwise shows every problem and moves to the first. */
-    check: () => { if (!Object.keys(found).length) return true; setAll(true); focusFirstProblem(); return false },
+    check: () => { if (!Object.keys(found).length) return true; if (found.trade) setTouched(t => new Set(t).add('trade')); else setAll(true); focusFirstProblem(); return false },
   }
 }
 
 // ---- Questionnaire ----
 
 const STEP_COPY: Record<FormStep, [title: string, note: string]> = {
-  activity: ['What does your business do?', 'No account needed. We save your answers in this browser as you go.'],
-  details: ['Tell us about your business', 'You only enter this once. We reuse it for your quote and payment.'],
+  details: ['What does your business do?', 'No account needed. We save your answers in this browser as you go.'],
   cover: ['What should we cover?', 'Choose what you need. Each one says what it is for.'],
   questions: ['A few more questions', 'These help us work out your price.'],
 }
@@ -112,6 +111,30 @@ export function RatingScreen({ state, dispatch }: P) {
   )
 }
 
+// ---- Good answers without a price ----
+
+export function NoPriceScreen({ state, dispatch }: P) {
+  const limits = limitsIn(state.answers)
+  const get = () => {
+    limits.forEach(l => dispatch({ type: 'answer', patch: l.problem.fix![0].patch }))
+    dispatch({ type: 'requestQuote' })
+  }
+  return <>
+    <Heading note="Your answers are fine and they are saved. We just do not have a price for this yet, and we will not guess one.">{limits.length ? 'We cannot price this yet' : 'Now we can price this'}</Heading>
+    {limits.length > 0 && <section className="card">
+      <h2>To see a price, change {limits.length === 1 ? 'this' : 'these'}</h2>
+      <ul className="limits">{limits.map(l => (
+        <li key={l.field}><div><span>{l.name}</span><strong>{l.answer}</strong></div>
+          <div className="fixes">{l.problem.fix!.map(f => <button key={f.label} onClick={() => { dispatch({ type: 'answer', patch: f.patch }); requestAnimationFrame(() => document.querySelector<HTMLElement>('main .limits button, main .primary')?.focus()) }}>{f.label}</button>)}</div></li>
+      ))}</ul>
+    </section>}
+    <p className="plain">Our example, the only one this demo can price: a retail bakery in one leased shop, with 2 or 4 employees.</p>
+    <Actions back={{ go: () => dispatch({ type: 'go', screen: 'check' }) }}>
+      <button className="primary" onClick={get}>{limits.length ? 'Use our example' : 'Get my price'}<Icon name="right" /></button>
+    </Actions>
+  </>
+}
+
 // ---- The quote ----
 
 function CoverDetails() {
@@ -193,7 +216,7 @@ export function EditScreen({ state, dispatch }: P) {
 
   const set = (patch: Partial<Answers>) => dispatch({ type: 'answer', patch })
   const touch = (f: Field) => setTouched(t => new Set(t).add(f))
-  const found = Object.fromEntries(FORM_STEPS.map(s => [s, problemsIn(s, draft)])) as Record<FormStep, Problems>
+  const found = Object.fromEntries(FORM_STEPS.map(s => [s, { ...Object.fromEntries(limitsIn(draft).filter(l => l.step === s).map(l => [l.field, l.problem])), ...problemsIn(s, draft) }])) as Record<FormStep, Problems>
   const show = (p: Problems) => Object.fromEntries(Object.entries(p).filter(([f]) => all || touched.has(f as Field))) as Problems
   const form = { a: draft, set, touch }
 
@@ -267,7 +290,7 @@ export function AcceptScreen({ state, dispatch }: P) {
         <Summary rows={[
           ['Business', `${state.answers.businessName}, ${addressText(state.answers)}`],
           ['Employees', String(quote.employees)],
-          ['Cover dates', `${TERMS.start} to ${TERMS.end}`],
+          ['Cover dates', coverDates(state.answers)],
           ['Public liability', `Up to ${TERMS.liabilityLimit}`],
           ['Business equipment', '£15,000 of cover'],
           ['Equipment excess', `You pay the first ${TERMS.excess} of each equipment claim`],
@@ -326,7 +349,7 @@ export function CheckoutScreen({ state, dispatch }: P) {
   const slash = (v: string, was: string) => { const d = v.replace(/\D/g, '').slice(0, 4); return v.length < was.length ? v : d.length > 2 ? `${d.slice(0, 2)} / ${d.slice(2)}` : d }
   return (
     <form onSubmit={submit} noValidate aria-busy={busy}>
-      <Heading note={`First of 12 payments. It starts your cover on ${TERMS.start}.`}>Pay £{quote.monthly} today</Heading>
+      <Heading note={`First of 12 payments. Your cover starts on ${dateText(state.answers.startDate)}.`}>Pay £{quote.monthly} today</Heading>
       {state.failed === 'payment' && !busy && (
         <div className="banner bad" role="alert">
           <Icon name="alert" />
@@ -361,17 +384,17 @@ export function DoneScreen({ state, dispatch }: P) {
   const p = state.policy!
   const [copied, setCopied] = useState(false)
   const copy = () => { navigator.clipboard?.writeText(TERMS.reference).then(() => setCopied(true), () => {}) }
-  const a = state.answers
+  const a = state.answers, now = a.startDate === TODAY
   return <>
     <span className="success"><Icon name="check" /></span>
-    <Heading note={`Thank you, ${a.contactName}. Your demo policy is active and the first payment went through.`}>{a.businessName} is covered</Heading>
+    <Heading note={`Thank you, ${a.contactName}. ${now ? 'Your demo policy is active and the' : 'The'} first payment went through.${now ? '' : ` Your cover starts on ${dateText(a.startDate)}.`}`}>{a.businessName} is covered</Heading>
     <div className="receipt-slot">
       <article className="receipt card" aria-labelledby="policy-title">
-        <header><h2 id="policy-title">Demo policy</h2><span className="tag active"><Icon name="check" />Active</span></header>
+        <header><h2 id="policy-title">Demo policy</h2><span className="tag active"><Icon name="check" />{now ? 'Active' : `Starts ${dateText(a.startDate)}`}</span></header>
         <Summary rows={[
           ['Policy reference', TERMS.reference],
           ['Business activity', activityText(a)],
-          ['Cover dates', `${TERMS.start} to ${TERMS.end}`],
+          ['Cover dates', coverDates(a)],
           ['Employees', String(p.employees)],
           ['Agreed price', `£${p.monthly} a month`],
           ['Public liability', `Up to ${TERMS.liabilityLimit}`],
@@ -380,7 +403,7 @@ export function DoneScreen({ state, dispatch }: P) {
         ]} />
         <h2>Payment receipt</h2>
         <Summary rows={[
-          ['Paid', `£${p.paid} on ${TERMS.start}`],
+          ['Paid', `£${p.paid} on ${dateText(TODAY)}`],
           ['Card', `Test card ending ${p.cardEnding}`],
           ['Still to pay', `11 monthly payments of £${p.monthly}`],
           ['Total for the year', `£${p.monthly * 12}, no extra fees`],

@@ -7,7 +7,7 @@ const errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>m.type()===
 const B=t=>p.locator('main').getByRole('button',{name:t}); const L=t=>p.getByLabel(t,{exact:true})
 await p.goto('http://localhost:5190/')
 await B('Autofill').click(); await p.waitForTimeout(200); ok(await p.evaluate(()=>document.activeElement.innerText.includes('Continue')),'focus on Continue after autofill')
-await p.keyboard.press('Enter'); await B('Autofill').click(); await B('Continue').click(); await B('Autofill').click(); await B('Continue').click()
+await p.keyboard.press('Enter'); await B('Autofill').click(); await B('Continue').click()
 const t=L('Yearly turnover'); 
 await t.click(); await p.keyboard.type('250000'); ok(await t.inputValue()==='250,000','commas while typing',await t.inputValue())
 await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await p.keyboard.press('ArrowLeft');await p.keyboard.press('Backspace'); await p.keyboard.type('7')
@@ -21,9 +21,8 @@ ok(+v.replaceAll(',','')>=150000&&await t.inputValue()===v,'hold repeats and sto
 const s=p.locator('input.slider').first(); await s.focus(); const b4=await t.inputValue(); await p.keyboard.press('ArrowRight'); ok(await t.inputValue()!==b4,'slider moves the number',await t.inputValue())
 const e=L('Employees'); await B('One more employee').click(); await B('One more employee').click(); ok(await e.inputValue()==='2','employees plus',await e.inputValue())
 await B('One more employee').click(); await B('One more employee').click(); ok(await p.locator('.problem').count()===0&&await e.inputValue()==='4','no message flashes past 3')
-await B('One fewer employee').click(); await p.waitForTimeout(900); ok(await p.locator('.problem.limit').count()===1,'stopping on 3 explains the demo limit')
-await B('Autofill').click(); await p.getByText('Another date').click(); await L('Start date').fill('2026-12-20'); ok(await L('Start date').isVisible(),'another date')
-await B('Continue').click(); ok(await p.locator('.problem.limit').count()===1,'other date explains the limit'); await p.getByText('Today, 7').click(); await B('Continue').click(); await p.waitForTimeout(400); ok((await p.locator('main h1').innerText()).includes('Check'),'on check',await p.locator('main h1').innerText()+' | '+(await p.locator('.problem').allInnerTexts()).join()); 
+await B('One fewer employee').click(); await p.waitForTimeout(900); ok(await p.locator('.problem').count()===0,'3 is a fine answer')
+await B('Autofill').click(); await B('Continue').click(); await p.waitForTimeout(400); ok((await p.locator('main h1').innerText()).includes('Check'),'on check')
 await p.getByRole('button',{name:/Your cover/}).first().click(); await p.waitForTimeout(300); ok((await p.locator('main h1').innerText()).includes('What should'),'step bar goes back')
 await p.evaluate(()=>localStorage.clear()); await p.goto('about:blank'); await p.goto('http://localhost:5190/'); await p.evaluate(()=>localStorage.clear()); await p.reload()
 await p.getByRole('button',{name:'Demo tools'}).click(); await p.getByRole('button',{name:'Autofill all steps'}).click(); await p.waitForTimeout(400); ok((await p.locator('main h1').innerText()).includes('Check'),'autofill all steps reaches check')

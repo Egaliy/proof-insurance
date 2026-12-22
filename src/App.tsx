@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { FORM_STEPS, PRICES, type FormStep } from './answers'
 import { allowed, currentQuote, isStale, previousQuote, type Action, type Screen, type State } from './machine'
-import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, FormScreen, QuoteScreen, RatingScreen } from './screens'
+import { AcceptScreen, CheckScreen, CheckoutScreen, DoneScreen, EditScreen, FormScreen, NoPriceScreen, QuoteScreen, RatingScreen } from './screens'
 import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
 import DemoTools from './DemoTools'
 import './look'
 
 const STAGES: { name: string; screens: Screen[] }[] = [
-  { name: 'What you do', screens: ['activity'] },
   { name: 'Your business', screens: ['details'] },
   { name: 'Your cover', screens: ['cover'] },
   { name: 'More details', screens: ['questions'] },
-  { name: 'Check', screens: ['check', 'rating'] },
+  { name: 'Check', screens: ['check', 'rating', 'noprice'] },
 ]
 const BUYING: { name: string; screens: Screen[] }[] = [
   { name: 'Your quote', screens: ['quote', 'edit', 'rating'] },
@@ -25,6 +24,7 @@ function priceNow(state: State) {
   const quote = currentQuote(state), before = previousQuote(state)
   if (state.request || state.policy || state.screen === 'rating') return null
   if (!quote) {
+    if (state.screen === 'noprice') return <>No price <b>yet</b></>
     const left = FORM_STEPS.length - [...FORM_STEPS as Screen[], 'check'].indexOf(state.screen)
     return left ? <>Price in <b>{left + 1} steps</b></> : <>Your price is <b>next</b></>
   }
@@ -96,6 +96,7 @@ export default function App() {
             {isForm && <FormScreen step={screen as FormStep} {...p} />}
             {screen === 'check' && <CheckScreen {...p} />}
             {screen === 'rating' && <RatingScreen {...p} />}
+            {screen === 'noprice' && <NoPriceScreen {...p} />}
             {screen === 'quote' && <QuoteScreen {...p} />}
             {screen === 'edit' && <EditScreen {...p} />}
             {screen === 'accept' && <AcceptScreen {...p} />}

@@ -1,8 +1,8 @@
 // The whole journey as one explicit state machine. The reducer is pure:
 // timers and storage live outside it, so every rule here can be tested.
-import { EMPTY, FORM_STEPS, PRICES, allComplete, isComplete, tidy, type Answers, type FormStep } from './answers'
+import { EMPTY, FORM_STEPS, PRICES, allComplete, isComplete, limitsIn, PREMISES, tidy, type Answers, type FormStep } from './answers'
 
-export type Screen = FormStep | 'check' | 'rating' | 'quote' | 'edit' | 'accept' | 'checkout' | 'done'
+export type Screen = FormStep | 'check' | 'rating' | 'noprice' | 'quote' | 'edit' | 'accept' | 'checkout' | 'done'
 export type RequestKind = 'quote' | 'recalc' | 'payment'
 export type EditSection = FormStep | 'employees'
 
@@ -40,7 +40,7 @@ export const TEST_CARD: Card = { name: 'Alex Morgan', number: '4242 4242 4242 42
 const NO_CARD: Card = { name: '', number: '', expiry: '', cvc: '' }
 
 export const initial: State = {
-  version: 1, screen: 'activity', submitted: [], fromCheck: false, answers: EMPTY,
+  version: 1, screen: 'details', submitted: [], fromCheck: false, answers: EMPTY,
   draft: null, editing: null, quotes: [], quoteId: null, previousId: null, acceptedId: null,
   card: NO_CARD, request: null, failed: null, charges: [], policy: null,
   failNext: { quote: false, recalc: false, payment: false },
@@ -86,6 +86,7 @@ export function allowed(s: State, target: Screen): Screen {
     return 'quote'
   }
   const next = nextUnfinished(s)
+  if (target === 'noprice') return next === 'check' && limitsIn(s.answers).length ? 'noprice' : next
   const order: Screen[] = [...FORM_STEPS, 'check']
   const at = order.indexOf(target)
   return at >= 0 && at <= order.indexOf(next) ? target : next
@@ -140,7 +141,7 @@ export function reducer(s: State, a: Action): State {
       // Also used to retry: after a failure there is no draft, only the saved answers.
       const answers = tidy(s.draft ?? s.answers)
       const quote = currentQuote(s)
-      if (!quote || !allComplete(answers)) return s
+      if (!quote || !allComplete(answers) || limitsIn(answers).length) return s
       const base: State = { ...s, answers, draft: null, editing: null, failed: null }
       const key = keyOf(answers)
       if (key === quote.key) return { ...base, screen: 'quote' }
@@ -177,6 +178,8 @@ function settle(s: State, key: string): State {
       card: NO_CARD,
     }
   }
+  // A price that does not exist is never made up. The answers stay, and no quote is created.
+  if (limitsIn(s.answers).length) return { ...s, request: null, failed: null, screen: 'noprice' }
   const employees = Number(s.answers.employees)
   const known = s.quotes.find(q => q.key === key)
   const quote = known ?? { id: `Q${s.quotes.length + 1}`, key, employees, monthly: PRICES[employees] }
@@ -198,21 +201,26 @@ export function serialise(s: State): string {
 }
 
 /** Drafts saved by an older version may hold questions that are gone. Only the current ones are read. */
-const known = (a: Partial<Answers>) => Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, a[k as keyof Answers] ?? v])) as unknown as Answers
+function known(a: Partial<Answers>): Answers {
+  const all = Object.fromEntries(Object.entries(EMPTY).map(([k, v]) => [k, a[k as keyof Answers] ?? v])) as unknown as Answers
+  return { ...all, premises: all.premises in PREMISES ? all.premises : '' }
+}
+/** The first two steps used to be separate. */
+const step = <T,>(x: T) => (x as unknown) === 'activity' ? 'details' as T : x
 
 export function parse(raw: string | null): State | null {
   if (!raw) return null
   try {
     const s = JSON.parse(raw) as State
     if (s.version !== 1 || typeof s.answers !== 'object' || !Array.isArray(s.quotes)) return null
-    return { ...initial, ...s, answers: known(s.answers), draft: s.draft && known(s.draft) }
+    return { ...initial, ...s, screen: step(s.screen), editing: step(s.editing), submitted: s.submitted.filter(x => FORM_STEPS.includes(x)), answers: known(s.answers), draft: s.draft && known(s.draft) }
   } catch { return null }
 }
 
 /** On return, an unfinished questionnaire opens at the next unfinished step. */
 export function resume(s: State): State {
   if (s.request || s.policy || currentQuote(s)) return s
-  if (s.screen === 'rating') return { ...s, screen: 'check', failed: null }
+  if (s.screen === 'rating' || s.screen === 'noprice') return { ...s, screen: 'check', failed: null }
   return { ...s, screen: nextUnfinished(s), fromCheck: false }
 }
 

@@ -84,7 +84,7 @@ h2 { font-size: 18px; line-height: 1.35; font-weight: 650; letter-spacing: -.012
 .switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--edge); border-radius: 14px; background: var(--field); }
 .switch label { display: grid; place-items: center; min-height: 44px; padding: 6px 12px; border-radius: 10px; text-align: center; font-weight: 550; line-height: 1.25; color: var(--soft); transition: background .2s, color .2s, box-shadow .2s; }
 .switch label:hover { color: var(--text); } .switch label:has(:checked) { background: var(--card); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px #17171c2e, 0 0 0 1px #17171c0a; } .switch label:has(:checked:focus-visible) { box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px var(--focus-soft); }
-.excluded { display: flex; gap: 12px; margin-bottom: 14px; padding: 16px 18px; border: 1px dashed #b5b5c1; border-radius: 16px; } .excluded p { margin-top: 2px; font-size: 15px; color: var(--soft); } .card .excluded { margin: 0; }
+.excluded { display: flex; gap: 14px; margin-bottom: 14px; padding: 4px 18px 6px; font-size: 15px; color: var(--soft); } .excluded svg { flex: none; width: 22px; height: 22px; margin-top: 1px; stroke-width: 1.8; } .excluded strong { color: var(--text); font-weight: 600; } .card .excluded { margin: 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
 .no, .yes { display: grid; place-items: center; flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; background: #e9e9ef; } .no .icon, .yes .icon { width: 13px; height: 13px; stroke-width: 3; } .yes { background: var(--good-soft); color: var(--good); } .yes:has(.lucide-info) { background: #e9e9ef; color: var(--text); }
 
 /* Buttons. The main one stays in view on long pages. */
@@ -239,3 +239,29 @@ html { scroll-padding: 110px 0 130px; }
 @media (max-width: 359px) { .progress > p { font-size: 12.5px !important; } .was-now { display: none; } }
 .tiles.trades.popular > .pick { align-items: center; text-align: center; }
 @media (min-width: 561px) { .price-now { display: block; } .price-top { display: none; } .actions .price-now + .primary { flex: none; } }
+
+/* One step: the business first, then its details */
+.details { scroll-margin-bottom: 0; } .search .chosen { color: var(--focus); animation: pop .35s var(--ease); }
+.menu { max-height: 316px; overflow-y: auto; overscroll-behavior: contain; }
+
+/* Choices with icons */
+.tiles.icons { grid-template-columns: repeat(3, 1fr); } .tiles.icons > label { flex-direction: column; justify-content: center; align-items: center; gap: 9px; min-height: 98px; padding: 14px 8px; text-align: center; font-size: 15px; } .tiles.icons .tile-icon { width: 26px; height: 26px; } .tiles.icons .ok { top: 9px; right: 9px; margin: 0; }
+.switch label:has(.tile-icon) { display: flex; justify-content: center; gap: 9px; } .switch .tile-icon { width: 19px; height: 19px; } .switch :checked ~ .tile-icon { color: var(--focus); }
+
+/* Years and calendar */
+.says { flex: none; padding-right: 16px; font-size: 15px; color: var(--soft); white-space: nowrap; } .control:has(.says) input { min-width: 0; }
+.years { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 10px; }
+.years button { min-height: 44px; border-radius: 11px; background: var(--field); font-size: 15px; font-weight: 550; font-variant-numeric: tabular-nums; transition: background .18s, color .18s, transform .15s; } .years button:not([aria-pressed=true]):hover { background: #e4e4eb; } .years [aria-pressed=true] { background: var(--focus); color: #fff; font-weight: 650; }
+.date { margin-top: 18px; } .date .field { margin: 0; } .calendar { margin-top: 12px; padding: 14px; border: 1px solid var(--edge); border-radius: 18px; }
+.month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 17px; } .month button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; } .month button:hover:not(:disabled) { background: var(--field); } .month button:disabled { opacity: .25; cursor: default; } .month svg { width: 20px; }
+.week, .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; } .week { padding-bottom: 4px; font-size: 14px; color: var(--soft); }
+.days { animation: in .22s var(--ease); } .days button { min-height: 44px; border-radius: 12px; font-weight: 550; font-variant-numeric: tabular-nums; transition: background .15s, transform .15s; } .days button:hover:not(:disabled, [aria-pressed=true]) { background: var(--pick); } .days button:disabled { color: #a6a6b2; font-weight: 450; cursor: default; } .days .today { box-shadow: inset 0 0 0 1.5px var(--edge); } .days [aria-pressed=true] { background: var(--focus); color: #fff; font-weight: 650; }
+
+/* Good answers without a price */
+.limits { margin: 8px 0 -6px; } .limits li { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 13px 0; border-bottom: 1px solid var(--line); } .limits li:last-child { border: 0; } .limits span { display: block; font-size: 15px; color: var(--soft); } .limits strong { font-weight: 600; overflow-wrap: anywhere; } .limits .fixes { margin: 0; flex: none; }
+@media (max-width: 560px) {
+  .tiles.icons { grid-template-columns: repeat(2, 1fr); } .tiles.icons > label { align-items: center !important; min-height: 88px; padding: 14px 8px !important; }
+  .years { grid-template-columns: repeat(4, 1fr); } .calendar { padding: 10px 8px; } .calendar .quick { grid-template-columns: repeat(3, 1fr); padding: 0 4px 4px; } .says { font-size: 14px; padding-right: 12px; } .excluded { padding-inline: 6px; }
+}
+.pair .field:first-child .menu { right: auto; width: max(100% + 2px, 236px); } .pair .field:last-child .menu { left: auto; width: max(100% + 2px, 190px); }
+@media (max-width: 359px) { .actions .primary { padding: 0 8px; font-size: 16px; gap: 6px; } .actions .primary :is(.end, .lucide-arrow-right) { display: none; } }
