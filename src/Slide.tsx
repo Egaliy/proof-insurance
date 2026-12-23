@@ -5,11 +5,14 @@ import { calm } from './ui'
 
 const ORDER: Record<Screen, number> = { details: 0, cover: 1, questions: 2, check: 2.5, rating: 3, quote: 4, edit: 4, checkout: 5, done: 6 }
 const EASE = 'cubic-bezier(.2, .8, .2, 1)', TURN = 'cubic-bezier(.7, 0, .15, 1)'
+const PARTS = ':scope > *, :scope > form > *'
 /** The page that has just left, and a still copy of it. */
 let left: { el: HTMLElement; screen: Screen; button?: DOMRect; copy: HTMLElement } | null = null
 
 function copyOf(el: HTMLElement, screen: Screen) {
-  const box = el.getBoundingClientRect(), page = el.cloneNode(true) as HTMLElement, stage = document.createElement('div')
+  const box = el.getBoundingClientRect(), page = el.cloneNode(true) as HTMLElement, parts = [...page.querySelectorAll<HTMLElement>(PARTS)], stage = document.createElement('div')
+  // Left before it had fully arrived: it goes on from the place it has got to.
+  el.querySelectorAll<HTMLElement>(PARTS).forEach((e, i) => { if (e.getAnimations().length) { const { opacity, transform } = getComputedStyle(e); Object.assign(parts[i].style, { opacity, transform }) } })
   page.querySelectorAll('.actions, .clear-end').forEach(e => e.remove())
   page.querySelectorAll('[id]').forEach(e => { if (!e.closest('svg')) e.removeAttribute('id') })
   page.querySelectorAll('[name]').forEach(e => e.removeAttribute('name'))
@@ -30,6 +33,8 @@ export function Slide({ screen, children }: { screen: Screen; children: ReactNod
     left = null
     if (was && was.el !== el && !calm()) {
       const way = Math.sign(ORDER[screen] - ORDER[was.screen]) || 1
+      // Only one page leaves at a time.
+      document.querySelectorAll('.app > .leaving').forEach(e => e.remove())
       document.querySelector('.app')!.append(was.copy)
       const slab = el.querySelector<HTMLElement>('.rating'), oldSlab = was.copy.querySelector<HTMLElement>('.rating'), hero = el.querySelector<HTMLElement>('.hero')
       let out: Animation
@@ -46,11 +51,11 @@ export function Slide({ screen, children }: { screen: Screen; children: ReactNod
         oldSlab.animate([{ clipPath: `inset(${-s.top}px ${s.right - innerWidth}px ${s.bottom - innerHeight}px ${-s.left}px round 0px)` }, { clipPath: `inset(${y - s.top}px ${s.right - h.right}px ${s.bottom - y - h.height}px ${h.left - s.left}px round 36px)` }], { duration: 720, easing: TURN, fill: 'both' })
         oldSlab.querySelectorAll(':scope > *').forEach(e => e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }))
         out = was.copy.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: 640, fill: 'both' })
-      } else out = was.copy.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${way * -72}px)` }], { duration: 260, easing: 'ease-in', fill: 'both' })
+      } else out = was.copy.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${way * -24}px)` }], { duration: 150, easing: 'ease-in', fill: 'both' })
       out.finished.finally(() => was.copy.remove())
       // The main button stays where it is: only what is above it moves.
-      if (!slab) [...el.querySelectorAll<HTMLElement>(':scope > *, :scope > form > *')].filter(e => !e.matches('form:not(.to-pay), .actions, .clear-end, .hero, .sr')).forEach((e, i) =>
-        e.animate([{ opacity: 0, transform: `translateX(${way * 96}px)` }, { opacity: 1, transform: 'none' }], { duration: 560, delay: (oldSlab ? 380 : 130) + Math.min(i, 5) * 60, easing: EASE, fill: 'backwards' }))
+      if (!slab) [...el.querySelectorAll<HTMLElement>(PARTS)].filter(e => !e.matches('form:not(.to-pay), .actions, .clear-end, .hero, .sr')).forEach((e, i) =>
+        e.animate([{ opacity: 0, transform: `translateX(${way * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 360, delay: (oldSlab ? 380 : 140) + Math.min(i, 5) * 35, easing: EASE, fill: 'backwards' }))
     }
     return () => {
       // Runs just before React takes the page away, so it can still be copied.

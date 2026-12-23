@@ -11,8 +11,8 @@ const make = (tag: string, parent: HTMLElement, text = '') => { const e = docume
  */
 export class Wheels {
   private box?: HTMLElement; private row!: HTMLElement; private wheels: Wheel[] = []; private commas: { el: HTMLElement; wide: number; full: number }[] = []
-  private left = 0; private sign?: HTMLElement; private signWide = 0; private digit = 0; private comma = 0; private value = 0; private frame = 0; private last = 0
-  constructor(private host: HTMLElement, private prefix = '', private commasOn = false, private pull = 13, /** The host is as wide as the wheels, so words after it move along. */ private fit = false) {}
+  private left = 0; private sign?: HTMLElement; private digit = 0; private comma = 0; private value = 0; private frame = 0; private last = 0
+  constructor(private host: HTMLElement, private prefix = '', private commasOn = false, private pull = 13) {}
 
   private open(from: number) {
     this.box = make('span', this.host); this.box.className = 'wheels'; this.box.setAttribute('aria-hidden', 'true')
@@ -30,7 +30,6 @@ export class Wheels {
     const before = this.digit
     const probe = make('span', this.row, '0000000000'); this.digit = probe.getBoundingClientRect().width / 10 / this.scale()
     probe.textContent = '0,0,0,0,0,0,0,0,0,0,'; this.comma = probe.getBoundingClientRect().width / 10 / this.scale() - this.digit; probe.remove() // Between digits, because a comma stands closer there.
-    this.signWide = this.sign ? this.sign.getBoundingClientRect().width / this.scale() : 0
     if (before && before !== this.digit) for (const w of [...this.wheels, ...this.commas]) w.wide *= this.digit / before
   }
   private scale() { return this.host.offsetWidth ? this.host.getBoundingClientRect().width / this.host.offsetWidth : 1 }
@@ -78,7 +77,6 @@ export class Wheels {
       w.el.style.width = `${w.wide}px`; w.el.style.opacity = String(Math.min(1, w.wide / this.digit))
     }
     for (const c of this.commas) { c.wide = near(c.wide, c.full, .1); c.el.style.width = `${c.wide}px`; c.el.style.opacity = String(Math.min(1, c.wide / this.comma)) }
-    if (this.fit) this.host.style.width = `${[...this.wheels, ...this.commas].reduce((sum, w) => sum + w.wide, this.signWide)}px`
     // The number may get wider or narrower. The wheels glide to where the real text now stands.
     const first = this.host.firstElementChild!.getBoundingClientRect(), start = (first.left - this.host.getBoundingClientRect().left) / this.scale()
     // Without a sign the first child is the field itself, wider than its number, and the number stands in its middle.
@@ -87,6 +85,6 @@ export class Wheels {
     this.row.style.transform = `translateX(${this.left}px)`
     if (busy) this.frame = requestAnimationFrame(this.tick); else this.stop()
   }
-  stop() { cancelAnimationFrame(this.frame); this.box?.remove(); this.box = undefined; if (this.fit) this.host.style.width = ''; delete this.host.dataset.rolling }
+  stop() { cancelAnimationFrame(this.frame); this.box?.remove(); this.box = undefined; delete this.host.dataset.rolling }
   get turning() { return !!this.box }
 }

@@ -267,10 +267,10 @@ export function QuoteScreen({ state, dispatch }: P) {
     <section className="card hero leans" ref={hero} data-long={quote.monthly > 999 || undefined} data-busy={busy || undefined} aria-busy={busy}>
       <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span>
       <Soft className="hero-in">
-        <p className="amount"><Price value={quote.monthly} busy={busy} /> <small>a month</small></p>
+        <p className="amount"><Price value={quote.monthly} /> <small>a month</small></p>
         {/* The count decides the price, so a wrong one has to catch the eye here, not further down. */}
-        {!busy && <p className="based"><span>Based on {people(quote.employees)}</span>{!open && <> <button type="button" onClick={() => dispatch({ type: 'openEdit', row: 'employees' })}>Change<span className="sr"> how many people the price is for</span></button></>}</p>}
-        {busy ? <p className="working" role="status"><Eight spin />Working out a price for {people(answers.employees)}</p> : changed ? <>
+        <p className="based"><span>{busy ? 'Previous price, for' : 'Based on'} {people(quote.employees)}</span>{!open && !busy && <> <button type="button" onClick={() => dispatch({ type: 'openEdit', row: 'employees' })}>Change<span className="sr"> how many people the price is for</span></button></>}</p>
+        {busy ? <p className="working" role="status"><Eight spin />Working it out for {people(answers.employees)}</p> : changed ? <>
           <p className="was"><span>Before</span> <strong>{pounds(changed.monthly)} a month</strong> <span className="delta">{gap > 0 ? '+' : '−'}{pounds(Math.abs(gap))}</span></p>
           <p className="reason"><strong>You updated your employee count from {changed.employees.toLocaleString('en-GB')} to {quote.employees.toLocaleString('en-GB')}.</strong> This {gap > 0 ? 'increased' : 'reduced'} your monthly price by {pounds(Math.abs(gap))}.{sameCover && ' Your cover hasn’t changed.'}</p>
           {/* On a phone the acceptance is several screens down. The visitor has read the rest once already. */}

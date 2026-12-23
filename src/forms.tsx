@@ -214,17 +214,17 @@ function Details({ shown = 9, only, ...p }: FormProps) {
       {has('address') && <div className="more" onFocus={e => setOn(e.target.id)} onBlur={() => { setOn(''); setTownTyped(false) }}>
       <TextField label="Building and street" autoComplete="off" suggest={places} status={status} source="Address search © OpenStreetMap contributors" hint="Type your street or postcode and pick your address." {...text('street')} />
       <div className="pair">
-        <TextField label="Town or city" autoComplete="off" only={/[\p{L}\s'.-]/u} max={40} lead={<Crest town={a.town} />} {...text('town')}
+        <TextField label="Town or city" autoComplete="off" only={/[\p{L}\s'.-]/u} lead={<Crest town={a.town} />} {...text('town')}
           onChange={v => { setTownTyped(true); set({ town: v }) }} onBlur={() => { if (a.town.trim()) touch('town'); if (areaOf(a.town) && !a.postcode) set({ postcode: areaOf(a.town) }) }}
           suggest={allTowns.map(t => ({ key: t.town, label: t.town, detail: t.detail, icon: <Crest town={t.town} plain />, pick: () => pickTown(t.town, t.area) }))} />
-        <TextField label="Postcode" autoComplete="postal-code" max={12} rest={postcodeRest(a.postcode, a.town)}
+        <TextField label="Postcode" autoComplete="postal-code" rest={postcodeRest(a.postcode, a.town)}
           suggest={[...codes, ...real].map(postcode => ({ key: postcode, label: postcode, detail: codes.length ? `For ${typed}` : undefined, pick: () => set({ postcode }) }))}
           {...text('postcode')} onChange={v => { const f = formatPostcode(v); if (f.replace(' ', '').length < v.replace(/\s/g, '').length) refuse(document.getElementById('postcode')); set({ postcode: f }) }} />
       </div>
       </div>}
     </div>}
     {shown > 2 && has('contact') && <div className="card reveal" data-card="2">
-      <TextField label="Your name" autoComplete="name" only={/[\p{L}\s'’.-]/u} max={60} {...text('contactName')} onBlur={() => { if (a.contactName.trim()) { set({ contactName: nameCase(a.contactName) }); touch('contactName') } }} />
+      <TextField label="Your name" autoComplete="name" only={/[\p{L}\s'’.-]/u} {...text('contactName')} onBlur={() => { if (a.contactName.trim()) { set({ contactName: nameCase(a.contactName) }); touch('contactName') } }} />
       <TextField label="Email" type="email" inputMode="email" autoComplete="email" hint="We’ll use this for your quote and policy. No emails will be sent in this demo." {...text('email')}
         suggest={emails(a.email).map(e => ({ key: e, label: e, pick: () => set({ email: e }) }))} />
       {typo && <p className="typo reveal" role="status">Did you mean <button type="button" onClick={() => set({ email: typo })}>{typo}</button>?</p>}

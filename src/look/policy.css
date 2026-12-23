@@ -39,7 +39,7 @@
 .excluded { align-items: flex-start; margin-block: 2px 14px; padding: 20px 24px; border-radius: 28px; background: #e9e6dd; color: #4b4943; } .excluded svg { margin-top: 0; color: var(--text); } .card .excluded { padding: 18px 20px; border: 0; border-radius: 20px; background: var(--field); }
 
 /* Number wheels lie on top of the real number while it changes */
-.value, .price-box { position: relative; } .price-box { display: inline-flex; } [data-rolling] > :not(.wheels) { opacity: 0; } .value[data-rolling] input { caret-color: transparent; }
+.value, .price-box { position: relative; } .price-box { display: inline-flex; } .price-box .gone { position: absolute; top: 0; } [data-rolling] > :not(.wheels) { opacity: 0; } .value[data-rolling] input { caret-color: transparent; }
 .wheels { position: absolute; inset: 0; pointer-events: none; font-variant-numeric: tabular-nums; } .wheels > span { position: absolute; left: 0; top: 0; height: 100%; display: flex; align-items: center; white-space: pre; }
 .wheels b { position: relative; height: 1.2em; overflow: visible; font-weight: inherit; } .wheels i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; line-height: 1; }
 
@@ -127,7 +127,6 @@
 .hero-bg { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; background: var(--yellow); box-shadow: calc(var(--x) * -26px) calc(26px + var(--y) * -16px) 50px -24px rgb(22 22 22 / calc(.3 + var(--on) * .2)); } .hero-bg .lines { position: absolute; inset: 0; width: 100%; height: 100%; --ground: var(--yellow); color: var(--yellow-deep); }
 .glare { position: absolute; inset: 0; opacity: calc(.45 + var(--on) * .55); background: linear-gradient(118deg, #ffee3a00 38%, #ffee3ae0 46%, #ffee3a90 54%, #ffee3a00 62%) calc(50% - var(--x) * 50%) 0 / 260% 100%, radial-gradient(circle at calc(50% + var(--x) * 50%) calc(50% + var(--y) * 50%), #ffee3a, #ffee3a00 45%); }
 .hero-in { position: relative; transform: translateZ(34px); }
-.price-box .wheels b { height: .86em; }
 .solid { --w: 250px; position: relative; display: block; height: 190px; transform-style: preserve-3d; } .solid-in { position: absolute; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * .526); margin: calc(var(--w) * -.263) 0 0 calc(var(--w) * -.5); transform-style: preserve-3d; transform: translateZ(calc(var(--w) * .2)) rotateX(calc(14deg + var(--y) * -12deg)) rotateY(calc(-14deg + var(--x) * 18deg)) rotateZ(-20deg); }
 .solid i { position: absolute; inset: 0;  -webkit-mask: var(--shape) center / 100% 100% no-repeat; mask: var(--shape) center / 100% 100% no-repeat; background: #4c4942; transform: translateZ(calc(22px + var(--z) * 2.4px)); backface-visibility: visible; }
 .floor { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
@@ -138,7 +137,7 @@
 .solid .face { transform: translateZ(51.4px); background: #161616; }
 .hero[data-busy] .solid-in { animation: turn-over 1.8s cubic-bezier(.5, .1, .5, .9) infinite; } @keyframes turn-over { from { transform: translateZ(calc(var(--w) * .42)) scale(.82) rotateX(14deg) rotateY(-14deg) rotateZ(-20deg); } to { transform: translateZ(calc(var(--w) * .42)) scale(.82) rotateX(14deg) rotateY(346deg) rotateZ(-20deg); } } .hero[data-busy] .hero-bg .run { animation-duration: 2.6s !important; }
 @media (min-width: 641px) { .hero { min-height: 270px; grid-template-columns: minmax(0, 1fr) 42%; } .solid { height: auto; } .hero .solid { --w: 270px; } } @media (min-width: 1080px) { .hero { min-height: 330px; } .hero .solid { --w: 420px; } } @media (min-width: 1080px) and (max-height: 820px) { .hero { min-height: 250px; } .hero .solid { --w: 350px; } }
-.working { display: inline-flex; align-items: center; gap: 12px; margin-top: 44px; padding: 9px 18px 9px 12px; border-radius: 24px; background: var(--text); color: #fff; font-weight: 650; animation: in .35s var(--ease); } .working .eight { width: 40px; color: var(--yellow); } .to-pay[data-busy] b { opacity: .35; } .to-pay b { transition: opacity .3s; }
+.working { display: inline-flex; align-items: center; gap: 12px; margin-top: 18px; padding: 9px 18px 9px 12px; border-radius: 24px; background: var(--text); color: #fff; font-weight: 650; animation: in .35s var(--ease); } .working .eight { width: 40px; color: var(--yellow); } .to-pay[data-busy] b { opacity: .35; } .to-pay b { transition: opacity .3s; }
 
 /* One logo. It leaves the header with the page and stops at the top edge, and the steps move over for it. */
 .logo-rail { position: sticky; z-index: 8; top: -12px; height: 76px; margin-bottom: -76px; pointer-events: none; } .logo-rail .wide { display: flex; align-items: center; height: 100%; } .logo-rail .logo { display: flex; align-items: center; min-height: 44px; pointer-events: auto; }
@@ -306,7 +305,7 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 @media (min-width: 861px) and (max-width: 1079px) { .bought { padding-top: 250px; } }
 .line .run, .wordmark .line .run { stroke-linejoin: bevel; }
 /* The sum glides to its other size, and the words under it come in softly */
-.hero .amount { transition: font-size .55s cubic-bezier(.3, .7, .2, 1); } .hero-in { box-sizing: border-box; } .hero-in > :is(.reason, .was) { animation: soft .5s var(--ease) backwards; } @keyframes soft { from { opacity: 0; transform: translateY(8px); } }
+.hero .amount { transition: font-size .55s cubic-bezier(.3, .7, .2, 1); } .hero-in { box-sizing: border-box; } .hero-in > :is(.reason, .was) { animation: soft .24s var(--ease) backwards; } @keyframes soft { from { opacity: 0; transform: translateY(4px); } }
 
 /* Small phones and long words */
 .answers > li > *, .line-editor { min-width: 0; } .lead { overflow-wrap: anywhere; }
@@ -407,3 +406,12 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 @supports (field-sizing: content) { .number .value input { width: auto !important; min-width: 2ch; field-sizing: content; } }
 /* The label may be as wide as the button. While it changes it still slides in one line. */
 @media (max-width: 560px) { .actions .primary { flex: 1 1 0; min-width: 0; container-type: inline-size; } .actions .primary .morph-in { max-width: 100cqw; } .actions > .back { flex: none; } }
+
+/* The letters of the big sum reach far below what you see of them. What stands under it lies on top, so it gets the click. */
+.hero-in > * + * { position: relative; z-index: 1; }
+/* The sum stays where it is, whatever opens under it. While a new one is worked out, the old one steps back. */
+@media (min-width: 641px) { .hero-in { align-self: start; } }
+.hero .price-box { transition: opacity .2s; } .hero[data-busy] .price-box { opacity: .55; }
+@media (max-width: 560px) { .working { gap: 8px; padding-right: 14px; font-size: 15px; } }
+@media (max-width: 560px) { .done-actions .primary { padding-inline: 16px; } }
+.stopped h1 { outline: none; }

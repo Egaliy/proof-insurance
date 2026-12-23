@@ -108,7 +108,7 @@ export function CardForm({ card, set, all, busy, name, refusal, onFill, broken, 
           <TextField label="Test card number" autoComplete="off" inputMode="numeric" rest={TEST.startsWith(typed) ? '4242 4242 4242 4242'.slice(card.number.length) : ''}
             {...text('number', 'cardNumber')} onChange={v => { const number = groups(v); change({ number }, digitsOf(number).length === 16 && addsUp(number) && number.length > card.number.length) }} />
           <div className="bank-low">
-            <TextField label="Name on card" autoComplete="off" max={40} {...text('name', 'cardName')} onChange={name => set({ name })} />
+            <TextField label="Name on card" autoComplete="off" {...text('name', 'cardName')} onChange={name => set({ name })} />
             <TextField label="Expiry date" autoComplete="off" inputMode="numeric" rest={'MM / YY'.slice(card.expiry.length)}
               {...text('expiry', 'cardExpiry')} onChange={v => { const expiry = maskExpiry(v, card.expiry); change({ expiry }, !cardProblems({ ...card, expiry }).expiry && expiry.length > card.expiry.length) }} />
           </div>

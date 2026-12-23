@@ -17,7 +17,7 @@ await p.getByRole('option', { name: 'Retail bakery' }).click(); await p.waitForT
 c = await contrast('main form .control', 'borderTopColor', WHITE); ok(c >= 3, 'the edge of a field can be seen', c)
 for (const s of ['Continue', 'Continue', 'Check my answers']) {
   if (await p.locator('main .primary[data-ready=false]').count()) { await p.waitForTimeout(500); c = await p.evaluate(() => getComputedStyle(document.querySelector('main .primary[data-ready=false]')).color); ok(c === 'rgb(95, 92, 84)', 'the words of a pale button are dark enough', c) }
-  await press('Autofill'); await p.waitForTimeout(2600); await press(s)
+  await press('Autofill'); await p.waitForTimeout(2600); await p.waitForFunction(() => !document.querySelector('[data-filling]')); await press(s)
 }
 await h('Is everything right')
 let r = await p.evaluate(() => [...document.querySelectorAll('.progress button')].map(e => { const q = e.getBoundingClientRect(); return [q.width, q.height, document.elementFromPoint(q.x + q.width / 2, q.bottom - 3) === e, document.elementFromPoint(q.x + q.width / 2, q.top + 3) === e] })); ok(r.length > 1 && r.every(x => x[0] >= 24 && x[1] >= 24 && x[2] && x[3]), 'a step is at least 24 px to press', r)

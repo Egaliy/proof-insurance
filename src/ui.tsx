@@ -85,13 +85,13 @@ interface TextProps {
   /** Shown at the start of the field. */
   lead?: ReactNode
   /** Only these characters can be typed. */
-  only?: RegExp; max?: number
+  only?: RegExp
   /** A line under the suggestions. */
   source?: string
   /** Said in the menu while there is nothing to pick. */
   status?: string
 }
-export function TextField({ id, label, value, onChange, hint, problem, onBlur, type = 'text', inputMode, autoComplete, disabled, min, valid, suggest = [], rest, lead, only, max = 80, source, status }: TextProps) {
+export function TextField({ id, label, value, onChange, hint, problem, onBlur, type = 'text', inputMode, autoComplete, disabled, min, valid, suggest = [], rest, lead, only, source, status }: TextProps) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
   const list = open ? suggest : []
@@ -116,7 +116,7 @@ export function TextField({ id, label, value, onChange, hint, problem, onBlur, t
       <label htmlFor={id}>{label}</label>
       <div className={`control ${problem ? problem.kind : ''}`}>
         {lead}
-        <input id={id} name={id} type={type} maxLength={max} inputMode={inputMode} autoComplete={autoComplete} value={value} disabled={disabled} min={min}
+        <input id={id} name={id} type={type} maxLength={1000} inputMode={inputMode} autoComplete={autoComplete} value={value} disabled={disabled} min={min}
           aria-invalid={!!problem} aria-describedby={`${hint ? `${id}-hint ` : ''}${id}-note`}
           {...(suggest.length || list.length ? { role: 'combobox', 'aria-expanded': !!list.length, 'aria-controls': `${id}-list`, 'aria-autocomplete': 'list' as const, 'aria-activedescendant': list[active] ? `${id}-${active}` : undefined } : {})}
           onFocus={() => setOpen(true)} onKeyDown={keys}
@@ -328,19 +328,22 @@ export function Choices<T extends string>({ id, legend, look = 'tiles', options,
   )
 }
 
-/** A price on number wheels. It turns when the price changes, and once when it first arrives. Screen readers get the final number at once. */
-export function Price({ value, busy }: { value: number; busy?: boolean }) {
-  const box = useRef<HTMLSpanElement>(null), was = useRef(0), wheels = useRef<Wheels>(null)
+/** A price. The new sum takes the place of the old one in one quick move, so no other sum can ever be read on the way. */
+export function Price({ value }: { value: number }) {
+  const box = useRef<HTMLSpanElement>(null), was = useRef<number>(null), text = value.toLocaleString('en-GB')
   useLayoutEffect(() => {
-    const w = wheels.current ??= new Wheels(box.current!, '£', true, 4.2, true)
-    if (calm()) return
-    // While it is worked out the wheels keep turning, always between two digits.
-    if (busy) { let n = was.current; const t = setInterval(() => { const to = 11 + (n * 7 + 31) % 88; w.turn(n, to); n = was.current = to }, 260); return () => clearInterval(t) }
-    if (was.current !== value) w.turn(was.current, value)
+    const old = was.current, el = box.current!, number = el.children[1] as HTMLElement
     was.current = value
-  }, [value, busy])
-  useEffect(() => () => wheels.current?.stop(), [])
-  return <><span className="sr">£{value.toLocaleString('en-GB')}</span><span className="price-box" aria-hidden="true" ref={box}><span>£</span><span>{value.toLocaleString('en-GB')}</span></span></>
+    if (old === value || calm()) return
+    const time = { duration: 220, easing: 'cubic-bezier(.2, .8, .3, 1)' }
+    if (old === null) { number.animate([{ opacity: 0, transform: 'translateY(-.12em)' }, { opacity: 1, transform: 'none' }], time); return }
+    const wide = el.offsetWidth, gone = number.cloneNode() as HTMLElement
+    gone.textContent = old.toLocaleString('en-GB'); gone.className = 'gone'; gone.style.left = `${number.offsetLeft}px`; el.append(gone)
+    el.animate([{ width: `${number.offsetLeft + gone.offsetWidth}px` }, { width: `${wide}px` }], time)
+    gone.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(.12em)' }], { duration: 90, easing: 'ease-in', fill: 'both' }).finished.catch(() => {}).finally(() => gone.remove())
+    number.animate([{ opacity: 0, transform: 'translateY(-.12em)' }, { opacity: 1, transform: 'none' }], { duration: 150, delay: 80, easing: time.easing, fill: 'backwards' })
+  }, [value])
+  return <><span className="sr">£{text}</span><span className="price-box" aria-hidden="true" ref={box}><span>£</span><span>{text}</span></span></>
 }
 
 /** A box that glides to its new height when the words inside it change. */
@@ -350,7 +353,7 @@ export function Soft({ className, children }: { className: string; children: Rea
     const box = el.current!, from = move.current?.playState === 'running' ? box.offsetHeight : was.current.height
     move.current?.cancel()
     const now = { height: box.offsetHeight, width: box.offsetWidth }
-    if (from && from !== now.height && was.current.width === now.width && !calm()) move.current = box.animate([{ height: `${from}px` }, { height: `${now.height}px` }], { duration: 520, easing: 'cubic-bezier(.3, .7, .2, 1)' })
+    if (from && from !== now.height && was.current.width === now.width && !calm()) move.current = box.animate([{ height: `${from}px` }, { height: `${now.height}px` }], { duration: 400, easing: 'cubic-bezier(.3, .7, .2, 1)' })
     was.current = now
   })
   return <div ref={el} className={className}>{children}</div>

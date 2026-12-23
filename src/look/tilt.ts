@@ -32,6 +32,8 @@ export function useTilt<T extends HTMLElement>() {
     const at = [0, 0, 0], to = [0, 0, 0]
     const move = (e: PointerEvent) => {
       if (!el || e.pointerType !== 'mouse') return
+      // Something to press stands still under the pointer.
+      if ((e.target as Element).closest?.('button, a, input, label') && el.contains(e.target as Element)) { to[0] = at[0]; to[1] = at[1]; to[2] = at[2] || .001; return }
       // Measured on the parent's side: the card itself is leaning. It looks at the pointer wherever that is on the page.
       const home = el.offsetParent?.getBoundingClientRect(), cx = (home?.left ?? 0) + el.offsetLeft + el.offsetWidth / 2, cy = (home?.top ?? 0) + el.offsetTop + el.offsetHeight / 2
       to[0] = Math.max(-1, Math.min(1, (e.clientX - cx) / (innerWidth / 2))); to[1] = Math.max(-1, Math.min(1, (e.clientY - cy) / (innerHeight / 2))); to[2] = 1

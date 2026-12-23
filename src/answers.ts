@@ -119,6 +119,9 @@ function checkEmployees(raw: string, any: boolean): Problem | undefined {
   if (n > 9999) return error('Enter a number up to 9,999.')
 }
 
+/** Nothing is cut off behind the visitor's back. What is too long stays as typed, and the field says so. */
+const LONGEST = { businessName: 100, street: 100, town: 60, contactName: 80, email: 254 }
+
 /** `any` lets every team size through. Without it there are two prices, for 2 and 4. */
 export function problemsIn(step: FormStep, a: Answers, any = false): Problems {
   const p: Problems = {}
@@ -133,6 +136,10 @@ export function problemsIn(step: FormStep, a: Answers, any = false): Problems {
     if (!a.contactName.trim()) p.contactName = error('Enter the name of the person we should contact.')
     if (!a.email.trim()) p.email = error('Enter an email address.')
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(a.email.trim())) p.email = error('Enter a full email address, like name@shop.example.')
+    for (const [k, most] of Object.entries(LONGEST) as [keyof typeof LONGEST, number][]) {
+      const n = a[k].trim().length
+      if (!p[k] && n > most) p[k] = error(`Use ${most} characters or fewer. You have ${n}.`)
+    }
   }
   if (step === 'cover') {
     if (!a.liability && !a.equipment) p.coverChoice = error('Choose the cover you need.')
