@@ -6,8 +6,8 @@ This is a design assignment, made as part of a recruitment process. Proof is a f
 
 - [Open the quote](https://proof-insurance.vercel.app)
 - [Design walkthrough](https://proof-insurance.vercel.app/tour.html), the small details as working parts
-- [How we tested it](https://proof-insurance.vercel.app/tour.html#testing), with a payment you can try to make twice
-- [What we were thinking](https://proof-insurance.vercel.app/tour.html#thinking)
+- [How I tested it](https://proof-insurance.vercel.app/tour.html#testing), with a payment you can try to make twice
+- [What I was thinking](https://proof-insurance.vercel.app/tour.html#thinking)
 - [Design system](https://proof-insurance.vercel.app/system.html)
 
 ## The moment it is about

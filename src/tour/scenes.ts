@@ -31,7 +31,7 @@ export const SCENES: Scene[] = [
   { id: 'changed', title: 'Why it is £82 now', text: 'The old price, the new price, the £17 between them and the one reason for it.', state: changed },
   { id: 'refused', title: 'The bank says no', text: 'The card shakes its head. You haven’t been charged, and your quote is still accepted.', state: run(card({ number: '4000 0000 0000 0002' }), { type: 'pay' }), bad: true },
   { id: 'code', title: 'The wrong security code', text: 'One press takes you to the three digits that are wrong.', state: run(card({ cvc: '321' }), { type: 'pay' }), bad: true },
-  { id: 'our-fault', title: 'Something breaks on our side', text: 'We say it was us. The card details stay, so trying again is one press.', state: run(fail(card({}), 'payment'), { type: 'pay' }), bad: true },
+  { id: 'our-fault', title: 'Something breaks at Proof', text: 'It takes the blame. The card details stay, so trying again is one press.', state: run(fail(card({}), 'payment'), { type: 'pay' }), bad: true },
   { id: 'closing', title: 'You reload while paying', text: 'Reload as often as you like. It’s still one payment and one policy.', state: paid },
   { id: 'done', title: 'Covered', text: 'The policy, the receipt and a reference to copy.', state: settle(paid) },
 ]

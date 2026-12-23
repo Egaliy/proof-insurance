@@ -35,7 +35,7 @@ function Curve() {
 }
 
 const REASONS = [
-  ['Made for one business', 'Your answers, your team, your price. The card only appears once we’ve worked it out for you.'],
+  ['Made for one business', 'Your answers, your team, your price. The card only appears once it is worked out for you.'],
   ['You can almost pick it up', 'It leans towards you, light slides across it, and the eight throws a shadow. On a phone it turns as you scroll.'],
   ['It stays with you', 'You pay on a card too, with the code on its back. Then the yellow one returns as your receipt, marked paid.'],
 ]

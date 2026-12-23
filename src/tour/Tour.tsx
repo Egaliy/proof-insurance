@@ -144,7 +144,7 @@ function Forgives() {
     <div>
       <Tries label="Businesses to try">{['hairdreser', 'cofee', 'dog', 'lighthouse keeper'].map(t => <Try key={t} go={() => find(t)}>{t}</Try>)}</Tries>
       <StepForm step="details" only="trade" a={a} set={p => setA(x => ({ ...x, ...p }))} {...quiet} />
-      <p className="t-note">Two misspellings, a vague one, and a job we don’t have on the list. It takes them all.</p>
+      <p className="t-note">Two misspellings, a vague one, and a job that isn’t on the list. It takes them all.</p>
     </div>
     <div>
       <Tries label="Contacts to try"><Try go={() => type('email', 'alex@gmial.com')}>alex@gmial.com</Try><Try go={() => type('contactName', 'alex morgan')}>alex morgan</Try></Tries>
@@ -197,8 +197,8 @@ function Scenes() {
 }
 
 const THOUGHTS = [
-  ['What we noticed', 'The hard moment is the second price. An owner finds a wrong answer, corrects it, and has to pay more. Showing only the updated price can make the increase feel unexpected and undermine trust.', 'The wrong answer is also easy to miss. People often skim the answers they have just entered.'],
-  ['What we decided', 'A price always says how many people it is based on, and the change is one press away. After a change the old price, the difference and the one reason stand together.', 'The answers are read once before the price, and they stay next to it afterwards. If any answer changes, the acceptance is gone.', 'Facts about the business are never guessed for the owner.'],
+  ['What I noticed', 'The hard moment is the second price. An owner finds a wrong answer, corrects it, and has to pay more. Showing only the updated price can make the increase feel unexpected and undermine trust.', 'The wrong answer is also easy to miss. People often skim the answers they have just entered.'],
+  ['What I decided', 'A price always says how many people it is based on, and the change is one press away. After a change the old price, the difference and the one reason stand together.', 'The answers are read once before the price, and they stay next to it afterwards. If any answer changes, the acceptance is gone.', 'Facts about the business are never guessed for the owner.'],
   ['What it cost', 'The check is one more page before the price. There is a second way without it, where the answers first appear next to the price.', 'The big price card gives Proof its face, and takes most of the first screen on a phone. So the number of people stands right on it.', 'There are prices for 2 and 4 people only. The number rolls back to one of them, because an invented price would be worse than none.'],
   ['What comes next', 'The next step would be to test it with small business owners, and to see how they respond to a price increase.', 'Go through it with people who use a screen reader every day.', 'Prices for every team size, and a person to call when there is no price.'],
 ]
@@ -209,7 +209,7 @@ export default function Tour() {
       <div className="t-top"><a href="./index.html" aria-label="Proof, open the quote"><Wordmark /></a><p>Design assignment, made as part of a recruitment process. Proof is not a real insurer.</p></div>
       <h1>You may have missed a few things</h1>
       <div className="t-lead"><p>Proof is an insurance form for small businesses. Much of the work sits in places you pass in half a second. Here they are, slowed down, and all of them work.</p>
-        <div><a className="t-go" href="#price">Show me<ArrowDown aria-hidden="true" /></a><a className="t-go t-second" href="#thinking">What we were thinking</a><a className="t-go t-second" href="./index.html">Open the quote</a></div></div>
+        <div><a className="t-go" href="#price">Show me<ArrowDown aria-hidden="true" /></a><a className="t-go t-second" href="#thinking">What I was thinking</a><a className="t-go t-second" href="./index.html">Open the quote</a></div></div>
     </header>
     <main>
       <Part id="price" title="One wrong answer, £17 more" text="This is the hard moment of the quote, so the reason always stands next to the price. Drag the ruler as far as you like. There are only prices for 2 and 4 people, so the count rolls back to one of them.">
@@ -221,7 +221,7 @@ export default function Tour() {
       <Part id="paper" title="Your policy writes itself" text="It stands next to the form and fills in as you answer. Letters land one by one, and a long name makes room for itself.">
         <Paper />
       </Part>
-      <Part id="certificate" className="t-black" title="A price made out to you" text="A quote is usually a number in a table. We worked this one out for your business alone, so you get it like a certificate: a real thing, with weight, light and a shadow.">
+      <Part id="certificate" className="t-black" title="A price made out to you" text="A quote is usually a number in a table. This one is worked out for your business alone, so you get it like a certificate: a real thing, with weight, light and a shadow.">
         <Certificate />
       </Part>
       <Part id="typing" title="It forgives your typing" text="Nobody should fail a form because of one letter.">
@@ -242,16 +242,16 @@ export default function Tour() {
       <Part id="scenes" title="Walk into any moment" text="Every state of the quote, good and bad. Pick one and it opens in a new tab, ready to try. It replaces the quote you have open in this browser.">
         <Scenes />
       </Part>
-      <Part id="testing" className="t-black" title="We pressed Pay twice" text="Then we refreshed the page halfway through the payment. You can try both here. The button runs the same payment rules as the quote.">
+      <Part id="testing" className="t-black" title="I pressed Pay twice" text="Then I refreshed the page halfway through the payment. You can try both here. The button runs the same payment rules as the quote.">
         <Tested />
       </Part>
-      <Part id="thinking" title="What we were thinking" text="The choices behind the quote, what they cost, and what is still missing.">
+      <Part id="thinking" title="What I was thinking" text="The choices behind the quote, what they cost, and what is still missing.">
         <div className="t-think">{THOUGHTS.map(([title, ...lines]) => <section className="card" key={title}><h3>{title}</h3>{lines.map(l => <p key={l}>{l}</p>)}</section>)}</div>
         <a className="t-other" href="./?short">Try the second way<ArrowRight aria-hidden="true" /></a>
       </Part>
       <Part id="scratch" className="t-yellow t-scratch" title="It started with an empty page" text="">
         <div><p className="t-big"><span>No moodboard.</span> <span>No template.</span> <span>Just two letters o.</span></p>
-          <div><p>We didn’t start from any other site or any other insurer. The name, the eight, the lines, the cards, the jokes and every movement were made up for this quote. We borrowed two things, a typeface and a set of small icons, and drew the rest ourselves.</p><p>If you have seen another one like it, we’d love the link.</p><a className="t-go" href="./index.html">Now try to break it<ArrowRight aria-hidden="true" /></a></div></div>
+          <div><p>I didn’t start from any other site or any other insurer. The name, the eight, the lines, the cards, the jokes and every movement were made up for this quote. I borrowed two things, a typeface and a set of small icons, and drew the rest myself.</p><p>If you have seen another one like it, I’d love the link.</p><a className="t-go" href="./index.html">Now try to break it<ArrowRight aria-hidden="true" /></a></div></div>
       </Part>
     </main>
     <footer><a href="./system.html">The design system behind it</a>Design assignment, made as part of a recruitment process. Proof is a fictional insurer. No real insurance cover is provided.</footer>

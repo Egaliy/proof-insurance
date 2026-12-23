@@ -39,17 +39,17 @@ function PayTwice() {
 }
 
 const CAUGHT = [
-  ['£83', 'A price that never existed', 'We recorded the price change frame by frame. For a moment the header said £82 and the big digits looked like £83. Now both amounts change together.'],
+  ['£83', 'A price that never existed', 'I recorded the price change frame by frame. For a moment the header said £82 and the big digits looked like £83. Now both amounts change together.'],
   ['.org', 'An email without its end', 'A long address lost its last four characters and still looked valid. Now the field keeps every letter, and says so when there are too many.'],
   ['1,084', 'Two tabs that argued', 'An old tab and a new one kept overwriting each other, 1,084 times in one second. You couldn’t even remove a café. Now a tab saves only its own changes.'],
-  ['Alex', 'A name that stayed behind', 'We changed the contact, and the payment form still showed the old one. Now the card follows the contact, until you type a name yourself.'],
+  ['Alex', 'A name that stayed behind', 'I changed the contact, and the payment form still showed the old one. Now the card follows the contact, until you type a name yourself.'],
 ]
 
 const CHECKED = [
-  ['From the first question to the receipt', 'We went through the whole quote, back and forward, with a draft left halfway. Then from 2 people to 4, back to 2 and up to 4 again. Every new price has to be accepted again, and £82 today with 11 more payments comes to £984.'],
-  ['When something fails', 'We made the quote, the new price and the payment fail, and refreshed the page in the middle of each. Your answers stay, and an old price can’t be used to buy cover.'],
+  ['From the first question to the receipt', 'I went through the whole quote, back and forward, with a draft left halfway. Then from 2 people to 4, back to 2 and up to 4 again. Every new price has to be accepted again, and £82 today with 11 more payments comes to £984.'],
+  ['When something fails', 'I made the quote, the new price and the payment fail, and refreshed the page in the middle of each. Your answers stay, and an old price can’t be used to buy cover.'],
   ['Real typing', 'Names of 100 characters, a turnover of £999,999,999, half an employee, an empty field. A mistake is named next to the field, with a way to fix it.'],
-  ['Without a mouse', 'We bought a policy with the keyboard alone, and with Reduce Motion on. We checked focus, contrast, labels, wider text spacing and what a screen reader is told about the new price. WCAG 2.2 AA was our guide.'],
+  ['Without a mouse', 'I bought a policy with the keyboard alone, and with Reduce Motion on. I checked focus, contrast, labels, wider text spacing and what a screen reader is told about the new price. WCAG 2.2 AA was my guide.'],
   ['Browsers and screens', 'Chrome, Firefox and WebKit, the engine behind Safari, from 320 pixels wide to a large desktop. Phones were mostly emulated.'],
   ['The code', 'The rules for prices, consent and payment live apart from the screens, so they can be tested without a browser. TypeScript runs in strict mode.'],
 ]
@@ -57,9 +57,9 @@ const CHECKED = [
 export function Tested() {
   return <>
     <PayTwice />
-    <h3 className="t-sub">What we caught</h3>
+    <h3 className="t-sub">What I caught</h3>
     <ul className="t-caught">{CAUGHT.map(([what, title, text]) => <li key={what}><b aria-hidden="true">{what}</b><h4>{title}</h4><p>{text}</p></li>)}</ul>
-    <h3 className="t-sub">What we checked</h3>
+    <h3 className="t-sub">What I checked</h3>
     <div className="t-checked">
       <dl><div><dd>77</dd><dt>unit tests</dt></div><div><dd>375</dd><dt>checks in a real browser</dt></div><div><dd>3</dd><dt>browser engines</dt></div></dl>
       <div>{CHECKED.map(([title, text]) => <details key={title}><summary>{title}<Plus aria-hidden="true" /></summary><p>{text}</p></details>)}
