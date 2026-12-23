@@ -372,7 +372,7 @@ export function DoneScreen({ state, dispatch }: P) {
       <Lines ways plain /><div className="glow"><Lines ways plain run /></div>
     </div>
     <article className="receipt" aria-label="Demo policy and receipt">
-      <header className="on-paper"><b>{a.businessName}</b><p>{addressText(a)}</p><p>Policy reference {referenceOf(a)}</p><p>This is a demo made as a design assignment. No real policy exists and no money was taken.</p></header>
+      <header className="on-paper"><b>{a.businessName}</b><p>{addressText(a)}</p><p>Policy reference {referenceOf(a)}</p><p>This is a demo. No real policy exists and no money was taken.</p></header>
       <section className="card">
         <header><h2>Demo policy</h2><span className="tag active"><Icon name="check" />{now ? 'Active' : `Starts ${dateText(a.startDate)}`}</span></header>
         <Summary rows={[

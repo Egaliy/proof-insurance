@@ -40,9 +40,9 @@ export interface State {
   /** One entry per completed charge. The key stops a second one. */
   charges: { key: string; amount: number }[]
   policy: Policy | null
-  /** Reviewer switches. Each fails one attempt, then turns itself off. */
+  /** Demo switches. Each fails one attempt, then turns itself off. */
   failNext: Record<RequestKind, boolean>
-  /** A price for every team size. Reviewers can switch it off, then there are only the two given prices, for 2 and 4. */
+  /** A price for every team size. The demo tools can switch it off, then there are only the two given prices, for 2 and 4. */
 }
 
 export const TEST_CARD: Card = { name: 'Alex Morgan', number: '4242 4242 4242 4242', expiry: '12 / 30', cvc: '123' }

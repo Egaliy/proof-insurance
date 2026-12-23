@@ -149,7 +149,7 @@ export default function System() {
         <Part name="Words" text="Short, plain and calm. A joke is welcome next to an unusual number. It never appears near a mistake, a price or a payment.">
           <div className="words">{[['How many people work for you?', 'Please specify your headcount'], ['You haven’t been charged.', 'Transaction error 402'], ['Not covered: stock spoilage', 'Exclusions may apply'], ['Seven figures, nicely done.', 'Oops! Something went wrong']].map(([yes, no]) => <div key={yes}><p><Icon name="check" />{yes}</p><p><Icon name="cross" />{no}</p></div>)}</div>
         </Part>
-        <footer className="foot">Proof is a fictional insurer created for a design assignment. No real insurance cover is provided.</footer>
+        <footer className="foot">Proof is a fictional insurer created for this demo. No real insurance cover is provided.</footer>
       </main>
     </div>
   )

@@ -122,7 +122,7 @@ function Buttons() {
     <Cell tone="dark" name="It steps back" text="After a copy it becomes an outline and can’t be pressed twice.">
       <span className="done-actions"><button type="button" className="secondary copy" aria-disabled={copied} onClick={() => { if (!copied) navigator.clipboard?.writeText('DEMO-WB-001').then(() => setCopied(true), () => {}) }}><Morph id={copied ? 'copied' : 'copy'}>{copied ? <><Check aria-hidden="true" />Copied</> : <><Copy aria-hidden="true" />Copy reference</>}</Morph></button></span>
     </Cell>
-    <Cell name="It has a wand" text="Reviewers are busy people. The wand waves, the button fills up, and a tick says it is done.">
+    <Cell name="It has a wand" text="Nobody wants to fill in a demo by hand. The wand waves, the button fills up, and a tick says it is done.">
       <Autofill fill={() => {}} />
     </Cell>
     <Cell name="The icons do their job" text="Point at them. The arrow turns back, the printer prints.">
@@ -206,7 +206,7 @@ const THOUGHTS = [
 export default function Tour() {
   return <div className="tour">
     <header className="t-hero"><Lines plain run />
-      <div className="t-top"><a href="./index.html" aria-label="Proof, open the quote"><Wordmark /></a><p>Design assignment, made as part of a recruitment process. Proof is not a real insurer.</p></div>
+      <div className="t-top"><a href="./index.html" aria-label="Proof, open the quote"><Wordmark /></a><p>A demo. Proof is not a real insurer.</p></div>
       <h1>You may have missed a few things</h1>
       <div className="t-lead"><p>Proof is an insurance form for small businesses. Much of the work sits in places you pass in half a second. Here they are, slowed down, and all of them work.</p>
         <div><a className="t-go" href="#price">Show me<ArrowDown aria-hidden="true" /></a><a className="t-go t-second" href="#thinking">What I was thinking</a><a className="t-go t-second" href="./index.html">Open the quote</a></div></div>
@@ -254,6 +254,6 @@ export default function Tour() {
           <div><p>I didn’t start from any other site or any other insurer. The name, the eight, the lines, the cards, the jokes and every movement were made up for this quote. I borrowed two things, a typeface and a set of small icons, and drew the rest myself.</p><p>If you have seen another one like it, I’d love the link.</p><a className="t-go" href="./index.html">Now try to break it<ArrowRight aria-hidden="true" /></a></div></div>
       </Part>
     </main>
-    <footer><a href="./system.html">The design system behind it</a>Design assignment, made as part of a recruitment process. Proof is a fictional insurer. No real insurance cover is provided.</footer>
+    <footer><a href="./system.html">The design system behind it</a>A demo. Proof is a fictional insurer. No real insurance cover is provided.</footer>
   </div>
 }

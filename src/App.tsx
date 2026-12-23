@@ -127,7 +127,7 @@ export default function App() {
   return (
     <PriceNow value={priceNow(state)}><div className="app">
       <p className="sr" role="status" aria-atomic="true" id="news">{news}</p>
-      <div className="demo-strip"><div className="wide"><p>Design assignment, not real insurance</p><a className="strip-link" href="./tour.html" target="_blank" rel="noopener">Design walkthrough</a><DemoTools {...p} /></div></div>
+      <div className="demo-strip"><div className="wide"><p>A demo, not real insurance</p><a className="strip-link" href="./tour.html" target="_blank" rel="noopener">Design walkthrough</a><DemoTools {...p} /></div></div>
       <div className="sheet">
       <SiteHeader open={setPage} calm={calm} />
       <div className="column" data-wide={wide || undefined} data-screen={screen}>

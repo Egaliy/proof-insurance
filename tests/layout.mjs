@@ -1,4 +1,4 @@
-// What a reviewer finds by dragging the window: the gap between the columns, the steps after a resize, and broken names. node tests/layout.mjs [engine]
+// What you find by dragging the window: the gap between the columns, the steps after a resize, and broken names. node tests/layout.mjs [engine]
 import { chromium, firefox, webkit } from 'playwright-core'
 const E = process.argv[2] ?? 'chrome'; let bad = 0; const errs = [], ok = (v, m, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', m, v ? '' : JSON.stringify(x)) }
 const b = E === 'webkit' ? await webkit.launch({ executablePath: process.env.WEBKIT }) : E === 'firefox' ? await firefox.launch({ executablePath: process.env.FIREFOX }) : await chromium.launch({ channel: 'chrome' })

@@ -32,8 +32,8 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
     <div className="demo" ref={root}>
       <button ref={button} className="demo-button" aria-expanded={open} aria-controls="demo-panel" onClick={() => setOpen(o => !o)}><SlidersHorizontal aria-hidden="true" />Demo tools</button>
       {open && (
-        <section id="demo-panel" className="demo-panel" aria-label="Demo tools for reviewers">
-          <p>Reviewer tools. Hidden from customers.</p>
+        <section id="demo-panel" className="demo-panel" aria-label="Demo tools">
+          <p>Tools for trying the demo. Hidden from customers.</p>
           <a className="secondary" href="./tour.html" target="_blank" rel="noopener"><Eye aria-hidden="true" />Design walkthrough and decisions</a>
           <a className="secondary" href={state.short ? './' : '?short'}><Route aria-hidden="true" />{state.short ? 'Try the flow with the check step' : 'Try the flow without the check step'}</a>
           {!state.quoteId && !state.request && <button className="secondary" onClick={fillAll}><WandSparkles aria-hidden="true" />Autofill all steps</button>}

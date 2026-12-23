@@ -2,7 +2,7 @@
 
 A quote to purchase journey for small business insurance: from the first question to the confirmation, as a working React app.
 
-This is a design assignment, made as part of a recruitment process. Proof is a fictional insurer. Rating, payment and policy are simulated in the browser, there is no server and no real money.
+This is a demo. Proof is a fictional insurer. Rating, payment and policy are simulated in the browser, there is no server and no real money.
 
 - [Open the quote](https://proof-insurance.vercel.app)
 - [Design walkthrough](https://proof-insurance.vercel.app/tour.html), the small details as working parts
