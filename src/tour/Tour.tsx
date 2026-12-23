@@ -11,6 +11,7 @@ import { Policy } from '../Policy'
 import { Autofill, Icon, Morph, NumberField, Price, Primary, Soft, TextField, Tick, calm } from '../ui'
 import { Certificate } from './Look'
 import { SCENES, put } from './scenes'
+import { Tested } from './Tested'
 
 const quiet = { problems: {} as Problems, found: {} as Problems, touch: () => {} }
 
@@ -240,6 +241,9 @@ export default function Tour() {
       </Part>
       <Part id="scenes" title="Walk into any moment" text="Every state of the quote, good and bad. Pick one and it opens in a new tab, ready to try. It replaces the quote you have open in this browser.">
         <Scenes />
+      </Part>
+      <Part id="testing" className="t-black" title="We pressed Pay twice" text="Then we refreshed the page halfway through the payment. You can try both here. The button runs the same payment rules as the quote.">
+        <Tested />
       </Part>
       <Part id="thinking" title="What we were thinking" text="The choices behind the quote, what they cost, and what is still missing.">
         <div className="t-think">{THOUGHTS.map(([title, ...lines]) => <section className="card" key={title}><h3>{title}</h3>{lines.map(l => <p key={l}>{l}</p>)}</section>)}</div>

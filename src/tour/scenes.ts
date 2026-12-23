@@ -16,6 +16,8 @@ const paying = run(changed, { type: 'accept' })
 const card = (c: Partial<Card>) => run(paying, { type: 'card', patch: { ...TEST_CARD, ...c } })
 const fail = (s: State, kind: 'quote' | 'recalc' | 'payment') => reducer(s, { type: 'failNext', kind, on: true })
 const paid = run(card({}), { type: 'pay' })
+/** An accepted quote with a good test card, one press before the payment. */
+export const READY_TO_PAY = card({})
 
 export interface Scene { id: string; title: string; text: string; state: State; bad?: boolean }
 export const SCENES: Scene[] = [
