@@ -2,6 +2,8 @@ import { fake } from './fake.mjs'
 // Clicks through the whole journey. Needs the dev server and Chrome.
 // node tests/journey.mjs [width] [height] [name] [reduce]. SHOTS=folder saves screenshots.
 import { chromium, webkit } from 'playwright-core'
+// SHORT=1 runs the second way, without the check page.
+const SHORT = !!process.env.SHORT, OPEN = 'http://localhost:5190/' + (SHORT ? '?short' : ''), KEY = 'proof-demo-v3' + (SHORT ? '-short' : '')
 const [,, W='1440', H='900', tag='d', rm=''] = process.argv
 const S=process.env.SHOTS && process.env.SHOTS.replace(/\/?$/,'/')
 const b = process.env.WEBKIT ? await webkit.launch({ executablePath:process.env.WEBKIT }) : await chromium.launch({ channel:'chrome' })
@@ -15,16 +17,16 @@ const shot=async(name,full)=>{ await p.waitForTimeout(rm||!S?60:(/activity-fille
   const tall=await p.evaluate(()=>Math.max(0,...[...document.querySelectorAll('.blur')].map(e=>e.getBoundingClientRect().height))); if(tall>200){bad++;console.log('BLUR COVERS',name,tall)} }
 const ok=(c,m)=>{ console.log(c?'ok  ':'FAIL',m); if(!c)bad++ }
 const h=()=>p.locator('main h1').innerText()
-const G='Get my price', gone=()=>p.waitForFunction(()=>!document.querySelector('.leaving'))
+const G=SHORT?'Get my price':'Check my answers', gone=()=>p.waitForFunction(()=>!document.querySelector('.leaving'))
 const waitH=async t=>{ await p.waitForFunction(t=>[...document.querySelectorAll('main h1, .hero .amount .sr')].some(e=>e.textContent.replace(/\s+/g,' ').includes(t)),t,{timeout:9000}) }
-const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('proof-demo-v3')))
+const st=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY)
 const btn=t=>p.locator('main').getByRole('button',{name:t})
 const tool=async f=>{ await p.getByRole('button',{name:'Demo tools'}).click(); await f(); if(await p.locator('#demo-panel').count()) await p.keyboard.press('Escape') }
 const fail=l=>tool(()=>p.locator('.flip',{hasText:l}).click())
 // Autofill moves focus to the main button one frame later. Wait for it, or the script types faster than any person could.
 const fill=async()=>{ await btn('Autofill').click(); await p.waitForFunction(()=>document.activeElement?.classList.contains('primary')) }
 await fake(p)
-await p.goto('http://localhost:5190/'); await shot('activity')
+await p.goto(OPEN); await shot('activity')
 ok(await btn('Continue').count()===0,'no main button yet'); await p.locator('#trade').press('Enter'); ok(await p.locator('.problem').count()===1,'step 1 empty shows an error')
 await p.waitForTimeout(700); ok(await p.evaluate(()=>document.activeElement.name)==='trade','focus on first problem'); await shot('activity-errors')
 await p.getByRole('option',{name:'Retail bakery'}).click(); await p.getByLabel('Business name').waitFor(); ok(await btn('Continue').count()===0&&await p.locator('.problem').count()===0,'the first answer opens the details on the same page, no errors yet'); await shot('activity-filled')
@@ -40,7 +42,8 @@ await p.getByLabel('Employees',{exact:true}).fill('2'); await shot('questions',1
 await p.goBack(); await waitH('What should we cover'); ok(await p.locator('.covers :checked').count()===2,'browser back keeps cover'); 
 await p.reload(); await waitH('How does your business operate'); ok(await p.getByLabel('Employees',{exact:true}).inputValue()==='2','reload returns to next unfinished step')
 await p.getByLabel('Employees',{exact:true}).fill('2.5'); await btn(G).click(); await p.locator('#employees-note .problem').waitFor(); s0=await st(); ok(s0.quotes.length===0&&s0.answers.employees==='2.5','2.5 employees: kept, and said at the field'); await shot('limit'); await p.getByLabel('Employees',{exact:true}).fill('2')
-const nav=t=>p.locator('.progress').getByRole('button',{name:t}); if(+W>560){ ok(await nav('Your price').count()===1,'the price opens from the steps once all is answered'); await nav('Your business').click(); await waitH('What does'); await gone(); ok(await nav('Your cover').count()===1&&await nav('How you work').count()===1,'every finished step can be pressed'); await nav('How you work').click(); await waitH('How does your business operate'); await gone() }
+const nav=t=>p.locator('.progress').getByRole('button',{name:t}); if(+W>560){ ok(await nav(SHORT?'Your price':'Check').count()===1,'the next step opens from the steps once all is answered'); await nav('Your business').click(); await waitH('What does'); await gone(); ok(await nav('Your cover').count()===1&&await nav('How you work').count()===1,'every finished step can be pressed'); await nav('How you work').click(); await waitH('How does your business operate'); await gone() }
+if(!SHORT){ await btn(G).click(); await waitH('Is everything right'); await gone() }
 await fail('First quote fails'); await btn('Get my price').click(); await p.waitForTimeout(1500); await shot('rating'); await waitH('couldn’t get'); ok((await st()).quotes.length===0,'failed quote: none made'); await shot('quote-failed')
 await btn('Try again').dblclick(); await p.waitForTimeout(900); await p.goBack(); await p.waitForTimeout(200); ok((await h()).includes('Working out'),'back while rating stays'); await p.reload(); await waitH('£65'); await p.waitForTimeout(300); { const q=(await st()).quotes.length; ok(q===1,'double click + reload: one quote, found '+q) }; ok((await p.locator('main').innerText()).includes('Retail bakery selling bread, cakes and pastries'),'activity text in full on quote'); await shot('quote65',1); await shot('quote65-view')
 await shot('receipt',1); ok(await btn(/^Change/).count()===12,'every line can be changed, and the count also under the price'); await btn('Change employees').click(); await p.getByLabel('Employees',{exact:true}).fill('-4'); await btn('Save and update').click(); ok(await p.locator('.problem.error').count()===1,'edit: negative blocked'); await p.getByLabel('Employees',{exact:true}).fill('4'); await shot('edit4'); await shot('edit4-full',1)

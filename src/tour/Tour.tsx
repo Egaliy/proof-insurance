@@ -1,7 +1,7 @@
 // The presentation: everything in the quote that is easy to miss. All parts are the real ones, nothing here is a picture.
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowRight, ArrowUp, Check, Copy, CornerDownLeft, Printer, RotateCcw } from 'lucide-react'
-import { SAMPLE, isGiven, people, priceFor, problemsIn, wholeNumber, type Answers, type Problems } from '../answers'
+import { SAMPLE, isGiven, people, pounds, priceFor, problemsIn, wholeNumber, type Answers, type Problems } from '../answers'
 import { Employees, StepForm, turnoverNote } from '../forms'
 import { Eight, Lines, Solid, Wordmark } from '../look'
 import { useTilt } from '../look/tilt'
@@ -95,7 +95,7 @@ function Sum() {
     <section className="card hero leans" ref={hero} data-long={price > 999 || undefined} aria-label="Example price">
       <span className="hero-bg" aria-hidden="true"><Lines plain run /><span className="glare" /></span>
       <Soft className="hero-in"><p className="amount"><Price value={price} /> <small>a month</small></p>
-        <p className="reason">{people(last.current)}, paid monthly for 12 months, with no extra fees.</p></Soft>
+        <p className="reason">{last.current === 4 ? `${pounds(priceFor(4) - priceFor(2))} more than for 2 employees. The cover is exactly the same.` : `${people(2)}, paid monthly for 12 months, with no extra fees.`}</p></Soft>
       <Solid />
     </section>
     <div>
@@ -208,11 +208,14 @@ export default function Tour() {
       <div className="t-top"><a href="./index.html" aria-label="Proof, open the quote"><Wordmark /></a><p>Design assignment, made as part of a recruitment process. Proof is not a real insurer.</p></div>
       <h1>You may have missed a few things</h1>
       <div className="t-lead"><p>Proof is an insurance form for small businesses. Much of the work sits in places you pass in half a second. Here they are, slowed down, and all of them work.</p>
-        <div><a className="t-go" href="#eight">Show me<ArrowDown aria-hidden="true" /></a><a className="t-go t-second" href="./index.html">Open the quote</a></div></div>
+        <div><a className="t-go" href="#price">Show me<ArrowDown aria-hidden="true" /></a><a className="t-go t-second" href="#thinking">What we were thinking</a><a className="t-go t-second" href="./index.html">Open the quote</a></div></div>
     </header>
     <main>
-      <Part id="eight" className="t-black" title={"Two letters\u00a0o, one\u00a0line"} text="Tie the two in Proof together and you get an eight. It draws itself while your price is worked out, runs inside the button when you pay, and grows with every digit of your card number. Move across it.">
-        <Draw />
+      <Part id="price" title="One wrong answer, £17 more" text="This is the hard moment of the quote, so the reason always stands next to the price. Drag the ruler as far as you like. There are only prices for 2 and 4 people, so the count rolls back to one of them.">
+        <Sum />
+      </Part>
+      <Part id="pay" title="Eight ways a payment can end" text="The form is the card itself. Pick a test card below it and see what the bank says.">
+        <Pay />
       </Part>
       <Part id="paper" title="Your policy writes itself" text="It stands next to the form and fills in as you answer. Letters land one by one, and a long name makes room for itself.">
         <Paper />
@@ -220,23 +223,20 @@ export default function Tour() {
       <Part id="certificate" className="t-black" title="A price made out to you" text="A quote is usually a number in a table. We worked this one out for your business alone, so you get it like a certificate: a real thing, with weight, light and a shadow.">
         <Certificate />
       </Part>
+      <Part id="typing" title="It forgives your typing" text="Nobody should fail a form because of one letter.">
+        <Forgives />
+      </Part>
+      <Part id="keys" title="No mouse needed" text={<><span className="t-phone">This one is only for a computer. </span>The whole quote works from the keyboard, from the first question to the payment.</>}>
+        <Keys />
+      </Part>
       <Part id="jokes" className="t-yellow" title="Unusual numbers get an answer" text="Normal answers get a useful fact. Strange ones get a joke. There’s never a joke next to a mistake, a price or a payment.">
         <Jokes />
-      </Part>
-      <Part id="price" title="A price you can play with" text="Hold the plus or drag the ruler as far as you like. There are only prices for 2 and 4 people, so the number rolls back to one of them. The digits turn like wheels, and the card leans towards you.">
-        <Sum />
       </Part>
       <Part id="buttons" title="Every button moves in its own way" text="Each movement says something: ready, busy, done, not now.">
         <Buttons />
       </Part>
-      <Part id="typing" title="It forgives your typing" text="Nobody should fail a form because of one letter.">
-        <Forgives />
-      </Part>
-      <Part id="pay" title="Eight ways a payment can end" text="The form is the card itself. Pick a test card below it and see what the bank says.">
-        <Pay />
-      </Part>
-      <Part id="keys" title="No mouse needed" text={<><span className="t-phone">This one is only for a computer. </span>The whole quote works from the keyboard, from the first question to the payment.</>}>
-        <Keys />
+      <Part id="eight" className="t-black" title={"Two letters\u00a0o, one\u00a0line"} text="Tie the two in Proof together and you get an eight. It draws itself while your price is worked out, runs inside the button when you pay, and grows with every digit of your card number. Move across it.">
+        <Draw />
       </Part>
       <Part id="scenes" title="Walk into any moment" text="Every state of the quote, good and bad. Pick one and it opens in a new tab, ready to try. It replaces the quote you have open in this browser.">
         <Scenes />

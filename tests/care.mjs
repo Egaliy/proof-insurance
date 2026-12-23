@@ -1,6 +1,8 @@
 // Everything that saves the visitor work: suggestions, one-tap fixes, number limits, the main button.
 import { createRequire } from 'module'
 import { fake } from './fake.mjs'
+// SHORT=1 runs the second way, without the check page.
+const SHORT = !!process.env.SHORT, OPEN = 'http://localhost:5190/' + (SHORT ? '?short' : ''), KEY = 'proof-demo-v3' + (SHORT ? '-short' : '')
 const { chromium, webkit } = createRequire(import.meta.url)('playwright-core')
 const wk=process.env.WEBKIT, S=process.env.SHOTS, w=+process.argv[2]||1280, b=wk?await webkit.launch({executablePath:wk}):await chromium.launch({channel:'chrome'})
 const p=await(await b.newContext({viewport:{width:w,height:w<600?812:860}})).newPage(); p.setDefaultTimeout(7000)
@@ -8,9 +10,10 @@ let bad=0; const ok=(c,m,x)=>{console.log(c?'ok  ':'FAIL',m,x??'');if(!c)bad++}
 const errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>m.type()==='error'&&errs.push(m.text()))
 const B=t=>p.locator('main').getByRole('button',{name:t}), L=t=>p.getByLabel(t,{exact:true}), O=t=>p.getByRole('option',{name:t})
 const h=()=>p.locator('main h1').innerText(), snap=async n=>{ if(S) await p.screenshot({path:`${S}/c${w}-${n}.png`}) }
-const ready=()=>B(/^(Continue|Get my price)/).getAttribute('data-ready'), focus=()=>p.evaluate(()=>document.activeElement.id||document.activeElement.className)
+const price=async()=>{ if(!SHORT){ await B(/^(Check my answers|Save and check)/).click(); await p.locator('main h1',{hasText:'Is everything right'}).waitFor(); await p.waitForTimeout(700) } await B('Get my price').click() }
+const ready=()=>B(/^(Continue|Get my price|Check my answers|Save and check)/).getAttribute('data-ready'), focus=()=>p.evaluate(()=>document.activeElement.id||document.activeElement.className)
 await fake(p)
-await p.goto('http://localhost:5190/')
+await p.goto(OPEN)
 ok(await B(/^Continue/).count()===0,'no main button before the last question')
 await L('Search for your business activity').click(); await p.keyboard.type('cake'); ok((await p.getByRole('option').first().innerText()).startsWith('Retail bakery'),'cake finds Retail bakery'); await snap('trade')
 await p.keyboard.press('Enter'); await p.waitForTimeout(700); ok(await L('Business name').isVisible(),'the details open below'); await snap('open'); ok(await p.evaluate(()=>document.querySelector('#trade').getBoundingClientRect().top>document.querySelector('.progress').getBoundingClientRect().bottom),'the chosen business stays in view'); ok(await focus()==='businessName','typing goes on in the business name',await focus())
@@ -37,11 +40,11 @@ const cal=await p.evaluate(()=>{const r=document.querySelector('.calendar').getB
 await p.keyboard.type('7'); ok(await L('Start date').inputValue()==='07 / ','7 becomes 07'); await p.keyboard.type('22027'); ok(await L('Start date').inputValue()==='07 / 02 / 2027','slashes come by themselves',await L('Start date').inputValue()); await p.waitForTimeout(150); ok((await p.locator('.month strong').innerText())==='February 2027'&&await p.locator('.days [aria-pressed=true]').innerText()==='7','the calendar follows the typing')
 await p.locator('.days [tabindex="0"]').focus(); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); ok(await L('Start date').inputValue()==='15 / 02 / 2027','arrow keys pick a day',await L('Start date').inputValue()); await snap('picked')
 await L('Start date').fill(''); await L('Start date').pressSequentially('31022027'); await L('Employees').click(); ok((await p.locator('#startDate-note').innerText()).includes('doesn’t exist'),'31 February is refused'); await B('Next Monday').click(); ok(await L('Start date').inputValue()==='14 / 12 / 2026','quick date',await L('Start date').inputValue())
-ok(await ready()!=='true','1234 employees have no price'); await L('Employees').fill('4'); await B('Get my price').click(); await p.locator('.hero').waitFor(); ok((await p.locator('.hero').innerText()).includes('£82'),'a lighthouse keeper gets a price'); ok(!(await p.locator('.terms').innerText()).includes('Public liability'),'only the chosen cover is listed'); ok((await p.locator('main').innerText()).includes('14 December 2026 to 13 December 2027'),'cover dates follow the chosen start')
+ok(await ready()!=='true','1234 employees have no price'); await L('Employees').fill('4'); await price(); await p.locator('.hero').waitFor(); ok((await p.locator('.hero').innerText()).includes('£82'),'a lighthouse keeper gets a price'); ok(!(await p.locator('.terms').innerText()).includes('Public liability'),'only the chosen cover is listed'); ok((await p.locator('main').innerText()).includes('14 December 2026 to 13 December 2027'),'cover dates follow the chosen start')
 await p.getByRole('button',{name:'Demo tools'}).click(); await p.getByRole('button',{name:/^Reset/}).click(); await p.waitForTimeout(200); await B('Autofill').click(); await p.waitForTimeout(420); await snap('autofill'); await p.waitForTimeout(1800); ok(await ready()==='true','ready after autofill'); await B(/^Continue/).click(); await p.waitForTimeout(400)
-ok(await p.evaluate(()=>{scrollTo(0,1e6);const e=document.querySelector('.excluded').getBoundingClientRect(),b=document.querySelector('.actions .blur').getBoundingClientRect();return b.top>=e.bottom}),'the end of the page is clear of the blur'); await p.locator('.covers label').first().click(); await B(/^Continue/).click(); await p.waitForTimeout(700); await B('Get my price').click(); await p.waitForTimeout(700)
+ok(await p.evaluate(()=>{scrollTo(0,1e6);const e=document.querySelector('.excluded').getBoundingClientRect(),x=document.querySelector('.actions .blur'),b=(x.offsetWidth?x:document.querySelector('.actions .primary')).getBoundingClientRect();return b.top>=e.bottom}),'the end of the page is clear of the blur'); await p.locator('.covers label').first().click(); await B(/^Continue/).click(); await p.waitForTimeout(700); await B(/^(Get my price|Check my answers)/).click(); await p.waitForTimeout(700)
 await p.evaluate(()=>scrollTo(0,160)); await p.waitForTimeout(500); await snap('scrolled')
 ok(await p.evaluate(()=>Math.abs(document.querySelector('.progress').getBoundingClientRect().top))<2,'steps stay on top')
 await B('Autofill').click(); await p.waitForTimeout(420); await snap('autofill'); await p.waitForTimeout(1800); ok(await ready()==='true','ready after autofill')
-await B('Get my price').click(); await p.waitForTimeout(700); ok((await h()).includes('Working out'),'straight to the price')
+await price(); await p.waitForTimeout(700); ok((await h()).includes('Working out'),'straight to the price')
 const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); ok(o<=0,'no sideways scroll',o); ok(!errs.length,'console clean',errs.join('|')); console.log('BAD',bad); await b.close(); process.exit(bad?1:0)

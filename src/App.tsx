@@ -59,9 +59,9 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
   const quoted = !!currentQuote(state), stages = STAGES
   const at = stages.findIndex(s => s.screens.includes(state.screen))
   // What would be open if the finished page was sent now.
-  const here = !quoted && !state.draft && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers, state.anyTeam) ? state.screen as FormStep : null
+  const here = !quoted && !state.draft && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers) ? state.screen as FormStep : null
   const ahead = here ? reducer(state, { type: 'submitStep', step: here }) : state
-  const sound = !!state.draft && allComplete(state.draft, state.anyTeam)
+  const sound = !!state.draft && allComplete(state.draft)
   /** What a press on this step does, or nothing when it cannot be entered yet. */
   const way = (i: number): Action[] | null => {
     if (state.request || i === at) return null
@@ -127,7 +127,7 @@ export default function App() {
   return (
     <PriceNow value={priceNow(state)}><div className="app">
       <p className="sr" role="status" aria-atomic="true" id="news">{news}</p>
-      <div className="demo-strip"><div className="wide"><p>Design assignment, not real insurance</p><DemoTools {...p} /></div></div>
+      <div className="demo-strip"><div className="wide"><p>Design assignment, not real insurance</p><a className="strip-link" href="./tour.html" target="_blank" rel="noopener">Design walkthrough</a><DemoTools {...p} /></div></div>
       <div className="sheet">
       <SiteHeader open={setPage} calm={calm} />
       <div className="column" data-wide={wide || undefined} data-screen={screen}>

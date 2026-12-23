@@ -61,6 +61,6 @@ export function Look() {
       <section className="l-type"><p className="l-sizes" aria-hidden="true"><b>£82</b><strong>Your price is ready</strong><span>Paid monthly for 12 months</span></p><h3>One typeface</h3><p>Plus Jakarta Sans. The one thing that matters is huge and tight. Everything around it speaks in a normal voice.</p></section>
       <section className="l-shape"><div className="l-corners" aria-hidden="true"><div><i /><i /><b /></div></div><h3>Round corners</h3><p>18 for a field, 28 for a card, and buttons are round all the way. No heavy borders. A card is simply white on paper.</p></section>
       <section className="l-move"><Curve /><h3>One movement</h3><p>Quick to start, soft to land. Cards, menus and buttons share it, and nothing jumps out of its place. Press it.</p></section>
-      <section className="l-words"><ul><li>You haven’t been charged.</li><li>Working out your price</li><li>Seven figures. That’s a milestone!</li></ul><h3>One voice</h3><p>Short, calm and human. First what’s safe, then what to do next. A joke only where nothing is at stake.</p></section>
+      <section className="l-words"><ul><li>You haven’t been charged.</li><li>Working out your price</li><li>Seven figures, nicely done.</li></ul><h3>One voice</h3><p>Short, calm and human. First what’s safe, then what to do next. A joke only where nothing is at stake.</p></section>
   </div>
 }

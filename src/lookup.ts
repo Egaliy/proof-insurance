@@ -42,12 +42,17 @@ export function read(features: Feature[], typed: string, max = 5): Found[] {
 const kept = new Map<string, unknown>()
 async function get<T>(url: string, signal: AbortSignal): Promise<T | null> {
   if (kept.has(url)) return kept.get(url) as T
-  const slow = new Promise<never>((_, no) => setTimeout(() => no(new Error('Too slow')), 4000))
-  const r = await Promise.race([fetch(url, { signal, referrerPolicy: 'no-referrer' }), slow])
-  if (!r.ok && r.status !== 404) throw new Error(`Address search answered ${r.status}`)
-  const body = r.ok ? await r.json() as T : null
-  kept.set(url, body)
-  return body
+  // Too slow or no longer wanted: either way the request itself is dropped.
+  const own = new AbortController(), stop = () => own.abort(), late = setTimeout(stop, 4000)
+  signal.addEventListener('abort', stop)
+  if (signal.aborted) stop()
+  try {
+    const r = await fetch(url, { signal: own.signal, referrerPolicy: 'no-referrer' })
+    if (!r.ok && r.status !== 404) throw new Error(`Address search answered ${r.status}`)
+    const body = r.ok ? await r.json() as T : null
+    kept.set(url, body)
+    return body
+  } finally { clearTimeout(late); signal.removeEventListener('abort', stop) }
 }
 
 /** After a refusal, streets are left alone for a minute. Asking again at once would only make it longer. */

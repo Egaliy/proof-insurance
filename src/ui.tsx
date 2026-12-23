@@ -267,7 +267,9 @@ export function NumberField({ id, label, value: saved, onChange, rollsTo, onBlur
       {dir > 0 ? <Plus aria-hidden="true" /> : <Minus aria-hidden="true" />}
     </button>
   )
-  const at = slider ? Math.min(slider.max, Math.max(slider.min, n ?? slider.min)) : 0, drawn = glide ?? at
+  // An empty field shows, in grey, the number that plus and minus begin with. It is never sent.
+  const sample = `${prefix ?? ''}${show(first)}`
+  const at = slider ? Math.min(slider.max, Math.max(slider.min, n ?? first)) : 0, drawn = glide ?? at
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -275,7 +277,7 @@ export function NumberField({ id, label, value: saved, onChange, rollsTo, onBlur
         {button(-1)}
         <span ref={box} className="value" onClick={() => { const el = input.current!; el.focus(); if (fresh.current && el.selectionStart === el.selectionEnd) el.select(); fresh.current = false }}>
           {prefix && value && <span aria-hidden="true">{prefix}</span>}
-          <input ref={input} id={id} name={id} inputMode="numeric" autoComplete="off" value={value} style={{ width: `calc(${Math.max(value.replaceAll(',', '').length, 2)}ch + ${value.split(',').length - 1} * .27em + 4px)` }}
+          <input ref={input} id={id} name={id} inputMode="numeric" autoComplete="off" value={value} placeholder={sample} style={{ width: `calc(${Math.max((value || sample).replaceAll(',', '').length, 2)}ch + ${(value || sample).split(',').length - 1} * .27em + 4px)` }}
             aria-invalid={!!problem} aria-describedby={`${hint ? `${id}-hint ` : ''}${id}-note`}
             onFocus={e => { fresh.current = true; e.target.select() }}
             onChange={e => { fresh.current = false; type(e.target) }} onKeyDown={keys} onBlur={onBlur} />
@@ -283,9 +285,9 @@ export function NumberField({ id, label, value: saved, onChange, rollsTo, onBlur
         {button(1)}
       </div>
       {slider && <div className={`ruler ${n === null ? 'empty' : ''}`}>
-        <Ruler count={Math.min(41, (slider.max - slider.min) / slider.step + 1)} at={n === null ? null : (drawn - slider.min) / (slider.max - slider.min)} />
-        <input className="slider" type="range" aria-label={`${label}, slider`} aria-valuetext={`${prefix ?? ''}${show(at)}`} min={slider.min} max={slider.max} step={glide === null ? slider.step : 'any'} value={drawn}
-          onPointerDown={() => { dragging.current = true }} onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop} onTouchEnd={drop} onBlur={drop}
+        <Ruler count={Math.min(41, (slider.max - slider.min) / slider.step + 1)} at={(drawn - slider.min) / (slider.max - slider.min)} />
+        <input className="slider" type="range" aria-label={`${label}, slider`} aria-valuetext={n === null ? 'No answer yet' : `${prefix ?? ''}${show(at)}`} min={slider.min} max={slider.max} step={glide === null ? slider.step : 'any'} value={drawn}
+          onPointerDown={() => { dragging.current = true }} onPointerUp={() => { drop(); if (!latest.current) { jump(show(at)); onBlur?.() } }} onPointerCancel={drop} onLostPointerCapture={drop} onTouchEnd={drop} onBlur={drop}
           onChange={e => { halt(); const was = latest.current, v = show(Math.round(+e.target.value / slider.step) * slider.step); turning.current = { from: was, way: 'drag' }; latest.current = v; give(v, was) }} />
       </div>}
       {ends && <p className="ends" aria-hidden="true"><span>{ends[0]}</span><span>{ends[1]}</span></p>}
@@ -297,10 +299,10 @@ export function NumberField({ id, label, value: saved, onChange, rollsTo, onBlur
 }
 
 /** Bars that fill up to the number and rise around it. */
-function Ruler({ at, count }: { at: number | null; count: number }) {
+function Ruler({ at, count }: { at: number; count: number }) {
   return <span className="bars" aria-hidden="true">{Array.from({ length: count }, (_, i) => {
-    const far = at === null ? 99 : Math.abs(i - at * (count - 1))
-    return <i key={i} className={at !== null && i <= at * (count - 1) + .01 ? 'on' : ''} style={{ transform: `scaleY(${(.32 + .68 * Math.exp(-(far ** 2) / 9)).toFixed(3)})` }} />
+    const far = Math.abs(i - at * (count - 1))
+    return <i key={i} className={i <= at * (count - 1) + .01 ? 'on' : ''} style={{ transform: `scaleY(${(.32 + .68 * Math.exp(-(far ** 2) / 9)).toFixed(3)})` }} />
   })}</span>
 }
 
@@ -449,7 +451,8 @@ export function follow(box: string, focus: string, wait = 0) {
   requestAnimationFrame(() => {
     if (focus && matchMedia('(hover: hover)').matches) document.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true })
     // Something above may still be folding. Scroll once it has its final height.
-    setTimeout(() => document.querySelector(box)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }), calm() ? 0 : wait)
+    const form = document.querySelector('main form')
+    setTimeout(() => (!form || form.isConnected) && document.querySelector(box)?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }), calm() ? 0 : wait)
   })
 }
 
@@ -500,16 +503,52 @@ const CHOSEN = 'main .tiles label:has(:checked), main .tiles [aria-selected=true
 export function Autofill({ fill, disabled }: { fill: () => void; disabled?: boolean }) {
   const [phase, setPhase] = useState<'' | 'busy' | 'done'>(''), timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  const go = () => {
+  const go = (e: { clientX: number; clientY: number; detail: number }) => {
     if (phase === 'busy') return
+    onePress(e)
     timers.current.forEach(clearTimeout)
-    if (!calm()) { setPhase('busy'); timers.current = [window.setTimeout(() => setPhase('done'), 1300), window.setTimeout(() => setPhase(''), 2900)] }
-    fill()
+    fillTime = 0; fill()
+    if (calm()) return
+    setPhase('busy')
+    // One frame later it is known how long the filling takes.
+    requestAnimationFrame(() => { const ms = Math.max(1300, fillTime); timers.current = [window.setTimeout(() => setPhase('done'), ms), window.setTimeout(() => setPhase(''), ms + 1600)] })
   }
   return <button type="button" className="autofill" aria-label="Autofill" data-phase={phase || undefined} disabled={disabled} onClick={go}>
     <span className="fill-icon" aria-hidden="true"><WandSparkles /><Eight spin /><Tick /></span>
     <span className="fill-words" aria-hidden="true"><span>Autofill</span><span>Filling in</span><span>Done</span></span>
   </button>
+}
+
+/** On a phone the main button takes the place of Autofill once the page is filled. The second half of a double press must not land on it. */
+function onePress({ clientX: x, clientY: y, detail }: { clientX: number; clientY: number; detail: number }) {
+  if (!detail) return
+  const drop = (e: MouseEvent) => { if (e.detail && Math.hypot(e.clientX - x, e.clientY - y) < 24) { e.preventDefault(); e.stopPropagation() } }
+  addEventListener('click', drop, true); setTimeout(() => removeEventListener('click', drop, true), 600)
+}
+
+let fillTime = 0
+type Stop = { el: HTMLElement; at: number }
+/** The page travels with the filling, so every answer is seen as it lands. The first touch of the visitor takes the page back. */
+function travel(form: HTMLElement, stops: Stop[], button: HTMLElement | null) {
+  const start = performance.now(), end = stops[stops.length - 1].at, hands = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const
+  let last = start, y = scrollY, on = true
+  const stop = () => { on = false; hands.forEach(h => removeEventListener(h, stop, true)) }
+  hands.forEach(h => addEventListener(h, stop, { capture: true, passive: true }))
+  const middle = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.top + scrollY + r.height / 2 }
+  const tick = (now: number) => {
+    if (!on) return
+    if (!form.isConnected) return stop()
+    const t = now - start, i = Math.max(0, stops.filter(s => s.at <= t).length - 1), a = stops[i], b = stops[i + 1]
+    const part = b ? Math.min(1, Math.max(0, (t - a.at) / (b.at - a.at))) : 0
+    let to = middle(a.el) + (b ? (middle(b.el) - middle(a.el)) * part : 0) - innerHeight * .46
+    if (!b && button) to = Math.max(to, button.getBoundingClientRect().bottom + scrollY + 24 - innerHeight)
+    to = Math.min(document.documentElement.scrollHeight - innerHeight, Math.max(0, to))
+    y += (to - y) * (1 - Math.exp(-Math.min(.05, (now - last) / 1000) * 6)); last = now
+    scrollTo({ top: y, behavior: 'instant' })
+    if (t > end + 1500 || (t > end && Math.abs(to - y) < 1)) return stop()
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
 }
 
 /** Call right before an autofill changes the answers. Plays only what changed, top to bottom, then wakes the main button. */
@@ -522,21 +561,25 @@ export function showFilled(focus = 'main .primary') {
   requestAnimationFrame(() => {
     const button = form.querySelector<HTMLElement>('.primary')
     let at = 0, last = 0
+    // What is about to change. When it does not all fit on the screen, the page goes along, a little slower.
+    const stops: Stop[] = [], news = [...form.querySelectorAll<HTMLElement>(`.control, ${CHOSEN}`)].filter(el => { if (!el.matches('.control')) return !chosen.has(el); const i = el.querySelector<HTMLInputElement>('input'); return !!i?.value && i.type !== 'date' && before.get(i.id) !== i.value })
+    const along = !calm() && news.some(el => { const r = el.getBoundingClientRect(); return r.top < 110 || r.bottom > innerHeight - 110 }), pace = along ? 430 : 0
     if (!calm()) form.querySelectorAll<HTMLElement>(`.control, ${CHOSEN}`).forEach(el => {
       if (!el.matches('.control')) {
         if (chosen.has(el)) return
         const start = { delay: at, fill: 'backwards', easing: 'cubic-bezier(.2, .8, .3, 1)' } as const
-        el.animate([{ backgroundColor: '#f7f6f2', borderColor: '#dcd9d0', boxShadow: '0 0 0 0 #ffd60a00' }, { boxShadow: '0 0 0 5px #ffd60a8c', offset: .4 }, {}], { duration: 480, ...start })
+        el.animate([{ color: '#161616', backgroundColor: '#f7f6f2', borderColor: '#dcd9d0', boxShadow: '0 0 0 0 #ffd60a00' }, { boxShadow: '0 0 0 5px #ffd60a8c', offset: .4 }, {}], { duration: 480, ...start })
         el.querySelector('.ok')?.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.15)', offset: .6 }, { transform: 'none' }], { duration: 420, ...start })
-        last = Math.max(last, at + 420); at += 130
+        stops.push({ el, at }); last = Math.max(last, at + 420); at += Math.max(130, pace)
         return
       }
       const input = el.querySelector<HTMLInputElement>('input')
       if (!input?.value || input.type === 'date' || before.get(input.id) === input.value) return
       const time = typeIn(el, input, at)
-      last = Math.max(last, at + time); at += time * .32
+      stops.push({ el, at }); last = Math.max(last, at + time); at += Math.max(time * .32, pace)
     })
     document.querySelector<HTMLElement>(focus)?.focus({ preventScroll: true })
-    setTimeout(() => { delete form.dataset.filling; if (last && button?.dataset.ready === 'true') wake(button) }, last)
+    fillTime = last; if (along && stops.length) travel(form, stops, button)
+    setTimeout(() => { delete form.dataset.filling; if (last && button?.isConnected && button.dataset.ready === 'true') wake(button) }, last)
   })
 }

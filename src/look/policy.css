@@ -193,7 +193,7 @@ main .field:has(.number, #trade) > label, main legend:not(.sr) { font-size: 19px
 .pay .autofill[data-phase]::before { background: var(--card); }
 
 /* A big team has a long price */
-.hero-in { min-width: 0; } .hero .given { font-size: 15px; opacity: .75; } .hero[data-long] .amount { font-size: clamp(56px, 7.4vw, 100px); }
+.hero-in { min-width: 0; } .hero[data-long] .amount { font-size: clamp(56px, 7.4vw, 100px); }
 @media (max-width: 860px) { .paid > .solid { --w: 116px; top: 18px; right: 8px; width: 130px; height: 90px; } }
 
 /* What someone types is set on the policy letter by letter */
@@ -324,7 +324,7 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 
 /* A phone: nothing is laid out or blurred again while the page scrolls. */
 .lines[data-off] .run { animation-play-state: paused !important; }
-.fill-dock { position: fixed; z-index: 5; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); transition: bottom .4s var(--ease), opacity .3s, visibility .3s; } .fill-dock[data-above] { bottom: calc(100px + env(safe-area-inset-bottom)); } .fill-dock[data-gone] { opacity: 0; visibility: hidden; transition-delay: 1.7s; } .fill-dock .autofill { min-height: 48px; padding: 0 21px 0 17px; border-radius: 24px; font-size: 16px; }
+.fill-dock { position: fixed; z-index: 5; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); transition: bottom .4s var(--ease), opacity .3s, visibility .3s; } .fill-dock[data-above] { bottom: calc(100px + env(safe-area-inset-bottom)); } .fill-dock[data-gone] { opacity: 0; visibility: hidden; transition-delay: 1.7s; } .fill-dock .autofill { min-height: 56px; padding: 0 23px 0 19px; border-radius: 28px; font-size: 16px; }
 @media (max-width: 860px) {
   .blur i { display: none; } .blur::after { background: linear-gradient(var(--in), var(--page) 72%, var(--page-0)); }
   .progress, .logo-rail, .actions { will-change: transform; }
@@ -379,12 +379,12 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 /* Alone at the bottom Autofill stands on the page: the questions fade out before it. */
 .fill-dock:not([data-above])::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: calc(-18px - env(safe-area-inset-bottom)); width: 100vw; height: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: linear-gradient(to top, var(--page) 74%, var(--page-0)); pointer-events: none; }
 /* Later it shares the row with Back and the main button. When it has done its work, that button takes its place. */
-.aid { flex: none; max-width: 150px; transition: max-width .45s var(--ease) 1.7s, margin .45s var(--ease) 1.7s, opacity .3s 1.6s, visibility 0s 2.1s; } .aid .autofill { min-height: 48px; padding: 0 16px 0 12px; border-radius: 24px; }
+.aid { flex: none; max-width: 150px; transition: max-width .45s var(--ease) 1.7s, margin .45s var(--ease) 1.7s, opacity .3s 1.6s, visibility 0s 2.1s; } .aid .autofill { min-height: 56px; padding: 0 16px 0 12px; border-radius: 28px; }
 .aid[data-gone] { max-width: 0; margin-right: -8px; overflow: hidden; opacity: 0; visibility: hidden; }
 @media (max-width: 860px) {
   .actions:has(> .aid) { gap: 8px; } .actions > .back > span { max-width: 80px; overflow: hidden; transition: max-width .45s var(--ease) 1.7s; } .actions:has(> .aid:not([data-gone])) > .back { gap: 0; } .actions:has(> .aid:not([data-gone])) > .back > span { max-width: 0; transition-delay: 0s; }
 }
-@media (max-width: 374px) { .aid .autofill { width: 48px; padding: 0 0 0 13px; justify-content: flex-start; } .aid .fill-words { opacity: 0; } }
+@media (max-width: 374px) { .aid .autofill { width: 56px; padding: 0 0 0 17px; justify-content: flex-start; } .aid .fill-words { opacity: 0; } }
 @media (max-width: 374px) { .demo-panel > .secondary { height: auto; padding-block: 8px; white-space: normal; text-align: left; } }
 
 /* The line of a step stays thin on a phone, the place to press it does not. */
@@ -415,3 +415,23 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 @media (max-width: 560px) { .working { gap: 8px; padding-right: 14px; font-size: 15px; } }
 @media (max-width: 560px) { .done-actions .primary { padding-inline: 16px; } }
 .stopped h1 { outline: none; }
+
+/* Only on paper: whose receipt it is, and that it is a demo */
+.on-paper { display: none; }
+@media print { .on-paper { display: block; grid-column: 1 / -1; padding: 0 0 12px; } .on-paper b { font-size: 28px; letter-spacing: -.03em; } .on-paper p { margin: 4px 0 0; } }
+/* The example in an empty number field: grey and lighter, so it never passes for an answer */
+.number .value input::placeholder { color: #75726a; font-weight: 500; opacity: 1; }
+/* The box of the big sum is taller than its digits. It never takes a press meant for the line under it. */
+.hero .amount, .hero .amount * { pointer-events: none; }
+.hero .based { position: relative; z-index: 2; }
+@media (max-width: 430px) { .actions:has(.aid) .primary { padding-inline: 10px; white-space: nowrap; } .actions:has(.aid) .primary .lucide-arrow-right { display: none; } }
+/* Not answered yet: the ruler shows the example too, all in grey */
+.ruler.empty .bars .on { background: #a9a59a; }
+/* A phone's address bar is see-through, so nothing is pinned to the bottom edge but the buttons themselves */
+@media (max-width: 640px) {
+  .actions .blur { display: none; }
+  .fill-dock:not([data-above])::before { display: none; }
+  .actions > .back { flex: none; min-height: 56px; min-width: 48px; margin-left: 0; justify-content: center; border-radius: 28px; background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--edge), 0 6px 18px -6px #16161633; } .actions:has(> .aid:not([data-gone])) > .back { padding: 0; }
+}
+@media (max-width: 374px) { .control:has(#postcode) input { padding-left: 12px; padding-right: 0; letter-spacing: -.03em; }
+}

@@ -1,4 +1,4 @@
-import { CreditCard, Eye, RefreshCw, RotateCcw, Route, ShieldCheck, SlidersHorizontal, Tag, Users, WandSparkles, type LucideIcon } from 'lucide-react'
+import { CreditCard, Eye, RefreshCw, RotateCcw, Route, ShieldCheck, SlidersHorizontal, Tag, WandSparkles, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type Dispatch } from 'react'
 import { FORM_STEPS, exampleFor } from './answers'
 import type { Action, RequestKind, State } from './machine'
@@ -34,15 +34,9 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
       {open && (
         <section id="demo-panel" className="demo-panel" aria-label="Demo tools for reviewers">
           <p>Reviewer tools. Hidden from customers.</p>
-          <a className="secondary" href="./tour.html" target="_blank" rel="noopener"><Eye aria-hidden="true" />What you may have missed</a>
+          <a className="secondary" href="./tour.html" target="_blank" rel="noopener"><Eye aria-hidden="true" />Design walkthrough and decisions</a>
           <a className="secondary" href={state.short ? './' : '?short'}><Route aria-hidden="true" />{state.short ? 'Try the flow with the check step' : 'Try the flow without the check step'}</a>
           {!state.quoteId && !state.request && <button className="secondary" onClick={fillAll}><WandSparkles aria-hidden="true" />Autofill all steps</button>}
-          <label className="flip">
-            <input type="checkbox" role="switch" checked={state.anyTeam} disabled={!!state.request || !!state.policy} onChange={e => dispatch({ type: 'anyTeam', on: e.target.checked })} />
-            <span className="track" aria-hidden="true" />
-            <Users className="demo-icon" aria-hidden="true" />
-            <span><strong>Any team size</strong><small>Adds example prices for other team sizes. By default, only the two quotes supplied in the assignment are available.</small></span>
-          </label>
           <fieldset>
             <legend>Simulate errors</legend>
             {FAILS.map(f => (
@@ -61,6 +55,7 @@ export default function DemoTools({ state, dispatch }: { state: State; dispatch:
             <div><dt><ShieldCheck aria-hidden="true" />Policies issued</dt><dd>{state.policy ? 1 : 0}</dd></div>
           </dl></div>
           <button className="secondary" onClick={() => { dispatch({ type: 'reset' }); setOpen(false) }}><RotateCcw aria-hidden="true" />Reset and start again</button>
+          {Object.values(state.failNext).some(Boolean) && <p className="hint">The errors you switched on stay on after a reset.</p>}
         </section>
       )}
     </div>

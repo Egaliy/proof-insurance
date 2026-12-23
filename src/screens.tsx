@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type ReactNode, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { ArrowDown, Check, Copy, CreditCard, Printer, RotateCcw, X } from 'lucide-react'
-import { FORM_STEPS, ROWS, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, exampleFor, isComplete, isGiven, people, pounds, premisesText, problemsIn, referenceOf, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
+import { FORM_STEPS, ROWS, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, payments, activityText, addressText, coverDates, dateText, exampleFor, isComplete, people, pounds, premisesText, problemsIn, referenceOf, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
 import { coverOf, currentQuote, isAccepted, isStale, keyOf, previousQuote, type Action, type Card, type State, beforePrice } from './machine'
 import { Excluded, StepForm } from './forms'
 import { Actions, Autofill, Primary, Soft, Heading, Icon, Note, Price, Tick, calm, focusFirstProblem, follow, showFilled, Morph } from './ui'
@@ -17,9 +17,9 @@ const NARROW = '(max-width: 860px)'
 const usePhone = () => useSyncExternalStore(f => { const m = matchMedia(NARROW); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, () => matchMedia(NARROW).matches)
 
 /** Show a problem once its field was left, or once Continue was pressed. */
-function useProblems(step: FormStep, a: Answers, fields: Field[], any: boolean) {
+function useProblems(step: FormStep, a: Answers, fields: Field[]) {
   const [touched, setTouched] = useState<Set<Field>>(new Set())
-  const all = problemsIn(step, a, any)
+  const all = problemsIn(step, a)
   const found = Object.fromEntries(Object.entries(all).filter(([f]) => fields.includes(f as Field))) as Problems
   const shown = Object.fromEntries(Object.entries(found).filter(([f]) => touched.has(f as Field))) as Problems
   return {
@@ -42,10 +42,10 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
   const [shown, setShown] = useState(() => {
     // Only the first step grows. The others are short enough to see at once.
     if (step !== 'details' || state.submitted.includes(step)) return every
-    const first = cards.findIndex(c => c.some(f => problemsIn(step, a, state.anyTeam)[f]))
+    const first = cards.findIndex(c => c.some(f => problemsIn(step, a)[f]))
     return first < 0 ? every : first + 1
   })
-  const { shown: problems, found, touch, check } = useProblems(step, a, cards.slice(0, shown).flat(), state.anyTeam)
+  const { shown: problems, found, touch, check } = useProblems(step, a, cards.slice(0, shown).flat())
   const i = FORM_STEPS.indexOf(step)
   /** Brings in the card after number `n`. Focus moves only when the visitor asked to go on. */
   const reveal = (n: number, focus = false) => {
@@ -60,7 +60,7 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
     if (!check()) return
     if (shown < every) return reveal(shown, true)
     // Something may be left open in another step of a changed quote.
-    const other = editing && FORM_STEPS.find(s => !isComplete(s, a, state.anyTeam))
+    const other = editing && FORM_STEPS.find(s => !isComplete(s, a))
     if (other) dispatch({ type: 'go', screen: other })
     else if (editing) dispatch({ type: 'saveEdit' })
     else dispatch({ type: 'submitStep', step })
@@ -92,7 +92,7 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
         {!phone && !(filled && step === 'cover') && <Autofill fill={fill} />}
       </div>
       {phone && dock && (!bar || floats) && createPortal(<div className="fill-dock" data-gone={filled || undefined} data-above={bar || undefined}><Autofill fill={fill} /></div>, dock)}
-      <StepForm step={step} a={a} set={patch => dispatch({ type: 'answer', patch })} problems={problems} any={state.anyTeam} found={problemsIn(step, a, state.anyTeam)} touch={touch} shown={shown} reveal={reveal} />
+      <StepForm step={step} a={a} set={patch => dispatch({ type: 'answer', patch })} problems={problems} found={problemsIn(step, a)} touch={touch} shown={shown} reveal={reveal} />
       {/* Answers bring the questions, so the button comes with the last of them. */}
       {bar && <Actions aid={phone && !editing && !floats && <span className="aid" data-gone={filled || undefined}><Autofill fill={fill} /></span>} back={editing ? { label: 'Cancel', go: () => dispatch({ type: 'cancelEdit' }) } : i > 0 ? { go: () => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] }) } : undefined}>
         <Primary found={found}>{quote ? keyOf(a) === quote.key ? 'Back to my price' : 'Save and update price' : state.short ? step === 'questions' ? 'Get my price' : 'Continue' : state.submitted.length === FORM_STEPS.length ? 'Save and check' : step === 'questions' ? 'Check my answers' : 'Continue'}</Primary>
@@ -203,13 +203,13 @@ function CoverTerms({ a }: { a: Answers }) {
 /** One line, opened. It works on a copy, so the price stays as it is until the change is saved. */
 function LineEditor({ row, state, dispatch }: P & { row: Row }) {
   const draft = state.draft ?? state.answers, { step, fields } = ROWS[row], quote = currentQuote(state)!
-  const { shown, found, touch, check } = useProblems(step, draft, fields, state.anyTeam)
+  const { shown, found, touch, check } = useProblems(step, draft, fields)
   const anything = keyOf(draft) !== quote.key
   const save = (e: FormEvent) => { e.preventDefault(); if (check()) dispatch({ type: 'saveEdit' }) }
   const cancel = () => { dispatch({ type: 'cancelEdit' }); requestAnimationFrame(() => document.getElementById(`change-${row}`)?.focus()) }
   useEffect(() => { requestAnimationFrame(() => { const form = document.querySelector('.line-editor'); if (form && matchMedia('(hover: hover)').matches) stand(stopsIn(form)[0]) }); follow('.line-editor', '') }, [])
   return <form className="line-editor reveal" onSubmit={save} onKeyDown={e => { if (e.key === 'Escape' && !e.defaultPrevented) cancel(); else enterGoesOn(e, id => { const bad = id in found; if (bad) touch(id as Field); return bad }) }} noValidate>
-    <StepForm step={step} only={row} any={state.anyTeam} a={draft} set={patch => dispatch({ type: 'answer', patch })} problems={shown} found={shown} touch={touch} />
+    <StepForm step={step} only={row} a={draft} set={patch => dispatch({ type: 'answer', patch })} problems={shown} found={shown} touch={touch} />
     <p className="hint">Your current quote of {pounds(quote.monthly)} won’t change until you save.</p>
     <div className="editor-end"><button type="button" className="secondary" onClick={cancel}>Cancel</button><button className="primary">{anything ? 'Save and update price' : 'Keep current quote'}</button></div>
   </form>
@@ -276,7 +276,6 @@ export function QuoteScreen({ state, dispatch }: P) {
           {/* On a phone the acceptance is several screens down. The visitor has read the rest once already. */}
           {!open && <button type="button" className="to-end" onClick={toEnd}>Review payments and accept<ArrowDown aria-hidden="true" /></button>}
         </> : <p className="reason">{before ? `Your answers are updated. The price is still ${pounds(quote.monthly)} a month.` : 'Paid monthly for 12 months, with no extra fees.'}</p>}
-        {!busy && !isGiven(quote.employees) && <p className="reason given">An example price. This demo was given £65 for 2 people and £82 for 4, and works out the rest from those.</p>}
       </Soft>
       <Solid />
     </section>
@@ -289,7 +288,7 @@ export function QuoteScreen({ state, dispatch }: P) {
           <h2 tabIndex={-1}>What you pay</h2>
           <ol className="schedule">
             <li><span>Today</span><b>{pounds(quote.monthly)}</b></li>
-            <li><span>Then 11 monthly payments</span><b>{pounds(quote.monthly)} each</b></li>
+            <li><span>Then {payments(quote.monthly).left} monthly payments</span><b>{pounds(quote.monthly)} each</b></li>
             <li><span>Total, no extra fees</span><b>{pounds(quote.monthly * TERMS.payments)}</b></li>
           </ol>
           <p className="hint">Covered from {coverDates(answers)}.</p>
@@ -311,7 +310,7 @@ export function QuoteScreen({ state, dispatch }: P) {
 // ---- Checkout ----
 
 export function CheckoutScreen({ state, dispatch }: P) {
-  const quote = currentQuote(state)!
+  const quote = currentQuote(state)!, due = payments(quote.monthly)
   const busy = !!state.request
   const { card } = state
   const [all, setAll] = useState(false)
@@ -331,8 +330,8 @@ export function CheckoutScreen({ state, dispatch }: P) {
   useEffect(() => { if (sad) { news.current?.focus({ preventScroll: true }); news.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }) } }, [sad])
   return (
     <form className="asks" aria-labelledby="step-title" onSubmit={submit} noValidate aria-busy={busy}>
-      <Heading note={`The first of 12 payments. Your cover starts on ${dateText(state.answers.startDate)}.`}>Pay {pounds(quote.monthly)} today</Heading>
-      <div className="card due"><Summary rows={[['Due today', `${pounds(quote.monthly)}`], ['Then', `11 monthly payments of ${pounds(quote.monthly)}`], ['Total', `${pounds(quote.monthly * 12)}, no extra fees`]]} /></div>
+      <Heading note={`The first of 12 payments.`}>Pay {pounds(quote.monthly)} today</Heading>
+      <div className="card due"><Summary rows={[['Due today', pounds(due.today)], ['Cover starts', state.answers.startDate === TODAY ? `Today, ${dateText(TODAY)}` : dateText(state.answers.startDate)], ['Then', `${due.left} monthly payments of ${pounds(due.each)}`], ['Total', `${pounds(due.year)}, no extra fees`]]} /></div>
       <CardForm card={card} set={set} all={all} busy={busy} refusal={busy ? null : state.refusal} name={state.answers.contactName} onFill={() => setAll(false)} broken={state.failNext.payment} setBroken={on => dispatch({ type: 'failNext', kind: 'payment', on })} />
       {sad && (
         <div className="banner bad" ref={news} tabIndex={-1} role="group" aria-labelledby="pay-news" aria-describedby="pay-news-text"
@@ -373,6 +372,7 @@ export function DoneScreen({ state, dispatch }: P) {
       <Lines ways plain /><div className="glow"><Lines ways plain run /></div>
     </div>
     <article className="receipt" aria-label="Demo policy and receipt">
+      <header className="on-paper"><b>{a.businessName}</b><p>{addressText(a)}</p><p>Policy reference {referenceOf(a)}</p><p>This is a demo made as a design assignment. No real policy exists and no money was taken.</p></header>
       <section className="card">
         <header><h2>Demo policy</h2><span className="tag active"><Icon name="check" />{now ? 'Active' : `Starts ${dateText(a.startDate)}`}</span></header>
         <Summary rows={[
@@ -394,8 +394,8 @@ export function DoneScreen({ state, dispatch }: P) {
           ['Date', dateText(TODAY)],
           ['Card', `Test card ending ${p.cardEnding}`],
           ['Agreed price', `${pounds(p.monthly)} a month`],
-          ['Still to pay', `11 monthly payments of ${pounds(p.monthly)}`],
-          ['Total for the year', `${pounds(p.monthly * 12)}, no extra fees`],
+          ['Still to pay', `${payments(p.monthly).left} monthly payments of ${pounds(p.monthly)}`],
+          ['Total for the year', `${pounds(payments(p.monthly).year)}, no extra fees`],
         ]} />
       </section>
     </article>

@@ -11,7 +11,6 @@ const ready = run(initial, { type: 'answer', patch: SAMPLE },
   ...(['details', 'cover'] as const).map(step => ({ type: 'submitStep', step }) as Action))
 const get: Action = { type: 'submitStep', step: 'questions' }, ask: Action = { type: 'requestQuote' }
 const quoted = settle(run(ready, get, ask))
-const any: Action = { type: 'anyTeam', on: true }
 const editTo = (s: State, employees: string) => run(s, { type: 'openEdit', row: 'employees' }, { type: 'answer', patch: { employees } }, { type: 'saveEdit' })
 const corrected = settle(editTo(quoted, '4'))
 const atCheckout = run(corrected, { type: 'accept' }, { type: 'card', patch: TEST_CARD })
@@ -20,35 +19,28 @@ describe('employee count', () => {
   const check = (employees: string) => problemsIn('questions', { ...SAMPLE, employees }).employees
   it.each(['', ' ', '-2', '−2', '2.5', '2,5', '.5', 'two', '1e1', '--2'])('rejects %j', v => expect(check(v)?.kind).toBe('error'))
   it.each(['2', '4', ' 4 '])('has a price for %j', v => expect(check(v)).toBeUndefined())
-  it.each(['0', '1', '3', '1,000'])('has a price for %j only when the switch is on', v => {
+  it.each(['0', '1', '3', '20', '1,000'])('has no price for %j', v => {
     expect(check(v)?.kind).toBe('error')
-    expect(problemsIn('questions', { ...SAMPLE, employees: v }, true)).toEqual({})
     expect(editTo(quoted, v)).toMatchObject({ screen: 'edit', request: null })
-    expect(editTo(run(quoted, any), v)).toMatchObject({ request: { kind: 'recalc' } })
   })
-  it('keeps the two given prices and puts the rest on the line between them', () => {
+  it('knows the two given prices and no others', () => {
     expect([2, 4].map(priceFor)).toEqual([65, 82])
-    expect([0, 1, 3, 10].map(priceFor)).toEqual([48, 57, 74, 133])
-    expect(currentQuote(settle(editTo(run(quoted, any), '1,000')))).toMatchObject({ employees: 1000, monthly: 8548 })
+    expect([0, 1, 3, 10].map(priceFor)).toEqual([undefined, undefined, undefined, undefined])
+  })
+  it('drops a price for another team size that an older version saved', () => {
+    const old = JSON.parse(serialise(quoted)); old.anyTeam = true; old.answers.employees = '3'; old.quotes[0].employees = 3; old.quotes[0].monthly = 74
+    const s = resume(parse(JSON.stringify(old))!)
+    expect(currentQuote(s)).toBeFalsy()
+    expect(s.quotes).toEqual([])
+    expect(s).not.toHaveProperty('anyTeam')
   })
 })
 
-describe('the switch for any team size', () => {
-  const big = settle(editTo(run(quoted, any), '20')), off: Action = { type: 'anyTeam', on: false }
-  it('asks for the count again when its price is no longer there', () => {
-    const s = run(big, off)
-    expect(s).toMatchObject({ screen: 'questions', quoteId: null, acceptedId: null, anyTeam: false })
-    expect(run(s, get)).toMatchObject({ request: null })
-    expect(currentQuote(settle(run(s, { type: 'answer', patch: { employees: '4' } }, get, ask)))).toMatchObject({ monthly: 82 })
-  })
-  it('leaves a price for 2 or 4 alone, and stays set after a reset', () => {
-    expect(run(corrected, any, off)).toEqual(corrected)
-    expect(run(corrected, any, { type: 'reset' }).anyTeam).toBe(true)
-  })
-  it('is off until somebody turns it on', () => {
-    const old = JSON.parse(serialise(corrected)); delete old.anyTeam
-    expect(corrected.anyTeam).toBe(false)
-    expect(parse(JSON.stringify(old))!.anyTeam).toBe(false)
+describe('the name on the card', () => {
+  const again = (s: State) => settle(run(s, { type: 'go', screen: 'quote' }, { type: 'openEdit', row: 'contact' }, { type: 'answer', patch: { contactName: 'Jamie Harper' } }, { type: 'saveEdit' }))
+  it('follows the contact until somebody types another one', () => {
+    expect(run(again(run(corrected, { type: 'accept' })), { type: 'accept' }).card.name).toBe('Jamie Harper')
+    expect(run(again(run(corrected, { type: 'accept' }, { type: 'card', patch: { name: 'Sam Lee' } })), { type: 'accept' }).card.name).toBe('Sam Lee')
   })
 })
 
@@ -102,7 +94,7 @@ describe('quoting', () => {
     expect(s.answers).toEqual(quoted.answers)
     expect(currentQuote(s)).toMatchObject({ monthly: 65 })
   })
-  it('prices any business and any team, and never a broken count', () => {
+  it('prices any business, and never a broken count', () => {
     const other = run(ready, { type: 'answer', patch: { trade: 'florist', equipment: false, premises: 'home', claims: 'some', employees: '4' } })
     expect(currentQuote(settle(run(other, get, ask)))).toMatchObject({ monthly: 82 })
     const broken = run(ready, { type: 'answer', patch: { employees: '2.5' } }, get)

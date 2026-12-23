@@ -32,6 +32,8 @@ export interface State {
   previousId: string | null
   acceptedId: string | null
   card: Card
+  /** The name we put on the card. It follows the contact until the visitor types another one. */
+  holder: string
   request: { kind: RequestKind; key: string } | null
   failed: RequestKind | null
   refusal: Refusal | null
@@ -41,7 +43,6 @@ export interface State {
   /** Reviewer switches. Each fails one attempt, then turns itself off. */
   failNext: Record<RequestKind, boolean>
   /** A price for every team size. Reviewers can switch it off, then there are only the two given prices, for 2 and 4. */
-  anyTeam: boolean
 }
 
 export const TEST_CARD: Card = { name: 'Alex Morgan', number: '4242 4242 4242 4242', expiry: '12 / 30', cvc: '123' }
@@ -62,8 +63,8 @@ const NO_CARD: Card = { name: '', number: '', expiry: '', cvc: '' }
 export const initial: State = {
   version: 1, screen: 'details', short: SHORT, submitted: [], answers: EMPTY,
   draft: null, back: null, editing: null, quotes: [], quoteId: null, previousId: null, acceptedId: null,
-  card: NO_CARD, request: null, failed: null, refusal: null, charges: [], policy: null,
-  failNext: { quote: false, recalc: false, payment: false }, anyTeam: false,
+  card: NO_CARD, holder: '', request: null, failed: null, refusal: null, charges: [], policy: null,
+  failNext: { quote: false, recalc: false, payment: false },
 }
 
 export type Action =
@@ -79,7 +80,6 @@ export type Action =
   | { type: 'card'; patch: Partial<Card> }
   | { type: 'pay' }
   | { type: 'failNext'; kind: RequestKind; on: boolean }
-  | { type: 'anyTeam'; on: boolean }
   | { type: 'reset' }
   | { type: 'hydrate'; state: State }
 
@@ -93,7 +93,7 @@ export const isStale = (s: State) => { const q = currentQuote(s); return !!q && 
 export const isAccepted = (s: State) => !!s.quoteId && s.acceptedId === s.quoteId && !isStale(s)
 
 /** The first step that still needs the visitor, or null when everything is there. */
-export const nextUnfinished = (s: State): FormStep | null => FORM_STEPS.find(f => !s.submitted.includes(f) || !isComplete(f, s.answers, s.anyTeam)) ?? null
+export const nextUnfinished = (s: State): FormStep | null => FORM_STEPS.find(f => !s.submitted.includes(f) || !isComplete(f, s.answers)) ?? null
 
 /** Where a finished questionnaire waits for its price. */
 export const beforePrice = (s: State): Screen => s.short ? 'questions' : 'check'
@@ -119,20 +119,12 @@ export function allowed(s: State, target: Screen): Screen {
 
 export function reducer(s: State, a: Action): State {
   // The switches are set up for the next run, so starting again keeps them.
-  if (a.type === 'reset') return { ...initial, failNext: s.failNext, anyTeam: s.anyTeam }
+  if (a.type === 'reset') return { ...initial, failNext: s.failNext }
   if (a.type === 'hydrate') return a.state
   if (a.type === 'failNext') return { ...s, failNext: { ...s.failNext, [a.kind]: a.on } }
   if (a.type === 'settled') return settle(s, a.key)
   // While a request is running, or after the purchase, nothing else may change.
   if (s.request || s.policy) return s
-  if (a.type === 'anyTeam') {
-    const given = (n: string | number) => isGiven(wholeNumber(String(n)) ?? -1), quote = currentQuote(s)
-    // A price for another team size cannot stay when only two are left. The count is asked again.
-    if (!a.on && quote && !(given(quote.employees) && given(s.answers.employees)))
-      return { ...s, anyTeam: false, screen: 'questions', quoteId: null, previousId: null, acceptedId: null, draft: null, editing: null, failed: null, refusal: null }
-    const next = { ...s, anyTeam: a.on }
-    return next.screen === 'check' ? { ...next, screen: nextUnfinished(next) ?? 'check' } : next
-  }
 
   switch (a.type) {
     case 'answer':
@@ -141,7 +133,7 @@ export function reducer(s: State, a: Action): State {
         : currentQuote(s) ? s : { ...s, answers: fitting(s, { ...s.answers, ...a.patch }), failed: null }
 
     case 'submitStep': {
-      if (currentQuote(s) || s.draft || !isComplete(a.step, s.answers, s.anyTeam)) return s
+      if (currentQuote(s) || s.draft || !isComplete(a.step, s.answers)) return s
       const next: State = {
         ...s, back: null, answers: a.step === 'details' ? withStart(tidy(s.answers)) : tidy(s.answers),
         submitted: s.submitted.includes(a.step) ? s.submitted : [...s.submitted, a.step],
@@ -176,7 +168,7 @@ export function reducer(s: State, a: Action): State {
       // Also used to retry: after a failure there is no draft, only the saved answers.
       const answers = tidy(s.draft ?? s.answers)
       const quote = currentQuote(s)
-      if (!(quote || s.draft) || !allComplete(answers, s.anyTeam)) return s
+      if (!(quote || s.draft) || !allComplete(answers)) return s
       // Another kind of business may not work from the old place. Then the visitor says where it does.
       if (answers.trade !== s.answers.trade && !placesFor(answers.trade).includes(answers.premises as Premises)) return { ...s, screen: quote ? 'edit' : 'questions', draft: { ...answers, premises: '' }, editing: quote ? 'premises' : null }
       if (!quote) return { ...s, answers, draft: null, screen: 'check', back: isForm(s.screen) ? s.screen : null }
@@ -188,7 +180,7 @@ export function reducer(s: State, a: Action): State {
     }
 
     case 'accept':
-      return currentQuote(s) && !isStale(s) ? { ...s, draft: null, editing: null, acceptedId: s.quoteId, screen: 'checkout', card: { ...s.card, name: s.card.name || s.answers.contactName } } : s
+      return currentQuote(s) && !isStale(s) ? { ...s, draft: null, editing: null, acceptedId: s.quoteId, screen: 'checkout', card: { ...s.card, name: !s.card.name || s.card.name === s.holder ? s.answers.contactName : s.card.name }, holder: s.answers.contactName } : s
 
     case 'card':
       // A changed card is a new try, so the old refusal is gone.
@@ -253,14 +245,16 @@ const isThing = (v: unknown): v is object => typeof v === 'object' && v !== null
 export function parse(raw: string | null): State | null {
   if (!raw) return null
   try {
-    const s = JSON.parse(raw) as State
+    const { anyTeam: _, ...s } = JSON.parse(raw) as State & { anyTeam?: boolean }
     if (s.version !== 1 || !isThing(s.answers) || !Array.isArray(s.quotes)) return null
     const screen = s.request?.kind === 'recalc' ? 'quote' : MOVED[s.screen] ?? s.screen
+    // An older version could price other team sizes. Those quotes are gone, and the count is asked again.
+    s.quotes = s.quotes.filter(q => isGiven(q.employees))
     const quote = s.quotes.find(q => q.id === s.quoteId)
     // A page that needs a quote or a policy cannot open without one.
-    if (!SCREENS.includes(screen) || (screen === 'done' && !(s.policy && quote)) || ((screen === 'quote' || screen === 'edit' || screen === 'checkout') && !quote)) return { ...initial, answers: known(s.answers), anyTeam: s.anyTeam ?? false, screen: 'details' }
+    if (!SCREENS.includes(screen) || (screen === 'done' && !(s.policy && quote)) || ((screen === 'quote' || screen === 'edit' || screen === 'checkout') && !quote)) return { ...initial, answers: known(s.answers), screen: 'details' }
     return {
-      ...initial, ...s, short: SHORT, anyTeam: s.anyTeam ?? false, screen,
+      ...initial, ...s, short: SHORT, screen,
       editing: s.editing && (s.editing in ROWS ? s.editing : 'employees'),
       submitted: Array.isArray(s.submitted) ? s.submitted.filter(x => FORM_STEPS.includes(x)) : [],
       answers: known(s.answers), draft: isThing(s.draft) ? known(s.draft) : null,

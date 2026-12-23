@@ -15,7 +15,6 @@ import { Choices, Fold, Icon, Note, NumberField, TextField, calm, follow, refuse
 
 export interface FormProps {
   /** Every team size has a price, not just 2 and 4. */
-  any?: boolean
   a: Answers
   set: (patch: Partial<Answers>) => void
   /** Problems to show now. */
@@ -272,14 +271,11 @@ export function Excluded() {
   )
 }
 
-export function Employees({ a, set, problems, touch, any }: FormProps) {
-  const n = wholeNumber(a.employees)
+export function Employees({ a, set, problems, touch }: FormProps) {
   const rest = { value: a.employees, onChange: (employees: string) => set({ employees }), problem: problems.employees, onFix: set, onBlur: () => a.employees && touch('employees') }
   // Only two prices were given. The number can be pushed anywhere on the ruler, and rolls back to the nearest of the two.
-  if (!any) return <NumberField id="employees" label="Employees" hint="This affects your price. In this demo, quotes are available for 2 or 4 employees." step={1} first={2} max={20} digits={4} loose
+  return <NumberField id="employees" label="Employees" hint="This affects your price. In this demo, quotes are available for 2 or 4 employees." step={1} first={2} max={20} digits={4} loose
     rollsTo={(n, up) => n < 3 ? 2 : n > 3 ? 4 : up ? 4 : 2} slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', '20']} less="Fewer employees" more="More employees" {...rest} />
-  return <NumberField id="employees" label="Employees" hint={n === 0 ? 'Just you? That counts too.' : n && n >= 100 ? 'That’s a lot of names to remember.' : 'Include full-time and part-time employees. This affects your price.'} step={1} first={1} max={9999} digits={4} loose
-    slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', n && n > 20 ? `${n.toLocaleString('en-GB')}, off the scale` : '20']} less="One fewer employee" more="One more employee" {...rest} />
 }
 
 /** Dry facts for normal numbers, a smile for the unusual ones. */
@@ -288,7 +284,7 @@ export function turnoverNote(n: number | null) {
   if (n < 1000) return 'Everyone starts somewhere. Is this for the whole year?'
   if (n >= 100_000_000) return 'That’s quite a few zeros. Worth a quick double-check.'
   if (n >= 10_000_000) return 'That’s an impressive turnover. Just double-check the figures.'
-  if (n >= 1_000_000) return 'Seven figures. That’s a milestone!'
+  if (n >= 1_000_000) return 'Seven figures, nicely done. Is every zero meant to be there?'
   return `Before costs, that’s about £${Math.round(n / 12).toLocaleString('en-GB')} a month.`
 }
 function Questions({ only, ...p }: FormProps) {

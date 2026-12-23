@@ -1,5 +1,7 @@
 import { createRequire } from 'module'
 import { fake } from './fake.mjs'
+// SHORT=1 runs the second way, without the check page.
+const SHORT = !!process.env.SHORT, OPEN = 'http://localhost:5190/' + (SHORT ? '?short' : ''), KEY = 'proof-demo-v3' + (SHORT ? '-short' : '')
 const { chromium, webkit } = createRequire(import.meta.url)('playwright-core')
 const wk=process.env.WEBKIT, b=wk?await webkit.launch({executablePath:wk}):await chromium.launch({channel:'chrome'})
 const p=await(await b.newContext({viewport:{width:+process.argv[2]||1280,height:860}})).newPage(); p.setDefaultTimeout(6000)
@@ -7,7 +9,7 @@ let bad=0; const ok=(c,m,x)=>{console.log(c?'ok  ':'FAIL',m,x??'');if(!c)bad++}
 const errs=[];p.on('pageerror',e=>errs.push(''+e));p.on('console',m=>m.type()==='error'&&errs.push(m.text()))
 const B=t=>p.locator('main').getByRole('button',{name:t}); const L=t=>p.getByLabel(t,{exact:true})
 await fake(p)
-await p.goto('http://localhost:5190/')
+await p.goto(OPEN)
 await B('Autofill').click(); await p.waitForTimeout(200); ok(await p.evaluate(()=>document.activeElement.innerText.includes('Continue')),'focus on Continue after autofill')
 await p.keyboard.press('Enter'); await p.locator('.covers label').first().click(); await B('Continue').click();
 const t=L('Annual turnover'); 
@@ -24,11 +26,11 @@ const s=p.locator('input.slider').first(); await s.focus(); const b4=await t.inp
 const e=L('Employees'); ok(await e.inputValue()==='','nobody answers for the owner'); const less=B('Fewer employees'), more=B('More employees'); await more.click(); ok(await e.inputValue()==='2','employees plus',await e.inputValue())
 for(let i=0;i<9;i++) await more.click(); ok(+await e.inputValue()>4,'plus runs past 4',await e.inputValue()); await p.waitForTimeout(1300); ok(await p.locator('.problem').count()===0&&await e.inputValue()==='4','and rolls back to 4')
 await less.click(); await p.waitForTimeout(900); ok(await e.inputValue()==='2'&&await p.locator('.problem').count()===0,'one down goes to 2')
-const sl=p.getByLabel('Employees, slider'); await sl.focus(); await p.keyboard.press('End'); ok(await e.inputValue()==='20','the ruler goes to its end'); ok((await p.evaluate(()=>JSON.parse(localStorage['proof-demo-v3']).answers.employees))==='4','the form already has 4'); await p.waitForTimeout(1500); ok(await e.inputValue()==='4','and rolls back',await e.inputValue())
+const sl=p.getByLabel('Employees, slider'); await sl.focus(); await p.keyboard.press('End'); ok(await e.inputValue()==='20','the ruler goes to its end'); ok((await p.evaluate(k=>JSON.parse(localStorage[k]).answers.employees,KEY))==='4','the form already has 4'); await p.waitForTimeout(1500); ok(await e.inputValue()==='4','and rolls back',await e.inputValue())
 await e.fill('2'); await e.fill('2')
 const y=L('Trading since'); await y.fill('2023'); await y.focus(); await p.keyboard.press('ArrowDown'); ok(await y.inputValue()==='2022','arrow down is one year earlier',await y.inputValue()); await B('One year later').click(); ok(await y.inputValue()==='2023','plus is one year later'); await y.fill('1987'); ok((await p.locator('#tradingSince-hint').innerText()).includes('39 years'),'or typed')
-await B('Autofill').click(); await p.waitForTimeout(300); ok(await p.locator('.progress').getByRole('button',{name:/Your price/}).count()===1,'the price can be opened from the steps')
+await B('Autofill').click(); await p.waitForTimeout(300); ok(await p.locator('.progress').getByRole('button',{name:SHORT?/Your price/:/Check/}).count()===1,'the next step can be opened from the steps')
 await p.getByRole('button',{name:/Your cover/}).first().click(); await p.waitForTimeout(300); ok((await p.locator('main h1').innerText()).includes('What should'),'step bar goes back'); await p.locator('.progress').getByRole('button',{name:/How you work/}).click(); await p.waitForTimeout(300); ok((await p.locator('main h1').innerText()).includes('How do'),'and forward again')
-await p.evaluate(()=>localStorage.clear()); await p.goto('about:blank'); await p.goto('http://localhost:5190/'); await p.evaluate(()=>localStorage.clear()); await p.reload()
+await p.evaluate(()=>localStorage.clear()); await p.goto('about:blank'); await p.goto(OPEN); await p.evaluate(()=>localStorage.clear()); await p.reload()
 await p.getByRole('button',{name:'Demo tools'}).click(); await p.getByRole('button',{name:'Autofill all steps'}).click(); await p.waitForTimeout(400); ok(await B('Get my price').getAttribute('data-ready')==='true','autofill all steps leaves only the price button')
 const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); ok(o<=0,'no sideways scroll',o); ok(!errs.length,'console clean',errs.join('|')); console.log('BAD',bad); await b.close()
