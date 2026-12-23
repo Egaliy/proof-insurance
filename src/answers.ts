@@ -115,7 +115,7 @@ function checkEmployees(raw: string, any: boolean): Problem | undefined {
   if (/^\d*[.,]\d+$/.test(s) && wholeNumber(s) === null) return error('Enter a whole number. Count each part-time employee as one person.')
   const n = wholeNumber(s)
   if (n === null) return error('Enter a whole number using digits, like 2.')
-  if (!any && !isGiven(n)) return error('This demo has a price for 2 and for 4 employees. Choose one of them.')
+  if (!any && !isGiven(n)) return error('Enter 2 or 4 employees to continue with this demo.')
   if (n > 9999) return error('Enter a number up to 9,999.')
 }
 

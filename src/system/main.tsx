@@ -6,5 +6,6 @@ import '../look/proof.css'
 import '../look/policy.css'
 import System from './System'
 import './system.css'
+import '../tour/look.css'
 
 createRoot(document.getElementById('root')!).render(<StrictMode><System /></StrictMode>)

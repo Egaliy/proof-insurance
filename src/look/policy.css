@@ -56,7 +56,7 @@
 .pay .demo-note { position: relative; margin: 24px 0 0; color: var(--text); font-weight: 550; } .pay .demo-note p { text-wrap: pretty; } 
 
 @media (min-width: 1080px) {
-  .column { display: grid; grid-template: auto 1fr / minmax(0, 640px) minmax(340px, 420px); justify-content: space-between; } .progress, .column[data-wide] main { grid-column: 1 / -1; }
+  .column { display: grid; grid-template: auto 1fr / minmax(0, 640px) minmax(340px, 420px); column-gap: clamp(32px, 4vw, 72px); justify-content: space-between; } .progress, .column[data-wide] main { grid-column: 1 / -1; }
   .due { display: none; } .column:not([data-wide]) .price-now { display: none; } .actions .primary { margin-left: auto; }
   h1 { font-size: 46px; line-height: 1.02; letter-spacing: -.055em; } .lead { margin-top: 12px; } .heading { margin-bottom: 30px; } .heading-row .autofill { margin-top: 5px; }
 
@@ -320,12 +320,12 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 @media (max-width: 359px) { .progress > p > .sr { display: none; } .paid > .solid { --w: 92px; right: 0; width: 112px; } .paid > .floor .shade { --w: 92px; --cx: calc(100% - 56px); } }
 
 /* The count under the price, and the way to change it. */
-.based { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 14px; font-size: 17px; font-weight: 650; letter-spacing: -.02em; } .based button, .fix-card { padding: 6px 0; color: var(--text); font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; text-decoration-color: rgb(22 22 22 / .4); transition: text-decoration-color .25s; } .based button:hover, .fix-card:hover { text-decoration-color: currentColor; } .based button:focus-visible, .fix-card:focus-visible { outline: 1.5px solid var(--text); outline-offset: 3px; border-radius: 6px; }
-.banner.bad { margin: 16px 0 0; outline: none; scroll-margin: 120px; } .fix-card { margin-top: 6px; }
+.based { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin-top: 14px; font-size: 17px; font-weight: 650; letter-spacing: -.02em; } .based button { padding: 6px 0; color: var(--text); font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; text-decoration-color: rgb(22 22 22 / .4); transition: text-decoration-color .25s; } .based button:hover { text-decoration-color: currentColor; } .based button:focus-visible { outline: 1.5px solid var(--text); outline-offset: 3px; border-radius: 6px; }
+.banner.bad { margin: 16px 0 0; outline: none; scroll-margin: 120px; }
 
 /* A phone: nothing is laid out or blurred again while the page scrolls. */
 .lines[data-off] .run { animation-play-state: paused !important; }
-.fill-dock { position: fixed; z-index: 5; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); transition: bottom .4s var(--ease), opacity .3s, visibility .3s; } .fill-dock[data-above] { bottom: calc(100px + env(safe-area-inset-bottom)); } .fill-dock[data-gone] { opacity: 0; visibility: hidden; transition-delay: 1.7s; } .fill-dock .autofill { min-height: 48px; padding: 0 21px 0 17px; border-radius: 24px; font-size: 16px; box-shadow: 0 14px 28px -12px #161616a0; }
+.fill-dock { position: fixed; z-index: 5; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); transition: bottom .4s var(--ease), opacity .3s, visibility .3s; } .fill-dock[data-above] { bottom: calc(100px + env(safe-area-inset-bottom)); } .fill-dock[data-gone] { opacity: 0; visibility: hidden; transition-delay: 1.7s; } .fill-dock .autofill { min-height: 48px; padding: 0 21px 0 17px; border-radius: 24px; font-size: 16px; }
 @media (max-width: 860px) {
   .blur i { display: none; } .blur::after { background: linear-gradient(var(--in), var(--page) 72%, var(--page-0)); }
   .progress, .logo-rail, .actions { will-change: transform; }
@@ -349,3 +349,41 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 @media (hover: none) { .runs:not(.ways) > .line > .run { animation-duration: 11s; animation-timing-function: cubic-bezier(.3, .3, .3, 1); } }
 @media (max-width: 860px) and (max-height: 480px) { .fill-dock, .fill-dock[data-above] { left: auto; right: 16px; bottom: 14px; transform: none; } }
 @media (max-width: 359px) { main .actions .primary { padding-inline: 12px; font-size: 15px; } }
+
+/* The check: long answers get the whole line, short ones stay in two columns. */
+.check .rows dd { white-space: pre-line; }
+@media (max-width: 560px) {
+  .check .rows > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; } .check .rows dt { flex: none; } .check .rows dd { text-align: right; }
+  .check .rows > [data-long], .check > .card:first-of-type .rows > div { display: block; } .check .rows > [data-long] dd, .check > .card:first-of-type .rows dd { margin-top: 2px; text-align: left; }
+}
+@media (max-width: 359px) { .check h2 { font-size: 21px; } }
+/* Here the answers stand on the left, so the policy does not repeat them. */
+.policy { interpolate-size: allow-keywords; } .policy dl { height: auto; overflow: clip; transition: height .6s var(--ease), margin .6s var(--ease), opacity .35s, visibility .6s; } [data-screen=check] .policy dl { height: 0; margin-block: 4px; opacity: 0; visibility: hidden; }
+
+/* On a phone the price leaves room for what it covers. */
+@media (max-width: 640px) {
+  .hero .solid { --w: 184px; height: 128px; margin-bottom: 14px; } .hero .shade { --w: 184px; --cy: calc(100% - 78px); }
+  .hero-in { padding: 22px 22px 28px; } .hero .was { margin-top: 12px; } .hero .reason { margin-top: 8px; } .based { margin-top: 8px; }
+}
+
+/* After a new price: the short way to what is paid and accepted. Next to each other on a wide screen, so not needed there. */
+.to-end { display: none; } #accept h2:focus { outline: none; }
+@media (max-width: 1079px) { #accept { scroll-margin-top: -12px; } .to-end { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; color: var(--text); font-size: 16px; font-weight: 700; letter-spacing: -.02em; } .to-end svg { width: 18px; height: 18px; transition: transform .3s var(--ease); } .to-end:hover svg { transform: translateY(3px); } .to-end:focus-visible { outline: 1.5px solid var(--text); outline-offset: 3px; border-radius: 8px; } }
+@media (max-width: 640px) { .hero-in:has(.to-end) { padding-bottom: 14px; } }
+
+/* The amount comes into view as soon as the cover is chosen, clear of the steps above and the buttons below. */
+.amount-card { scroll-margin-block: 0; }
+
+/* With the logo in the same line there is room for the price, not for what is said about it. */
+@media (max-width: 560px) { .progress[data-near] > .price-top { font-size: 0; } .progress[data-near] > .price-top > b { font-size: 13.5px; } .progress[data-near] > .price-top > .price-old { display: none; } }
+
+/* Alone at the bottom Autofill stands on the page: the questions fade out before it. */
+.fill-dock:not([data-above])::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: calc(-18px - env(safe-area-inset-bottom)); width: 100vw; height: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: linear-gradient(to top, var(--page) 74%, var(--page-0)); pointer-events: none; }
+/* Later it shares the row with Back and the main button. When it has done its work, that button takes its place. */
+.aid { flex: none; max-width: 150px; transition: max-width .45s var(--ease) 1.7s, margin .45s var(--ease) 1.7s, opacity .3s 1.6s, visibility 0s 2.1s; } .aid .autofill { min-height: 48px; padding: 0 16px 0 12px; border-radius: 24px; }
+.aid[data-gone] { max-width: 0; margin-right: -8px; overflow: hidden; opacity: 0; visibility: hidden; }
+@media (max-width: 860px) {
+  .actions:has(> .aid) { gap: 8px; } .actions > .back > span { max-width: 80px; overflow: hidden; transition: max-width .45s var(--ease) 1.7s; } .actions:has(> .aid:not([data-gone])) > .back { gap: 0; } .actions:has(> .aid:not([data-gone])) > .back > span { max-width: 0; transition-delay: 0s; }
+}
+@media (max-width: 374px) { .aid .autofill { width: 48px; padding: 0 0 0 13px; justify-content: flex-start; } .aid .fill-words { opacity: 0; } }
+@media (max-width: 374px) { .demo-panel > .secondary { height: auto; padding-block: 8px; white-space: normal; text-align: left; } }

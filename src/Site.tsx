@@ -53,10 +53,10 @@ export function SiteFooter({ open, calm, children }: { open: Open; calm?: boolea
   return (
     <footer className="site-foot" data-calm={calm || undefined}>{!calm && <Lines plain run />}<div className="wide">
       {!calm && <div className="foot-top">
-        <div className="foot-brand"><Wordmark /><p>Insurance for small businesses, in plain words.</p></div>
+        <div className="foot-brand"><Wordmark /><p>Small business insurance, in plain English.</p></div>
         {columns.map(([title, links]) => <nav key={title} aria-label={`${title} links`}><h2>{title}</h2><ul>{links.map(([id, name]) => <li key={id}><button onClick={() => open(id)}>{name}</button></li>)}</ul></nav>)}
       </div>}
-      <p className="legal">Design assignment. Proof is not a real insurer, and nothing here is real cover.{children}</p>
+      <p className="legal">Proof is a fictional insurer created for a design assignment. No real insurance cover is provided.{children}</p>
     </div></footer>
   )
 }

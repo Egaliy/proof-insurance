@@ -77,8 +77,7 @@ describe('quoting', () => {
   })
   it('stops to check first, comes back there after one change, and asks again when a change opens a question', () => {
     const check = run(ready, get)
-    expect(run(check, { type: 'go', screen: 'cover' }, { type: 'answer', patch: { equipmentAmount: '20,000' } }, { type: 'submitStep', step: 'cover' })).toMatchObject({ screen: 'check', answers: { equipmentAmount: '20,000' } })
-    expect(run(ready, { type: 'answer', patch: { premises: 'market' } }, get, { type: 'go', screen: 'details' }, { type: 'answer', patch: { trade: 'restaurant' } }, { type: 'submitStep', step: 'details' })).toMatchObject({ screen: 'questions', answers: { premises: '' } })
+    expect(run(check, { type: 'go', screen: 'cover' }, { type: 'answer', patch: { equipmentAmount: '20,000' } }, { type: 'saveEdit' })).toMatchObject({ screen: 'check', answers: { equipmentAmount: '20,000' } })
     expect(run(quoted, { type: 'go', screen: 'check' }).screen).toBe('quote')
   })
   it('goes straight to the price on the short way', () => {
@@ -237,4 +236,23 @@ it('broken saved data never opens a page it cannot show', () => {
   expect(odd?.answers.businessName).toBe('')
   expect(odd?.submitted).toEqual([])
   expect(odd?.card.number).toBe('')
+})
+
+describe('changing finished answers before the price', () => {
+  const checked = run(ready, get), name = (businessName: string): Action => ({ type: 'answer', patch: { businessName } }), open: Action = { type: 'go', screen: 'details' }
+  it('keeps the old answers until they are saved', () => {
+    expect(checked).toMatchObject({ screen: 'check', draft: null })
+    const s = run(checked, open, name('Willow Bakery Ltd'))
+    expect(s.answers).toEqual(checked.answers)
+    for (const leave of [{ type: 'cancelEdit' }, { type: 'go', screen: 'check' }] as Action[]) expect(run(s, leave)).toMatchObject({ screen: 'check', draft: null, back: 'details', answers: checked.answers })
+    expect(run(s, { type: 'saveEdit' })).toMatchObject({ screen: 'check', draft: null, back: 'details', answers: { businessName: 'Willow Bakery Ltd' } })
+  })
+  it('does not save an unfinished change', () => { const s = run(checked, open, name('')); expect(run(s, { type: 'saveEdit' })).toBe(s) })
+  it('survives a reload half way', () => { const s = run(checked, open, name('New')); expect(resume(parse(serialise(s))!)).toMatchObject({ screen: 'details', draft: { businessName: 'New' }, answers: checked.answers }) })
+  it('asks again where a new kind of business works', () => {
+    const market = run(ready, { type: 'answer', patch: { premises: 'market' } }, get)
+    const s = run(market, open, { type: 'answer', patch: { trade: 'restaurant' } }, { type: 'saveEdit' })
+    expect(s).toMatchObject({ screen: 'questions', draft: { trade: 'restaurant', premises: '' }, answers: market.answers })
+    expect(run(s, { type: 'cancelEdit' })).toMatchObject({ screen: 'check', answers: market.answers })
+  })
 })

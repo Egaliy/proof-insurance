@@ -359,12 +359,13 @@ export function Soft({ className, children }: { className: string; children: Rea
 export const PriceNow = createContext<ReactNode>(null)
 
 /** Back on the left, the price in the middle, the way forward on the right. Tab order follows the eye. */
-export function Actions({ children, back }: { children: ReactNode; back?: { label?: string; go: () => void } }) {
+export function Actions({ children, back, aid }: { children: ReactNode; aid?: ReactNode; back?: { label?: string; go: () => void } }) {
   // The gap keeps the end of the page clear of the blur.
   return <><div className="clear-end" aria-hidden="true" />
     <div className="actions">
       <Blur />
-      {back && <button type="button" className="quiet back" onClick={back.go}><Icon name="left" />{back.label ?? 'Back'}</button>}
+      {back && <button type="button" className="quiet back" onClick={back.go}><Icon name="left" /><span>{back.label ?? 'Back'}</span></button>}
+      {aid}
       <p className="price-now">{useContext(PriceNow)}</p>
       {children}
     </div>
@@ -427,6 +428,9 @@ export function useScreenFocus(screen: string) {
     if (was.current === screen) return
     was.current = screen
     scrollTo(0, 0)
+    // Back from changing one part of the check: go on from that part.
+    const part = document.querySelector('main [data-back]')
+    if (part) { part.querySelector('button')?.focus({ preventScroll: true }); part.scrollIntoView({ block: 'center' }); return }
     document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true })
     // Someone who came here with the keyboard can answer at once.
     const form = document.querySelector('main form.asks')

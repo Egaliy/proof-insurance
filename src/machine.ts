@@ -20,8 +20,10 @@ export interface State {
   /** Form steps the visitor has pressed Continue on. */
   submitted: FormStep[]
   answers: Answers
-  /** A separate copy while changing a saved quote, on the price page or in the steps. Cancel simply drops it. */
+  /** A separate copy while changing finished answers, from the check or with a price. Cancel simply drops it. */
   draft: Answers | null
+  /** The part the visitor has just come back from. The check opens there. */
+  back: FormStep | null
   /** The line that is open on the price page. */
   editing: Row | null
   quotes: Quote[]
@@ -59,7 +61,7 @@ const NO_CARD: Card = { name: '', number: '', expiry: '', cvc: '' }
 
 export const initial: State = {
   version: 1, screen: 'details', short: SHORT, submitted: [], answers: EMPTY,
-  draft: null, editing: null, quotes: [], quoteId: null, previousId: null, acceptedId: null,
+  draft: null, back: null, editing: null, quotes: [], quoteId: null, previousId: null, acceptedId: null,
   card: NO_CARD, request: null, failed: null, refusal: null, charges: [], policy: null,
   failNext: { quote: false, recalc: false, payment: false }, anyTeam: false,
 }
@@ -137,9 +139,9 @@ export function reducer(s: State, a: Action): State {
         : currentQuote(s) ? s : { ...s, answers: fitting(s, { ...s.answers, ...a.patch }), failed: null }
 
     case 'submitStep': {
-      if (currentQuote(s) || !isComplete(a.step, s.answers, s.anyTeam)) return s
+      if (currentQuote(s) || s.draft || !isComplete(a.step, s.answers, s.anyTeam)) return s
       const next: State = {
-        ...s, answers: a.step === 'details' ? withStart(tidy(s.answers)) : tidy(s.answers),
+        ...s, back: null, answers: a.step === 'details' ? withStart(tidy(s.answers)) : tidy(s.answers),
         submitted: s.submitted.includes(a.step) ? s.submitted : [...s.submitted, a.step],
       }
       const following = FORM_STEPS[FORM_STEPS.indexOf(a.step) + 1]
@@ -152,7 +154,9 @@ export function reducer(s: State, a: Action): State {
       const screen = allowed(s, a.screen)
       if (currentQuote(s) && (screen === 'edit' || isForm(screen)))
         return { ...s, screen, draft: s.draft ?? s.answers, editing: screen === 'edit' ? s.editing ?? 'employees' : null }
-      return { ...s, screen, draft: null, editing: null, failed: screen === 'quote' ? s.failed : null }
+      // Finished answers are changed on a copy too. Leaving without saving, also with the browser button, keeps them as they were.
+      if (!currentQuote(s) && !s.short && isForm(screen) && (s.draft || !nextUnfinished(s))) return { ...s, screen, draft: s.draft ?? s.answers, back: null, failed: null }
+      return { ...s, screen, draft: null, editing: null, back: s.draft && screen === 'check' && isForm(s.screen) ? s.screen : null, failed: screen === 'quote' ? s.failed : null }
     }
 
     case 'requestQuote':
@@ -164,15 +168,16 @@ export function reducer(s: State, a: Action): State {
       return { ...s, screen: 'edit', draft: s.answers, editing: a.row }
 
     case 'cancelEdit':
-      return currentQuote(s) ? { ...s, screen: 'quote', draft: null, editing: null } : s
+      return currentQuote(s) ? { ...s, screen: 'quote', draft: null, editing: null } : s.draft ? reducer(s, { type: 'go', screen: 'check' }) : s
 
     case 'saveEdit': {
       // Also used to retry: after a failure there is no draft, only the saved answers.
       const answers = tidy(s.draft ?? s.answers)
       const quote = currentQuote(s)
-      if (!quote || !allComplete(answers, s.anyTeam)) return s
+      if (!(quote || s.draft) || !allComplete(answers, s.anyTeam)) return s
       // Another kind of business may not work from the old place. Then the visitor says where it does.
-      if (answers.trade !== s.answers.trade && !placesFor(answers.trade).includes(answers.premises as Premises)) return { ...s, screen: 'edit', draft: { ...answers, premises: '' }, editing: 'premises' }
+      if (answers.trade !== s.answers.trade && !placesFor(answers.trade).includes(answers.premises as Premises)) return { ...s, screen: quote ? 'edit' : 'questions', draft: { ...answers, premises: '' }, editing: quote ? 'premises' : null }
+      if (!quote) return { ...s, answers, draft: null, screen: 'check', back: isForm(s.screen) ? s.screen : null }
       const base: State = { ...s, answers, draft: null, editing: null, failed: null }
       const key = keyOf(answers)
       if (key === quote.key) return { ...base, screen: 'quote' }
@@ -264,7 +269,7 @@ export function parse(raw: string | null): State | null {
 
 /** On return, an unfinished questionnaire opens at the next unfinished step. */
 export function resume(s: State): State {
-  if (s.request || s.policy || currentQuote(s)) return s
+  if (s.request || s.policy || currentQuote(s) || (s.draft && isForm(s.screen))) return s
   if (s.screen === 'rating') return { ...s, screen: beforePrice(s), failed: null }
   return { ...s, screen: nextUnfinished(s) ?? beforePrice(s) }
 }

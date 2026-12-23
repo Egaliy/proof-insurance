@@ -29,9 +29,9 @@ function priceNow(state: State) {
   if (!quote) return null
   // The page itself says it there.
   if (isStale(state) && state.screen === 'quote') return null
-  if (isStale(state)) return <>Price <b>needs an update</b></>
+  if (isStale(state)) return <span className="price-old">Price <b>needs an update</b></span>
   const typed = wholeNumber(state.draft?.employees ?? '')
-  if (state.draft && typed !== null && typed !== quote.employees) return <><b>{pounds(quote.monthly)}</b> until you save</>
+  if (state.draft && typed !== null && typed !== quote.employees) return <>Current price: <b>{pounds(quote.monthly)}</b></>
   return <><b>{pounds(quote.monthly)}</b> a month{before && before.monthly !== quote.monthly && <span className="was-now">, was {pounds(before.monthly)}</span>}</>
 }
 
@@ -45,7 +45,9 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
       const top = el.getBoundingClientRect().top
       el.toggleAttribute('data-stuck', scrollY > 0 && top <= 0)
       // On a phone they step aside once, instead of being laid out again with every pixel.
-      if (innerWidth <= 860) return void el.toggleAttribute('data-near', scrollY > 0 && top <= 44)
+      // Only one of the two ways moves them: a window made narrower drops the other.
+      if (innerWidth <= 860) { el.style.removeProperty('--room'); el.toggleAttribute('data-near', scrollY > 0 && top <= 44); return }
+      el.removeAttribute('data-near')
       // The steps make room for the logo exactly as fast as the page moves.
       const t = scrollY > 0 ? Math.max(0, Math.min(1, (74 - top) / 46)) : 0
       el.style.setProperty('--room', String(t * t * (3 - 2 * t)))
@@ -57,7 +59,7 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
   const quoted = !!currentQuote(state), stages = STAGES
   const at = stages.findIndex(s => s.screens.includes(state.screen))
   // What would be open if the finished page was sent now.
-  const here = !quoted && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers, state.anyTeam) ? state.screen as FormStep : null
+  const here = !quoted && !state.draft && (FORM_STEPS as Screen[]).includes(state.screen) && isComplete(state.screen as FormStep, state.answers, state.anyTeam) ? state.screen as FormStep : null
   const ahead = here ? reducer(state, { type: 'submitStep', step: here }) : state
   const sound = !!state.draft && allComplete(state.draft, state.anyTeam)
   /** What a press on this step does, or nothing when it cannot be entered yet. */
@@ -67,6 +69,7 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
     if (target === 'checkout') return quoted && !state.draft && isAccepted(state) ? [enter] : null
     // The check comes before the price. After it the answers stand next to the price.
     if (target === 'check' && quoted) return null
+    if (target === 'check' && state.draft) return sound ? [{ type: 'saveEdit' }] : null
     // With a price every step stays open. What was changed there is saved on the way back.
     if (quoted) return target !== 'quote' ? [enter] : !state.draft ? [enter] : sound ? [{ type: 'saveEdit' }] : null
     const send: Action[] = here ? [{ type: 'submitStep', step: here }] : []

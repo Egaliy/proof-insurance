@@ -1,6 +1,6 @@
 // The design system in six rules. Each sample is made of the real parts and tokens.
 import { useRef, useState } from 'react'
-import { ArrowRight, Check, Play } from 'lucide-react'
+import { Check, Play } from 'lucide-react'
 import { Eight, Lines, Solid, Wordmark } from '../look'
 import { useTilt } from '../look/tilt'
 import { calm } from '../ui'
@@ -53,8 +53,7 @@ export function Certificate() {
 }
 
 export function Look() {
-  return <>
-    <div className="l-grid">
+  return <div className="l-grid">
       <section className="l-line"><div className="l-uses">
         <div className="l-y"><Wordmark /></div><div className="l-k"><Lines plain /></div><div className="l-w"><Eight part={.62} /></div><div className="l-y l-solid"><Solid /></div>
       </div><h3>One line</h3><p>The two letters o, the pattern behind the page, the loading and the big eight on your price. It’s the same line every time, so you’d know a screen is ours with the logo covered.</p></section>
@@ -63,7 +62,5 @@ export function Look() {
       <section className="l-shape"><div className="l-corners" aria-hidden="true"><div><i /><i /><b /></div></div><h3>Round corners</h3><p>18 for a field, 28 for a card, and buttons are round all the way. No heavy borders. A card is simply white on paper.</p></section>
       <section className="l-move"><Curve /><h3>One movement</h3><p>Quick to start, soft to land. Cards, menus and buttons share it, and nothing jumps out of its place. Press it.</p></section>
       <section className="l-words"><ul><li>You haven’t been charged.</li><li>Working out your price</li><li>Seven figures. That’s a milestone!</li></ul><h3>One voice</h3><p>Short, calm and human. First what’s safe, then what to do next. A joke only where nothing is at stake.</p></section>
-    </div>
-    <a className="t-other" href="./system.html">Open the whole system<ArrowRight aria-hidden="true" /></a>
-  </>
+  </div>
 }

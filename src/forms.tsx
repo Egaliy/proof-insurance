@@ -247,14 +247,14 @@ function Cover({ a, set, problems, touch, only }: FormProps) {
       <div className="tiles covers">
         {option(a.liability, liability => set({ liability }), ShieldCheck, 'Public liability', 'Up to £1 million',
           'Covers you if your business injures someone or damages their property.')}
-        {option(a.equipment, equipment => set({ equipment }), Wrench, 'Business equipment', wholeNumber(a.equipmentAmount) ? `£${a.equipmentAmount} of cover` : 'You choose the amount',
+        {option(a.equipment, equipment => { set({ equipment }); if (equipment) follow('.amount-card', '', 140) }, Wrench, 'Business equipment', wholeNumber(a.equipmentAmount) ? `£${a.equipmentAmount} of cover` : 'You choose the amount',
           `Covers the equipment you rely on, such as tools, machinery and computers. You pay the first ${TERMS.excess} of each claim.`)}
       </div>
       <Note id="coverChoice-note" problem={problems.coverChoice} onFix={set} />
     </fieldset>
     <Fold open={a.equipment}>
       <div className="card amount-card">
-        <NumberField id="equipmentAmount" label="Equipment cover amount" hint="How much would it cost to replace all your equipment?" prefix="£" commas
+        <NumberField id="equipmentAmount" label="Equipment cover amount" hint="We start you at £15,000. Change it to what it would cost to replace all your equipment." prefix="£" commas
           step={1000} min={1000} first={15000} slider={{ min: 1000, max: 50000, step: 1000 }} less="£1,000 less" more="£1,000 more"
           digits={7} ends={['£1,000', '£50,000 and up']} value={a.equipmentAmount} onChange={equipmentAmount => set({ equipmentAmount })} problem={problems.equipmentAmount} onBlur={() => touch('equipmentAmount')} quick={[5000, 10000, 15000, 25000]} onFix={set} />
       </div>
@@ -276,7 +276,7 @@ export function Employees({ a, set, problems, touch, any }: FormProps) {
   const n = wholeNumber(a.employees)
   const rest = { value: a.employees, onChange: (employees: string) => set({ employees }), problem: problems.employees, onFix: set, onBlur: () => a.employees && touch('employees') }
   // Only two prices were given. The number can be pushed anywhere on the ruler, and rolls back to the nearest of the two.
-  if (!any) return <NumberField id="employees" label="Employees" hint="Affects your price. There are prices for 2 and 4 people so far." step={1} first={2} max={20} digits={4} loose
+  if (!any) return <NumberField id="employees" label="Employees" hint="This affects your price. In this demo, quotes are available for 2 or 4 employees." step={1} first={2} max={20} digits={4} loose
     rollsTo={(n, up) => n < 3 ? 2 : n > 3 ? 4 : up ? 4 : 2} slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', '20']} less="Fewer employees" more="More employees" {...rest} />
   return <NumberField id="employees" label="Employees" hint={n === 0 ? 'Just you? That counts too.' : n && n >= 100 ? 'That’s a lot of names to remember.' : 'Include full-time and part-time employees. This affects your price.'} step={1} first={1} max={9999} digits={4} loose
     slider={{ min: 0, max: 20, step: 1 }} ends={['Just me', n && n > 20 ? `${n.toLocaleString('en-GB')}, off the scale` : '20']} less="One fewer employee" more="One more employee" {...rest} />

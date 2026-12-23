@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type FormEvent, type ReactNode, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, Copy, CreditCard, Printer, RotateCcw, X } from 'lucide-react'
+import { ArrowDown, Check, Copy, CreditCard, Printer, RotateCcw, X } from 'lucide-react'
 import { FORM_STEPS, ROWS, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, exampleFor, isComplete, isGiven, people, pounds, premisesText, problemsIn, referenceOf, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
 import { currentQuote, isAccepted, isStale, keyOf, previousQuote, type Action, type Card, type State, beforePrice } from './machine'
 import { Excluded, StepForm } from './forms'
@@ -38,7 +38,7 @@ const STEP_COPY: Record<FormStep, [title: string, note: string]> = {
 }
 
 export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
-  const quote = currentQuote(state), a = state.draft ?? state.answers, cards = STEP_CARDS[step], every = cards.length
+  const quote = currentQuote(state), editing = !!state.draft, a = state.draft ?? state.answers, cards = STEP_CARDS[step], every = cards.length
   const [shown, setShown] = useState(() => {
     // Only the first step grows. The others are short enough to see at once.
     if (step !== 'details' || state.submitted.includes(step)) return every
@@ -60,9 +60,9 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
     if (!check()) return
     if (shown < every) return reveal(shown, true)
     // Something may be left open in another step of a changed quote.
-    const other = quote && FORM_STEPS.find(s => !isComplete(s, a, state.anyTeam))
+    const other = editing && FORM_STEPS.find(s => !isComplete(s, a, state.anyTeam))
     if (other) dispatch({ type: 'go', screen: other })
-    else if (quote) dispatch({ type: 'saveEdit' })
+    else if (editing) dispatch({ type: 'saveEdit' })
     else dispatch({ type: 'submitStep', step })
   }
   // A card that has just been answered brings the next one. Typing gets a short pause first.
@@ -75,23 +75,26 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
   const stuck = (id: string) => { const bad = id in found; if (bad) touch(id as Field); return bad }
   // For this demo: puts in example answers for this step.
   const fields = STEP_FIELDS[step], example = exampleFor(a.trade), filled = fields.every(f => a[f] === example[f])
+  const bar = shown >= every, [floats, setFloats] = useState(false)
   const fill = () => {
     showFilled(); setShown(every)
+    if (!bar) { setFloats(true); setTimeout(() => setFloats(false), 2600) }
     dispatch({ type: 'answer', patch: Object.fromEntries(fields.map(f => [f, example[f]])) as Partial<Answers> })
   }
-  // On a phone Autofill stays under the thumb. It lives outside the page that slides, so nothing moves it.
+  // On a phone Autofill stays under the thumb: alone at the bottom at first, then in one row with Back and the main button.
+  // Alone, it lives outside the page that slides, so nothing moves it.
   const phone = usePhone(), [dock, setDock] = useState<Element | null>(null)
   useEffect(() => setDock(document.querySelector('main')), [])
   return (
     <form className="asks" aria-labelledby="step-title" onSubmit={submit} onKeyDown={e => enterGoesOn(e, stuck)} noValidate>
       <div className="heading-row">
-        <Heading note={quote ? `Your ${pounds(quote.monthly)} quote stays as it is until you save.` : STEP_COPY[step][1]}>{STEP_COPY[step][0]}</Heading>
+        <Heading note={quote ? `Your current quote of ${pounds(quote.monthly)} won’t change until you save.` : STEP_COPY[step][1]}>{STEP_COPY[step][0]}</Heading>
         {!phone && !(filled && step === 'cover') && <Autofill fill={fill} />}
       </div>
-      {phone && dock && createPortal(<div className="fill-dock" data-gone={filled || undefined} data-above={shown >= every || undefined}><Autofill fill={fill} /></div>, dock)}
+      {phone && dock && (!bar || floats) && createPortal(<div className="fill-dock" data-gone={filled || undefined} data-above={bar || undefined}><Autofill fill={fill} /></div>, dock)}
       <StepForm step={step} a={a} set={patch => dispatch({ type: 'answer', patch })} problems={problems} any={state.anyTeam} found={problemsIn(step, a, state.anyTeam)} touch={touch} shown={shown} reveal={reveal} />
       {/* Answers bring the questions, so the button comes with the last of them. */}
-      {shown >= every && <Actions back={quote ? { label: 'Cancel', go: () => dispatch({ type: 'cancelEdit' }) } : i > 0 ? { go: () => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] }) } : undefined}>
+      {bar && <Actions aid={phone && !editing && !floats && <span className="aid" data-gone={filled || undefined}><Autofill fill={fill} /></span>} back={editing ? { label: 'Cancel', go: () => dispatch({ type: 'cancelEdit' }) } : i > 0 ? { go: () => dispatch({ type: 'go', screen: FORM_STEPS[i - 1] }) } : undefined}>
         <Primary found={found}>{quote ? keyOf(a) === quote.key ? 'Back to my price' : 'Save and update price' : state.short ? step === 'questions' ? 'Get my price' : 'Continue' : state.submitted.length === FORM_STEPS.length ? 'Save and check' : step === 'questions' ? 'Check my answers' : 'Continue'}</Primary>
       </Actions>}
     </form>
@@ -99,7 +102,7 @@ export function FormScreen({ step, state, dispatch }: P & { step: FormStep }) {
 }
 
 function Summary({ rows }: { rows: [string, string][] }) {
-  return <dl className="rows">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v.includes('@') ? <>{v.split('@')[0]}<wbr />@{v.split('@')[1]}</> : v}</dd></div>)}</dl>
+  return <dl className="rows">{rows.map(([k, v]) => <div key={k} data-long={v.length > 20 || undefined}><dt>{k}</dt><dd>{v.includes('@') ? <>{v.split('@')[0]}<wbr />@{v.split('@')[1]}</> : v}</dd></div>)}</dl>
 }
 
 // ---- Working out the price ----
@@ -168,14 +171,14 @@ const VALUES: Partial<Record<Row, (a: Answers) => string>> = {
 export function CheckScreen({ state, dispatch }: P) {
   const a = state.answers
   const parts: { title: string; step: FormStep; rows: [string, string][] }[] = [
-    { title: 'Your business', step: 'details', rows: LINES[2].rows.map(r => [NAMES[r], VALUES[r]!(a)]) },
+    { title: 'Your business', step: 'details', rows: LINES[2].rows.map(r => [NAMES[r], r === 'contact' ? `${a.contactName}\n${a.email}` : VALUES[r]!(a)]) },
     { title: 'Your cover', step: 'cover', rows: [...(a.liability ? [['Public liability', `Up to ${TERMS.liabilityLimit}`] as [string, string]] : []), ...(a.equipment ? [['Business equipment', `£${a.equipmentAmount}`] as [string, string]] : [])] },
     { title: 'How you work', step: 'questions', rows: LINES[1].rows.map(r => [NAMES[r], VALUES[r]!(a)]) },
   ]
   return (
     <form className="check" aria-labelledby="step-title" onSubmit={e => { e.preventDefault(); dispatch({ type: 'requestQuote' }) }}>
       <Heading note="We use these answers to work out your price.">Is everything right?</Heading>
-      {parts.map(p => <section className="card" key={p.step} aria-label={p.title}>
+      {parts.map(p => <section className="card" key={p.step} aria-label={p.title} data-back={state.back === p.step || undefined}>
         <header><h2>{p.title}</h2><button type="button" className="secondary" onClick={() => dispatch({ type: 'go', screen: p.step })}>Change<span className="sr"> {p.title.toLowerCase()}</span></button></header>
         <Summary rows={p.rows} />
       </section>)}
@@ -205,8 +208,8 @@ function LineEditor({ row, state, dispatch }: P & { row: Row }) {
   useEffect(() => { requestAnimationFrame(() => { const form = document.querySelector('.line-editor'); if (form && matchMedia('(hover: hover)').matches) stand(stopsIn(form)[0]) }); follow('.line-editor', '') }, [])
   return <form className="line-editor reveal" onSubmit={save} onKeyDown={e => { if (e.key === 'Escape' && !e.defaultPrevented) cancel(); else enterGoesOn(e, id => { const bad = id in found; if (bad) touch(id as Field); return bad }) }} noValidate>
     <StepForm step={step} only={row} any={state.anyTeam} a={draft} set={patch => dispatch({ type: 'answer', patch })} problems={shown} found={shown} touch={touch} />
-    <p className="hint">Your {pounds(quote.monthly)} quote stays as it is until you save.</p>
-    <div className="editor-end"><button type="button" className="secondary" onClick={cancel}>Cancel</button><button className="primary">{anything ? 'Save and update price' : 'Keep as it is'}</button></div>
+    <p className="hint">Your current quote of {pounds(quote.monthly)} won’t change until you save.</p>
+    <div className="editor-end"><button type="button" className="secondary" onClick={cancel}>Cancel</button><button className="primary">{anything ? 'Save and update price' : 'Keep current quote'}</button></div>
   </form>
 }
 
@@ -258,6 +261,7 @@ export function QuoteScreen({ state, dispatch }: P) {
       {!open && !busy && <button className="quiet" id={`change-${row}`} onClick={() => dispatch({ type: 'openEdit', row })}>Change<span className="sr"> {NAMES[row].toLowerCase()}</span></button>}
     </>}
   </li>
+  const toEnd = () => { const el = document.querySelector<HTMLElement>('#accept h2'); el?.focus({ preventScroll: true }); el?.closest('#accept')?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' }) }
   return <>
     <Heading note={`For ${answers.businessName}, ${addressText(answers)}`}>{busy ? 'Updating your price' : changed ? 'Your new price is ready' : 'Your price is ready'}</Heading>
     <section className="card hero leans" ref={hero} data-long={quote.monthly > 999 || undefined} data-busy={busy || undefined} aria-busy={busy}>
@@ -269,6 +273,8 @@ export function QuoteScreen({ state, dispatch }: P) {
         {busy ? <p className="working" role="status"><Eight spin />Working out a price for {people(answers.employees)}</p> : changed ? <>
           <p className="was"><span>Before</span> <strong>{pounds(changed.monthly)} a month</strong> <span className="delta">{gap > 0 ? '+' : '−'}{pounds(Math.abs(gap))}</span></p>
           <p className="reason"><strong>You updated your employee count from {changed.employees.toLocaleString('en-GB')} to {quote.employees.toLocaleString('en-GB')}.</strong> This {gap > 0 ? 'increased' : 'reduced'} your monthly price by {pounds(Math.abs(gap))}.{sameCover && ' Your cover hasn’t changed.'}</p>
+          {/* On a phone the acceptance is several screens down. The visitor has read the rest once already. */}
+          {!open && <button type="button" className="to-end" onClick={toEnd}>Review payments and accept<ArrowDown aria-hidden="true" /></button>}
         </> : <p className="reason">{before ? `Your answers are updated. The price is still ${pounds(quote.monthly)} a month.` : 'Paid monthly for 12 months, with no extra fees.'}</p>}
         {!busy && !isGiven(quote.employees) && <p className="reason given">An example price. This demo was given £65 for 2 people and £82 for 4, and works out the rest from those.</p>}
       </Soft>
@@ -280,7 +286,7 @@ export function QuoteScreen({ state, dispatch }: P) {
       </section>
       <form id="accept" className="to-pay" data-busy={busy || undefined} onSubmit={submit} noValidate>
         <section className="card">
-          <h2>What you pay</h2>
+          <h2 tabIndex={-1}>What you pay</h2>
           <ol className="schedule">
             <li><span>Today</span><b>{pounds(quote.monthly)}</b></li>
             <li><span>Then 11 monthly payments</span><b>{pounds(quote.monthly)} each</b></li>
@@ -314,11 +320,13 @@ export function CheckoutScreen({ state, dispatch }: P) {
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (busy) return
+    // The same card would be refused again, so the button leads to what has to change.
+    if (fixing) return fix()
     if (Object.keys(found).length) { setAll(true); focusFirstProblem(); return }
     dispatch({ type: 'pay' })
   }
   // What happened to the money comes first: the message stands above the button and takes the focus.
-  const news = useRef<HTMLDivElement>(null), sad = state.failed === 'payment' && !busy
+  const news = useRef<HTMLDivElement>(null), sad = state.failed === 'payment' && !busy, fixing = sad && state.refusal !== 'system'
   const fix = () => { const el = document.querySelector<HTMLInputElement>(state.refusal === 'code' ? '#cardCvc' : '#cardNumber'); el?.focus({ preventScroll: true }); el?.select(); el?.closest('.pay')?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }) }
   useEffect(() => { if (sad) { news.current?.focus({ preventScroll: true }); news.current?.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }) } }, [sad])
   return (
@@ -330,19 +338,21 @@ export function CheckoutScreen({ state, dispatch }: P) {
         <div className="banner bad" ref={news} tabIndex={-1} role="group" aria-labelledby="pay-news" aria-describedby="pay-news-text"
           onKeyDown={e => { if (e.key !== 'Enter' || e.target !== e.currentTarget) return; e.preventDefault(); if (state.refusal === 'system') e.currentTarget.closest('form')!.requestSubmit(); else fix() }}>
           <span className="bad-icon" aria-hidden="true"><CreditCard /><X /></span>
-          <div><strong id="pay-news">{refused[0]}</strong><p id="pay-news-text">{refused[1]}</p>
-            {state.refusal !== 'system' && <button type="button" className="fix-card" onClick={fix}>{state.refusal === 'code' ? 'Correct the code' : 'Use another card'}</button>}</div>
+          <div><strong id="pay-news">{refused[0]}</strong><p id="pay-news-text">{refused[1]}</p></div>
         </div>
       )}
       <p className="sr" role="status">{busy ? 'Processing your test payment' : ''}</p>
       <Actions back={busy ? undefined : { go: () => dispatch({ type: 'go', screen: 'quote' }) }}>
-        <Primary found={found} busy={busy}>{busy ? <><Eight spin />Processing payment</> : state.refusal === 'system' ? `Retry payment of ${pounds(quote.monthly)}` : `Pay ${pounds(quote.monthly)} (test payment)`}</Primary>
+        <Primary found={found} busy={busy}>{busy ? <><Eight spin />Processing payment</> : fixing ? state.refusal === 'code' ? 'Correct the code' : 'Use another card' : state.refusal === 'system' ? `Retry payment of ${pounds(quote.monthly)}` : `Pay ${pounds(quote.monthly)} (test payment)`}</Primary>
       </Actions>
     </form>
   )
 }
 
 // ---- Confirmation ----
+
+/** Dr Alex Morgan is Alex. */
+const firstName = (name: string) => name.trim().replace(/^(mr|mrs|ms|miss|mx|dr|prof)\.?\s+(?=\S)/i, '').split(/\s+/)[0]
 
 export function DoneScreen({ state, dispatch }: P) {
   const p = state.policy!
@@ -354,7 +364,7 @@ export function DoneScreen({ state, dispatch }: P) {
     <div className="slab bought">
       <div>
         <p className="went"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="36" /><path d="M21 37.5L32 48L52 26" pathLength={1} /></svg><span>{pounds(p.paid)} paid</span></p>
-        <Heading note={`Thank you, ${a.contactName}. Your payment went through${now ? ' and your demo policy is active.' : `. Your cover starts on ${dateText(a.startDate)}.`}`}>{a.businessName} {now ? 'is' : 'will be'} covered</Heading>
+        <Heading note={`Thank you, ${firstName(a.contactName)}. Your payment was successful${now ? ' and your demo policy is now active.' : `. Your cover starts on ${dateText(a.startDate)}.`}`}>{a.businessName} {now ? 'is' : 'will be'} covered</Heading>
         <div className="done-actions">
           <button className="primary" onClick={() => print()}><Printer aria-hidden="true" />Print receipt</button>
           <button className="secondary copy" aria-disabled={copied} onClick={() => { if (!copied) copy() }}><Morph id={copied ? 'copied' : 'copy'}>{copied ? <><Check aria-hidden="true" />Copied</> : <><Copy aria-hidden="true" />Copy reference</>}</Morph></button>

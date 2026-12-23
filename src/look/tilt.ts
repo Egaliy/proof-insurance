@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 
 /** Sets --x and --y from -1 to 1 on the element, smoothly. On its own the card barely moves, so the foil is alive before anyone touches it. */
 export function useTilt<T extends HTMLElement>() {
-  const ref = useRef<T>(null)
+  const ref = useRef<T>(null), watch = useRef<((el: T | null) => void) | null>(null)
   useEffect(() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     // Nothing hovers over a phone. There the card leans along a diagonal as the page scrolls, and rests when the page does.
@@ -28,7 +28,7 @@ export function useTilt<T extends HTMLElement>() {
       aim(); addEventListener('scroll', aim, { passive: true })
       return () => { cancelAnimationFrame(frame); removeEventListener('scroll', aim) }
     }
-    let frame = 0, last = performance.now(), el: T | null = null
+    let frame = 0, last = 0, el: T | null = null, seen = false
     const at = [0, 0, 0], to = [0, 0, 0]
     const move = (e: PointerEvent) => {
       if (!el || e.pointerType !== 'mouse') return
@@ -38,17 +38,24 @@ export function useTilt<T extends HTMLElement>() {
     }
     const leave = () => { to[2] = 0 }
     addEventListener('pointermove', move, { passive: true }); document.documentElement.addEventListener('pointerleave', leave)
+    const said: Record<string, string> = {}
+    /** Writes only what has changed: every write makes the browser work the look of the card out again. */
+    const say = (name: string, v: number) => { const text = v.toFixed(3); if (said[name] !== text) el!.style.setProperty(name, said[name] = text) }
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick)
-      el = ref.current
       const k = 1 - Math.exp(-Math.min(.05, (now - last) / 1000) * 9); last = now
-      if (!el || document.hidden) return
+      if (!el) return
       const t = now / 1000, rest = [Math.sin(t * .7) * .28, Math.cos(t * .5) * .22]
       at[0] += ((to[2] ? to[0] : rest[0]) - at[0]) * k; at[1] += ((to[2] ? to[1] : rest[1]) - at[1]) * k; at[2] += (to[2] - at[2]) * k
-      el.style.setProperty('--x', at[0].toFixed(4)); el.style.setProperty('--y', at[1].toFixed(4)); el.style.setProperty('--on', at[2].toFixed(3))
+      say('--x', at[0]); say('--y', at[1]); say('--on', at[2])
     }
-    frame = requestAnimationFrame(tick)
-    return () => { cancelAnimationFrame(frame); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', leave) }
+    // Nobody sees it below the edge of the window or in another tab, so there it stands still.
+    const run = () => { const on = seen && !document.hidden; if (on && !frame) { last = performance.now(); frame = requestAnimationFrame(tick) } else if (!on) { cancelAnimationFrame(frame); frame = 0 } }
+    const eye = new IntersectionObserver(all => { seen = all[all.length - 1].isIntersecting; run() }, { rootMargin: '60px' })
+    watch.current = next => { if (next === el) return; if (el) eye.unobserve(el); el = next; for (const k in said) delete said[k]; if (el) eye.observe(el); else { seen = false; run() } }
+    watch.current(ref.current); document.addEventListener('visibilitychange', run)
+    return () => { cancelAnimationFrame(frame); eye.disconnect(); watch.current = null; document.removeEventListener('visibilitychange', run); removeEventListener('pointermove', move); document.documentElement.removeEventListener('pointerleave', leave) }
   }, [])
+  useEffect(() => { watch.current?.(ref.current) })
   return ref
 }

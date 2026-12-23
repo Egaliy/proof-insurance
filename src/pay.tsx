@@ -62,6 +62,9 @@ export const REFUSALS: Record<Refusal, (price: string) => [title: string, text: 
   unknown: p => ['This is not a test card', `The demo takes only its own test cards, so nothing was sent, charged or saved. Please don’t use a real card. Your ${p} quote is still accepted.`],
 }
 
+/** What the bank said, short, at the field it is about. A tick there would say the opposite. */
+const AT_FIELD: Partial<Record<Refusal, string>> = { code: 'This code doesn’t match.', refused: 'This card was declined.', funds: 'There isn’t enough money on this card.', expired: 'This card has expired.', unknown: 'This isn’t a test card.' }
+
 const ORDER = ['cardNumber', 'cardExpiry', 'cardCvc', 'cardName']
 const to = (id: string) => document.querySelector<HTMLElement>(id)?.focus()
 
@@ -91,7 +94,9 @@ export function CardForm({ card, set, all, busy, name, refusal, onFill, broken, 
     }
     if (e.key === 'Backspace' && i > 0 && !el.value) { e.preventDefault(); to(`#${ORDER[i - 1]}`) }
   }
-  const text = (f: keyof Card, id: string) => ({ id, value: card[f], problem: show(f, id), valid: !found[f], disabled: busy, onBlur: () => setLeft(l => new Set(l).add(id)) })
+  // It goes away with the first change to the card.
+  const said = (f: keyof Card): Problem | undefined => refusal && AT_FIELD[refusal] && f === (refusal === 'code' ? 'cvc' : 'number') ? { kind: 'error', text: AT_FIELD[refusal] } : undefined
+  const text = (f: keyof Card, id: string) => ({ id, value: card[f], problem: show(f, id) ?? said(f), valid: !found[f] && !said(f), disabled: busy, onBlur: () => setLeft(l => new Set(l).add(id)) })
   const digits = digitsOf(card.number).length
   // The card is the form: every field sits where it is printed on a real one. The code is on the back, so the back looks out from behind.
   return (

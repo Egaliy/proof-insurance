@@ -9,7 +9,7 @@ import { TEST_CARD, bankSays, initial, type Card, type Refusal } from '../machin
 import { CardForm, REFUSALS, cardProblems } from '../pay'
 import { Policy } from '../Policy'
 import { Autofill, Icon, Morph, NumberField, Price, Primary, Soft, TextField, Tick, calm } from '../ui'
-import { Certificate, Look } from './Look'
+import { Certificate } from './Look'
 import { SCENES, put } from './scenes'
 
 const quiet = { problems: {} as Problems, found: {} as Problems, touch: () => {} }
@@ -196,10 +196,10 @@ function Scenes() {
 }
 
 const THOUGHTS = [
-  ['What we noticed', 'The hard moment is the second price. An owner finds a wrong answer, corrects it, and has to pay more. If the page only shows the new number, it feels like a trick.', 'The wrong answer is also easy to miss. Nobody rereads a form they have just filled in.'],
+  ['What we noticed', 'The hard moment is the second price. An owner finds a wrong answer, corrects it, and has to pay more. Showing only the updated price can make the increase feel unexpected and undermine trust.', 'The wrong answer is also easy to miss. People often skim the answers they have just entered.'],
   ['What we decided', 'A price always says how many people it is based on, and the change is one press away. After a change the old price, the difference and the one reason stand together.', 'The answers are read once before the price, and they stay next to it afterwards. If any answer changes, the acceptance is gone.', 'Facts about the business are never guessed for the owner.'],
   ['What it cost', 'The check is one more page before the price. There is a second way without it, where the answers first appear next to the price.', 'The big price card gives Proof its face, and takes most of the first screen on a phone. So the number of people stands right on it.', 'There are prices for 2 and 4 people only. The number rolls back to one of them, because an invented price would be worse than none.'],
-  ['What comes next', 'Watch real owners use it, above all when the price changes. Nobody outside the project has tried it yet.', 'Go through it with people who use a screen reader every day.', 'Prices for every team size, and a person to call when there is no price.'],
+  ['What comes next', 'The next step would be to test it with small business owners, and to see how they respond to a price increase.', 'Go through it with people who use a screen reader every day.', 'Prices for every team size, and a person to call when there is no price.'],
 ]
 
 export default function Tour() {
@@ -226,9 +226,6 @@ export default function Tour() {
       <Part id="price" title="A price you can play with" text="Hold the plus or drag the ruler as far as you like. There are only prices for 2 and 4 people, so the number rolls back to one of them. The digits turn like wheels, and the card leans towards you.">
         <Sum />
       </Part>
-      <Part id="system" title="One look, from the logo to the receipt" text="Proof has its own design system. It comes down to six rules, and every screen follows them. That’s why the form, the price, the card and the receipt feel like one thing.">
-        <Look />
-      </Part>
       <Part id="buttons" title="Every button moves in its own way" text="Each movement says something: ready, busy, done, not now.">
         <Buttons />
       </Part>
@@ -253,6 +250,6 @@ export default function Tour() {
           <div><p>We didn’t start from any other site or any other insurer. The name, the eight, the lines, the cards, the jokes and every movement were made up for this quote. We borrowed two things, a typeface and a set of small icons, and drew the rest ourselves.</p><p>If you have seen another one like it, we’d love the link.</p><a className="t-go" href="./index.html">Now try to break it<ArrowRight aria-hidden="true" /></a></div></div>
       </Part>
     </main>
-    <footer>Design assignment, made as part of a recruitment process. Proof is not a real insurer, and nothing here is real cover.</footer>
+    <footer><a href="./system.html">The design system behind it</a>Design assignment, made as part of a recruitment process. Proof is a fictional insurer. No real insurance cover is provided.</footer>
   </div>
 }

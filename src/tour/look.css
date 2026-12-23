@@ -22,6 +22,6 @@
 .l-colours h3 { margin-top: 20px; } .l-solid .solid { height: 100%; } .l-solid :is(.solid, .shade) { --w: clamp(120px, 15vw, 210px); } @media (max-width: 720px) { .l-solid :is(.solid, .shade) { --w: 118px; } }
 /* On black the eight has to stay on its card. */
 @media (min-width: 641px) { .l-cert .hero .solid { --w: clamp(200px, 25vw, 330px); margin-right: 5%; } .l-cert .hero .shade { --w: clamp(200px, 25vw, 330px); --cx: 76.5%; } }
-@media (max-width: 640px) { .l-cert .hero .solid { margin-bottom: 18px; } .l-cert .hero .shade { --cy: calc(100% - 113px); } }
+@media (max-width: 640px) { .l-cert .hero .solid { margin-bottom: 18px; } .l-cert .hero .shade { --cy: calc(100% - 82px); } }
 .l-solid .shade { --cx: 50%; --cy: calc(50% + 5px); }
 @media (max-width: 720px) { .l-stripes { gap: 4px; padding: 6px; } .l-stripes button { min-width: 26px; border-radius: 13px; } .l-stripes svg { width: 18px; height: 18px; } }

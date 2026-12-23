@@ -19,7 +19,7 @@ export function Policy({ state }: { state: State }) {
         <div className="poster"><Lines plain run /><p className="policy-top"><span>{paying ? 'You are buying' : 'Your policy'}</span><span>{isAccepted(state) ? 'Accepted' : quote ? 'Quote ready' : 'Draft'}</span></p>
         </div><div className="policy-body">
         <p className="policy-name" data-empty={!name || undefined} style={{ '--size': sizeFor(name || 'Your business') } as CSSProperties}>{name ? <Written text={name} caret /> : 'Your business'}</p>
-        <p className="policy-what">{a.trade ? activityText(a) : 'It fills in as you answer.'}</p>
+        <p className="policy-what">{a.trade ? activityText(a) : 'Your answers will appear here as you go.'}</p>
         <dl>
           {row('Address', addressText(a))}
           {row('Contact', a.contactName.trim())}
@@ -30,8 +30,8 @@ export function Policy({ state }: { state: State }) {
           {paying && quote && row('Total', `12 × ${pounds(quote.monthly)} = ${pounds(quote.monthly * TERMS.payments)}`)}
         </dl>
         <p className="policy-price">{quote
-          ? <><b>{pounds(quote.monthly)}</b><span>{stale ? 'out of date' : changed ? 'until you save' : paying ? 'due today' : 'a month'}</span></>
-          : <span>Your price goes here</span>}</p></div>
+          ? <><b>{pounds(quote.monthly)}</b><span>{stale ? 'out of date' : changed ? 'current price' : paying ? 'due today' : 'a month'}</span></>
+          : <span>Your price will appear here</span>}</p></div>
       </div>
     </aside>
   )
