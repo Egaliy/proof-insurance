@@ -16,14 +16,16 @@ export function useJourney() {
   latest.current = state
 
   // Saved before the screen changes, so closing the tab right after paying loses nothing.
-  useLayoutEffect(() => { write(serialise(state)) }, [state])
+  // Only this tab's own changes are written. What it read or heard from another tab goes no further, or two tabs would answer each other for ever.
+  const known = useRef(state)
+  useLayoutEffect(() => { if (state !== known.current) { known.current = state; write(serialise(state)) } }, [state])
 
   // Another tab of the same browser: follow it, so two tabs cannot disagree.
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key !== STORAGE_KEY) return
       const other = parse(e.newValue)
-      if (other) dispatch({ type: 'hydrate', state: other })
+      if (other) { known.current = other; dispatch({ type: 'hydrate', state: other }) }
     }
     addEventListener('storage', onStorage)
     return () => removeEventListener('storage', onStorage)

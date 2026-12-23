@@ -16,7 +16,7 @@ const WANT=['What does your business do','Is everything right','Working out your
 const links=p.locator('.t-scenes a'); ok(await links.count()===13,'thirteen moments')
 for(let i=0;i<13;i++){ const [q]=await Promise.all([c.waitForEvent('page'),links.nth(i).click()]); listen(q); q.setDefaultTimeout(9000)
   try{ if(SAY[i]) await q.locator('main',{hasText:new RegExp(SAY[i],'i')}).waitFor(); else await q.locator('main h1',{hasText:WANT[i]}).waitFor(); ok(true,'opens: '+await links.nth(i).locator('strong').innerText()) }catch{ ok(false,'opens: '+await links.nth(i).locator('strong').innerText(),await q.locator('main').innerText().catch(()=>'')) }
-  if(i===5) ok(await q.locator('#employees').inputValue()==='4','with 4 typed and not saved'); if(i>10){const s=await q.evaluate(()=>JSON.parse(localStorage['proof-demo-v3'])); ok(s.charges.length===1&&s.charges[0].amount===82,'one payment of £82')}
+  if(i===5) ok(await q.locator('#employees').inputValue()==='4','with 4 typed and not saved'); if(i>10){const s=await q.evaluate(()=>JSON.parse(localStorage['proof-demo-v4'])); ok(s.charges.length===1&&s.charges[0].amount===82,'one payment of £82')}
   await q.close() }
 await at('certificate'); ok((await p.locator('.l-cert .hero').innerText()).includes('For Willow Bakery'),'the certificate has a name')
 await p.goto(new URL('system.html',p.url()).href); await p.locator('.l-stripes').scrollIntoViewIfNeeded(); for(const [n,job] of [['Red','Mistakes'],['Paper','The page'],['Green','Checked']]){ await p.getByRole('button',{name:n,exact:true}).click(); ok((await p.locator('.l-job').innerText()).includes(job),'a colour tells its job: '+n) }

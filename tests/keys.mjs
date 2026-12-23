@@ -2,7 +2,7 @@
 import { createRequire } from 'module'
 import { fake } from './fake.mjs'
 // SHORT=1 runs the second way, without the check page.
-const SHORT = !!process.env.SHORT, OPEN = 'http://localhost:5190/' + (SHORT ? '?short' : ''), KEY = 'proof-demo-v3' + (SHORT ? '-short' : '')
+const SHORT = !!process.env.SHORT, OPEN = 'http://localhost:5190/' + (SHORT ? '?short' : ''), KEY = 'proof-demo-v4' + (SHORT ? '-short' : '')
 const { chromium, webkit } = createRequire(import.meta.url)('playwright-core')
 const wk=process.env.WEBKIT, S=process.env.SHOTS, b=wk?await webkit.launch({executablePath:wk}):await chromium.launch({channel:'chrome'})
 const p=await b.newPage({viewport:{width:1440,height:900}}); p.setDefaultTimeout(8000); await fake(p)

@@ -3,7 +3,7 @@ import { fake } from './fake.mjs'
 // node tests/journey.mjs [width] [height] [name] [reduce]. SHOTS=folder saves screenshots.
 import { chromium, webkit } from 'playwright-core'
 // SHORT=1 runs the second way, without the check page.
-const SHORT = !!process.env.SHORT, OPEN = 'http://localhost:5190/' + (SHORT ? '?short' : ''), KEY = 'proof-demo-v3' + (SHORT ? '-short' : '')
+const SHORT = !!process.env.SHORT, OPEN = 'http://localhost:5190/' + (SHORT ? '?short' : ''), KEY = 'proof-demo-v4' + (SHORT ? '-short' : '')
 const [,, W='1440', H='900', tag='d', rm=''] = process.argv
 const S=process.env.SHOTS && process.env.SHOTS.replace(/\/?$/,'/')
 const b = process.env.WEBKIT ? await webkit.launch({ executablePath:process.env.WEBKIT }) : await chromium.launch({ channel:'chrome' })
@@ -11,7 +11,7 @@ const ctx = await b.newContext({ viewport:{width:+W,height:+H}, reducedMotion: r
 const p = await ctx.newPage(); p.setDefaultTimeout(9000)
 const errs=[]; p.on('console',m=>['error','warning'].includes(m.type())&&errs.push(m.text())); p.on('pageerror',e=>errs.push(String(e)))
 let n=0, bad=0, s0
-const shot=async(name,full)=>{ await p.waitForTimeout(rm||!S?60:(/activity-filled|cover|edit4$|quote82$|done$|questions$|quote65$/.test(name)?2500:500)); if(S) await p.screenshot({path:`${S}${tag}-${String(++n).padStart(2,'0')}-${name}.png`,fullPage:!!full}); await p.waitForFunction(()=>!document.querySelector('.leaving')&&!document.querySelector('main').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect.getComputedTiming().iterations!==Infinity)); const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(o>0){bad++;console.log('OVERFLOW',name,o)}
+const shot=async(name,full)=>{ await p.waitForTimeout(rm||!S?60:(/activity-filled|cover|edit4$|quote82$|done$|questions$|quote65$/.test(name)?2500:500)); if(S) await p.screenshot({path:`${S}${tag}-${String(++n).padStart(2,'0')}-${name}.png`,fullPage:!!full}); await p.waitForFunction(()=>!document.querySelector('.leaving')&&!document.querySelector('main').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.animationName!=='run'&&a.effect.getComputedTiming().iterations!==Infinity)); const o=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth); if(o>0){bad++;console.log('OVERFLOW',name,o)}
   const cut=await p.evaluate(()=>[...document.querySelectorAll('main button, main input:not([type=range]), main .card')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+1||r.left<-1)}).map(e=>e.innerText||e.id)); if(cut.length){bad++;console.log('CUT OFF',name,cut.join('|'))}
   // The blur belongs to the top and bottom edges. It must never cover the page itself.
   const tall=await p.evaluate(()=>Math.max(0,...[...document.querySelectorAll('.blur')].map(e=>e.getBoundingClientRect().height))); if(tall>200){bad++;console.log('BLUR COVERS',name,tall)} }

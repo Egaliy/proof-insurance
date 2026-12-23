@@ -224,7 +224,7 @@ function settle(s: State, key: string): State {
 
 // ---- Saving in this browser ----
 
-export const STORAGE_KEY = SHORT ? 'proof-demo-v3-short' : 'proof-demo-v3'
+export const STORAGE_KEY = SHORT ? 'proof-demo-v4-short' : 'proof-demo-v4'
 
 export function serialise(s: State): string {
   // Never keep anything that is not a published test card.

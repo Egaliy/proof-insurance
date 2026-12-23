@@ -1,7 +1,7 @@
 // Every way a payment can end. Usage: node tests/cards.mjs [width]
 import { chromium } from 'playwright-core'
 // SHORT=1 runs the second way, without the check page.
-const SHORT = !!process.env.SHORT, OPEN = 'http://localhost:5190/' + (SHORT ? '?short' : ''), KEY = 'proof-demo-v3' + (SHORT ? '-short' : '')
+const SHORT = !!process.env.SHORT, OPEN = 'http://localhost:5190/' + (SHORT ? '?short' : ''), KEY = 'proof-demo-v4' + (SHORT ? '-short' : '')
 const w=+process.argv[2]||1440, S=process.env.SHOTS, b=await chromium.launch({channel:'chrome'}), p=await b.newPage({viewport:{width:w,height:w<600?844:900}}); p.setDefaultTimeout(8000)
 let bad=0; const ok=(c,m,x)=>{console.log(c?'ok  ':'FAIL',m,x??'');if(!c)bad++}, errs=[]; p.on('pageerror',e=>errs.push(''+e)); p.on('console',m=>m.type()==='error'&&errs.push(m.text()))
 const B=n=>p.getByRole('button',{name:n}).first(), T=n=>p.locator('.try button',{hasText:n}), st=()=>p.evaluate(k=>JSON.parse(localStorage[k]),KEY), at=()=>p.evaluate(()=>document.activeElement.id)
