@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch } from 'react'
-import { FORM_STEPS, pounds, wholeNumber, allComplete, isComplete, type FormStep } from './answers'
-import { SHORT, allowed, currentQuote, isAccepted, isStale, nextUnfinished, previousQuote, reducer, type Action, type Screen, type State } from './machine'
+import { FORM_STEPS, pounds, wholeNumber, allComplete, isComplete, type FormStep, people } from './answers'
+import { coverOf, SHORT, allowed, currentQuote, isAccepted, isStale, nextUnfinished, previousQuote, reducer, type Action, type Screen, type State } from './machine'
 import { CheckScreen, CheckoutScreen, DoneScreen, FormScreen, QuoteScreen, RatingScreen } from './screens'
 import { useJourney } from './useJourney'
 import { Blur, PriceNow, useScreenFocus } from './ui'
@@ -93,11 +93,26 @@ function Progress({ state, dispatch }: { state: State; dispatch: Dispatch<Action
   )
 }
 
+/** What a screen reader hears when a price arrives: the whole result, once. The rolling digits are never read. */
+function useNews(state: State) {
+  const [news, setNews] = useState(''), was = useRef(state.request)
+  useEffect(() => {
+    const before = was.current, now = currentQuote(state); was.current = state.request
+    if (state.request) return setNews('')
+    if (!before || before.kind === 'payment' || state.failed || !now) return
+    const old = before.kind === 'recalc' ? previousQuote(state) : null, gap = old ? now.monthly - old.monthly : 0
+    setNews(!old ? `Your price is ${pounds(now.monthly)} a month for ${people(now.employees)}.`
+      : !gap ? `Quote updated. The price is still ${pounds(now.monthly)} a month.`
+      : `Quote updated. ${pounds(now.monthly)} a month, ${gap > 0 ? 'up' : 'down'} ${pounds(Math.abs(gap))} from ${pounds(old.monthly)}, because you changed the number of employees from ${old.employees} to ${now.employees}.${coverOf(old) === coverOf(now) ? ' Your cover hasn’t changed.' : ''}`)
+  }, [state.request])
+  return news
+}
+
 export default function App() {
   const { state, dispatch: send, resumed, dismissResumed } = useJourney()
   const [run, setRun] = useState(0), [page, setPage] = useState<string | null>(null)
   const dispatch: Dispatch<Action> = a => { send(a); if (a.type === 'reset') { setRun(r => r + 1); dismissResumed() } }
-  const p = { state, dispatch }
+  const p = { state, dispatch }, news = useNews(state)
   const { screen } = state
   useScreenFocus(screen === 'rating' && state.failed ? 'rating-failed' : screen === 'edit' ? `quote${run}` : `${screen}${run}`)
   // The welcome back message belongs to the screen the visitor returned to.
@@ -111,6 +126,7 @@ export default function App() {
 
   return (
     <PriceNow value={priceNow(state)}><div className="app">
+      <p className="sr" role="status" aria-atomic="true" id="news">{news}</p>
       <div className="demo-strip"><div className="wide"><p>Design assignment, not real insurance</p><DemoTools {...p} /></div></div>
       <div className="sheet">
       <SiteHeader open={setPage} calm={calm} />

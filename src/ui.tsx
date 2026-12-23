@@ -13,11 +13,12 @@ export function Icon({ name }: { name: keyof typeof ICONS }) {
   return <I className="icon" aria-hidden="true" />
 }
 
-export function Heading({ children, note }: { children: ReactNode; note?: ReactNode }) {
+/** `told`: the note is read out together with the heading. */
+export function Heading({ children, note, told }: { children: ReactNode; note?: ReactNode; told?: boolean }) {
   return (
     <div className="heading">
-      <h1 id="step-title" tabIndex={-1}>{children}</h1>
-      {note && <p className="lead">{note}</p>}
+      <h1 id="step-title" tabIndex={-1} aria-describedby={told ? 'step-note' : undefined}>{children}</h1>
+      {note && <p className="lead" id="step-note">{note}</p>}
     </div>
   )
 }
@@ -436,7 +437,7 @@ export function useScreenFocus(screen: string) {
     const form = document.querySelector('main form.asks')
     if (!withKeys()) return
     if (form) stand(stopsIn(form).find(i => i.closest('.cards') && !i.value) ?? stopsIn(form)[0])
-    else document.querySelector<HTMLElement>('main :is(.stopped, .check) .primary')?.focus({ preventScroll: true })
+    else document.querySelector<HTMLElement>('main .check .primary')?.focus({ preventScroll: true })
   }, [screen])
 }
 

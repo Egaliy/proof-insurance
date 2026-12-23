@@ -150,7 +150,7 @@
 @media print { .logo-rail { display: none; } }
 
 /* A box you tick, in the same hand as the rest */
-.tick { position: relative; flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 7px; background: var(--card); box-shadow: inset 0 0 0 2px #b8b5ab; transition: background .2s, box-shadow .2s, transform .35s var(--ease); } .agree .tick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.tick { position: relative; flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 7px; background: var(--card); box-shadow: inset 0 0 0 2px #8f8c82; transition: background .2s, box-shadow .2s, transform .35s var(--ease); } .agree .tick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .tick svg { position: absolute; inset: 0; pointer-events: none; } .tick path { fill: none; stroke: var(--yellow); stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0 2; opacity: 0; transition: stroke-dasharray .32s .06s cubic-bezier(.5, 0, .2, 1), opacity .1s; }
 .tick:has(:checked) { background: var(--text); box-shadow: inset 0 0 0 2px var(--text); animation: ticked .4s var(--ease); } .tick:has(:checked) path { stroke-dasharray: 1.01 2; opacity: 1; } .agree:hover .tick { box-shadow: inset 0 0 0 2px var(--text); } .agree:active .tick { transform: scale(.9); } .tick:has(:focus-visible) { box-shadow: inset 0 0 0 2px var(--text), 0 0 0 4px var(--focus-soft); } .accept:has(:checked) .tick:has(:focus-visible) { box-shadow: 0 0 0 4px #fff9; } .tick:has([aria-invalid=true]) { box-shadow: inset 0 0 0 2px var(--bad); }
 @keyframes ticked { 40% { transform: scale(1.12); } }
@@ -198,7 +198,7 @@ main .field:has(.number, #trade) > label, main legend:not(.sr) { font-size: 19px
 @media (max-width: 860px) { .paid > .solid { --w: 116px; top: 18px; right: 8px; width: 130px; height: 90px; } }
 
 /* What someone types is set on the policy letter by letter */
-.policy .policy-name { font-size: calc(var(--size) * 1px); line-height: 1; word-spacing: .06em; transition: font-size .4s var(--ease); } .policy-name[data-empty] { color: #c4c0b4; } .written i { font-style: normal; display: inline-block; } .written .word { display: inline-block; max-width: 100%; }
+.policy .policy-name { font-size: calc(var(--size) * 1px); line-height: 1; word-spacing: .06em; transition: font-size .4s var(--ease); } .policy-name[data-empty] { color: #817e74; } .written i { font-style: normal; display: inline-block; } .written .word { display: inline-block; max-width: 100%; }
 .policy dd .new { animation: letter .3s var(--wait, 0ms) var(--ease) backwards; } @keyframes letter { from { opacity: 0; transform: translateY(.35em); } }
 .policy-name .new { transform-origin: 0 100%; animation: stamp .5s var(--wait, 0ms) cubic-bezier(.3, 1.5, .5, 1) backwards; } @keyframes stamp { from { opacity: 0; color: var(--yellow-deep); transform: translateY(.55em) rotate(14deg) scale(.5); } 45% { opacity: 1; color: var(--yellow-deep); } }
 .caret { position: relative; display: inline-block; width: 0; height: .74em; } .caret::before { content: ''; position: absolute; left: .1em; top: .02em; width: .1em; height: 100%; border-radius: .05em; background: var(--yellow); opacity: 0; transform: scaleY(.2); transform-origin: 0 100%; transition: opacity .3s, transform .3s var(--ease); } .caret[data-on]::before { opacity: 1; transform: none; }
@@ -387,3 +387,23 @@ main :is(.primary, .secondary, .autofill, .step, .quick button, .days button):fo
 }
 @media (max-width: 374px) { .aid .autofill { width: 48px; padding: 0 0 0 13px; justify-content: flex-start; } .aid .fill-words { opacity: 0; } }
 @media (max-width: 374px) { .demo-panel > .secondary { height: auto; padding-block: 8px; white-space: normal; text-align: left; } }
+
+/* The line of a step stays thin on a phone, the place to press it does not. */
+@media (max-width: 560px) {
+  .progress li > * { height: 28px; padding: 0; } .progress li > *::before { top: 12px; } .progress ol { margin-block: 1px -12px; }
+}
+
+/* Wider letters, words and lines (WCAG 1.4.12): words go to a new line, nothing is cut off. */
+.primary, .secondary, .quiet { white-space: normal; text-wrap: balance; line-height: 1.2; } .primary, .secondary { padding-block: 8px; } .actions > * { min-width: 0; }
+.editor-end { flex-wrap: wrap; } .editor-end .secondary { flex: 1 0 auto; max-width: 100%; padding-inline: 18px; } .editor-end .primary { flex: 999 1 auto; max-width: 100%; padding-inline: 8px; }
+.answers > li > *, .editor-end > *, .number > *, .rows > div > *, .heading-row > * { min-width: 0; } .step { flex: none; } .problem { overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .progress { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 12px; } .progress > p, .progress > .price-top { position: static; } .progress ol { flex: 0 0 100%; } .progress[data-near] > p:first-of-type { max-width: calc(100% - 154px); }
+}
+.hero .amount { white-space: normal; } .hero .amount small { display: inline-block; white-space: nowrap; } .was { flex-wrap: wrap; } .was > .delta { white-space: nowrap; }
+.try b { white-space: normal; } .try { grid-template-columns: repeat(4, minmax(0, 1fr)); } .receipt > * { min-width: 0; } .receipt .rows dd { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .try { grid-template-columns: repeat(2, minmax(0, 1fr)); } .check .rows > div:not([data-long]) { flex-wrap: wrap; column-gap: 16px; row-gap: 2px; } .check .rows dd { margin-left: auto; overflow-wrap: break-word; } .check .rows > [data-long] dd, .check > .card:first-of-type .rows dd { margin-left: 0; } .receipt { grid-template-columns: minmax(0, 1fr); } }
+.paid .amount { white-space: normal; }
+@supports (field-sizing: content) { .number .value input { width: auto !important; min-width: 2ch; field-sizing: content; } }
+/* The label may be as wide as the button. While it changes it still slides in one line. */
+@media (max-width: 560px) { .actions .primary { flex: 1 1 0; min-width: 0; container-type: inline-size; } .actions .primary .morph-in { max-width: 100cqw; } .actions > .back { flex: none; } }

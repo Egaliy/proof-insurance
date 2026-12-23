@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type Dispatch, type FormEvent, type ReactN
 import { createPortal } from 'react-dom'
 import { ArrowDown, Check, Copy, CreditCard, Printer, RotateCcw, X } from 'lucide-react'
 import { FORM_STEPS, ROWS, STEP_CARDS, STEP_FIELDS, TERMS, TODAY, activityText, addressText, coverDates, dateText, exampleFor, isComplete, isGiven, people, pounds, premisesText, problemsIn, referenceOf, type Answers, type Field, type FormStep, type Problem, type Problems, type Row } from './answers'
-import { currentQuote, isAccepted, isStale, keyOf, previousQuote, type Action, type Card, type State, beforePrice } from './machine'
+import { coverOf, currentQuote, isAccepted, isStale, keyOf, previousQuote, type Action, type Card, type State, beforePrice } from './machine'
 import { Excluded, StepForm } from './forms'
 import { Actions, Autofill, Primary, Soft, Heading, Icon, Note, Price, Tick, calm, focusFirstProblem, follow, showFilled, Morph } from './ui'
-import { enterGoesOn, stand, stopsIn, withKeys } from './keys'
+import { enterGoesOn, stand, stopsIn } from './keys'
 import { CardForm, REFUSALS, cardProblems } from './pay'
 import { Eight, Lines, Solid } from './look'
 import { useTilt } from './look/tilt'
@@ -109,11 +109,13 @@ function Summary({ rows }: { rows: [string, string][] }) {
 
 /** No price this time. It is the page of the wait, and its line stops half way. Nothing is lost and the way on is right here. */
 function Stopped({ title, note, again, back, children }: { title: string; note: string; again: () => void; back: () => void; children?: ReactNode }) {
+  // What happened is said first. The next Tab leads to Try again, and Enter does it right from here.
+  useEffect(() => { document.querySelector<HTMLElement>('main .stopped h1')?.focus({ preventScroll: true }) }, [])
   return (
-    <div className="slab rating stopped">
+    <div className="slab rating stopped" onKeyDown={e => { if (e.key === 'Enter' && !e.repeat && (e.target as HTMLElement).matches('h1')) { e.preventDefault(); again() } }}>
       <Lines plain />
       <div>
-        <Heading note={note}>{title}</Heading>
+        <Heading note={note} told>{title}</Heading>
         {children}
         <div className="stopped-go">
           <button className="primary" onClick={again}><RotateCcw aria-hidden="true" />Try again</button>
@@ -225,7 +227,6 @@ export function QuoteScreen({ state, dispatch }: P) {
   const walk = useRef<(e: globalThis.KeyboardEvent) => void>(() => {})
   useEffect(() => { const f = (e: globalThis.KeyboardEvent) => walk.current(e); document.addEventListener('keydown', f); return () => document.removeEventListener('keydown', f) }, [])
   const broken = isStale(state) && !open && !busy
-  useEffect(() => { if (broken && withKeys()) document.querySelector<HTMLElement>('main .primary')?.focus() }, [broken])
   if (broken) return <Stopped title="We couldn’t update your price" note="Your changes are saved. Please try again before continuing to payment."
     again={() => dispatch({ type: 'saveEdit' })} back={() => dispatch({ type: 'openEdit', row: 'employees' })}>
     <dl className="stopped-prices">
@@ -236,8 +237,7 @@ export function QuoteScreen({ state, dispatch }: P) {
 
   const changed = !busy && before && before.employees !== quote.employees ? before : null
   // The price depends on the count alone, but the cover may have been changed in the same go.
-  const coverOf = (key: string) => { const { liability, equipment, equipmentAmount } = JSON.parse(key) as Answers; return `${liability} ${equipment} ${equipment && equipmentAmount}` }
-  const sameCover = !!changed && coverOf(changed.key) === coverOf(quote.key)
+  const sameCover = !!changed && coverOf(changed) === coverOf(quote)
   const gap = changed ? quote.monthly - changed.monthly : 0
   const submit = (e: FormEvent) => {
     e.preventDefault()

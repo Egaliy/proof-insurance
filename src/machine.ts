@@ -86,6 +86,8 @@ export type Action =
 export const keyOf = (a: Answers) => JSON.stringify(tidy(a))
 export const currentQuote = (s: State) => s.quotes.find(q => q.id === s.quoteId) ?? null
 export const previousQuote = (s: State) => s.quotes.find(q => q.id === s.previousId) ?? null
+/** What a quote covers, to tell whether only the price has changed. */
+export const coverOf = (q: Quote) => { const { liability, equipment, equipmentAmount } = JSON.parse(q.key) as Answers; return `${liability} ${equipment} ${equipment && equipmentAmount}` }
 /** A price is only current while it matches the saved answers exactly. */
 export const isStale = (s: State) => { const q = currentQuote(s); return !!q && q.key !== keyOf(s.answers) }
 export const isAccepted = (s: State) => !!s.quoteId && s.acceptedId === s.quoteId && !isStale(s)
